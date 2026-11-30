@@ -48,7 +48,7 @@ Ajan kimliği ve eşleşmeler kullanıcı dizinindeki `.yerel-panel/agent.json` 
 
 `android/build.sh` için JDK, Android 35 platformu, Build Tools 35 ve [ZXing Core 3.5.3](https://repo.maven.apache.org/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar) gerekir. JDK dizinini `JAVA_HOME`, platformun `android.jar` dosyasını `ANDROID_JAR` ve derleme araçları dizinini `ANDROID_BUILD_TOOLS`, ZXing dosyasını `ZXING_JAR` ile belirt. Komut debug imzalı `android/build/Yerel-Panel.apk` dosyasını üretir.
 
-Tableti bağla, `adb reverse tcp:8767 tcp:8767` komutunu çalıştır ve yönetim ekranında bir kod üret. Android uygulamasında kodu girerek ajanı kaydet. **Tabletten video seç** düğmesi Android’in dosya seçicisinden video açar. İlk eşleştirme USB koduyla veya Wi-Fi anahtarıyla yapılabilir.
+Tableti bağla, `adb reverse tcp:8767 tcp:8767` komutunu çalıştır ve yönetim ekranında bir kod üret. Android uygulamasında sağ alttaki ayar düğmesiyle **Ayarlar › Bilgisayarlar** bölümünü aç ve kodu girerek ajanı kaydet. Video widget’ındaki **Tabletten seç** düğmesi Android’in dosya seçicisinden video açar. İlk eşleştirme USB koduyla veya Wi-Fi anahtarıyla yapılabilir.
 
 ### macOS, Windows ve Linux kurulumu
 
@@ -63,11 +63,11 @@ Python 3.9 veya üzeriyle proje kökünde bir kez `python agent/setup.py` çalı
 
 Kurulum paketleri bir kez edinir. Hazır wheel diziniyle çevrimdışı kurulum için `python agent/setup.py --wheels /paket/dizini` kullan. Yalnızca USB kullanacaksan `--usb-only` ile kur ve ajanı `--wifi` olmadan başlat.
 
-Yönetim ekranından **Kod oluştur** seç. USB üzerinden sekiz haneli kodu yazabilirsin. Kablo kullanmadan eşleştirmek için tablette **Eşleştirme QR kodunu tara** seçeneğini aç, yönetimdeki QR kodunu okut ve **Bilgisayarı eşleştir** düğmesine dokun. Kamerayı kullanamıyorsan aynı ekrandaki **Wi-Fi eşleştirme anahtarını** tablet uygulamasındaki alana yapıştır. QR kodu ajan üzerinde üretilir ve kamera görüntüsü tablette işlenir. Anahtar iki dakika geçerlidir ve tek kullanımlıktır. Tablet ajanın kimliğini ve sertifika parmak izini kaydeder. Android’de bilgisayar adına dokunduğunda uygulama güncel ağ adresini DNS-SD üzerinden bulur ve HTTPS bağlantısını kayıtlı sertifikayla doğrular. Wi-Fi erişilemezse aynı bilgisayara takılı USB bağlantısını dener. Wi-Fi etkinleştirmeden önce eşleşen tabletler veya sertifika değişen bilgisayarlar için yeni bir eşleşme oluştur. Önceki eşleşmeyi yönetim arayüzünden kaldırabilirsin.
+Yönetim ekranından **Kod oluştur** seç. USB üzerinden sekiz haneli kodu yazabilirsin. Kablo kullanmadan eşleştirmek için tablette **Ayarlar › Bilgisayarlar › QR kodunu tara** seçeneğini aç, yönetimdeki QR kodunu okut ve **Eşleştir** düğmesine dokun. Kamerayı kullanamıyorsan aynı ekrandaki **Wi-Fi eşleştirme anahtarını** tablet uygulamasındaki alana yapıştır. QR kodu ajan üzerinde üretilir ve kamera görüntüsü tablette işlenir. Anahtar iki dakika geçerlidir ve tek kullanımlıktır. Tablet ajanın kimliğini ve sertifika parmak izini kaydeder. Android’de bilgisayar adına dokunduğunda uygulama güncel ağ adresini DNS-SD üzerinden bulur ve HTTPS bağlantısını kayıtlı sertifikayla doğrular. Wi-Fi erişilemezse aynı bilgisayara takılı USB bağlantısını dener. Wi-Fi etkinleştirmeden önce eşleşen tabletler veya sertifika değişen bilgisayarlar için yeni bir eşleşme oluştur. Önceki eşleşmeyi yönetim arayüzünden kaldırabilirsin.
 
 ## Video ve Hızlı Kontroller
 
-- **Tablet dosyası:** Android’de **Tabletten video seç** ile cihazdaki dosyayı aç.
+- **Tablet dosyası:** Video widget’ında **Tabletten seç** ile cihazdaki dosyayı aç.
 - **Bilgisayar dosyası:** Ajanı `--videos /video/klasoru` ile başlat. Bir bilgisayarı seçtiğinde Android video listesini gösterir ve seçtiğin dosyayı yetkilendirilmiş, kısmi isteklerle oynatır. Oynatıcı dosyanın tamamını tablete kaydetmez. Klasörün doğrudan içindeki desteklenen video dosyaları erişilebilir. Oynatma için Android’in ilgili biçimi desteklemesi gerekir.
 - **YouTube veya web sayfası:** Yönetimde **Video kaynakları → YouTube veya web sayfası** ile HTTPS adresini ekle. Android bağlantıyı uygun uygulamaya veya tarayıcıya açar. Oynatma ve oturum koşullarını ilgili site belirler.
 - **Doğrudan video:** Kaynak türü olarak **Doğrudan video** seç. MP4 gibi bir medya dosyasına giden HTTPS adresi veya yerel ağdaki özel IPv4 / `.local` HTTP adresi, tablette gömülü oynatıcıda açılır. Panel, bağlantının seçilmesini bekler.
@@ -85,9 +85,31 @@ Tam ölçüm desteği için ajan ortamına `python3 -m pip install -r agent/requ
 
 Android, uygulama öndeyken kayıtlı bilgisayarların kartlarını yeniler. Bir kartı seçtiğinde video kaynakları ve hızlı kontroller o bilgisayara geçer. DNS-SD hizmet keşfi sonuç vermezse uygulama eşleşmedeki portu kalıcı `.local` adıyla dener. Her iki ağ yolu da aynı kayıtlı sertifikayı doğrular.
 
-## Çevrimdışı masa araçları
+## Tablet sayfaları ve widget’lar
 
-Android’de **Masa araçlarına git** ile Pomodoro, kontrol listesi ve not defterine ulaş. Notlar ve liste tabletin uygulama alanına kaydedilir. Odak süresi 25 dakika, mola 5 dakikadır. Sayaç duraklatılabilir ve uygulama yeniden açıldığında kayıtlı süreye döner. Süre dolduğunda görünen düğmeyle sonraki aşamayı başlatabilirsin. Geniş ekranda araçlar iki sütuna yerleşir.
+Tablet uygulaması tam ekran çalışır. Sayfalar arasında parmağınla yana kaydır; alttaki noktalar sayfayı gösterir. Sağ alttaki ayar düğmesi veya saate uzun basmak **Ayarlar**’ı açar.
+
+**Ayarlar › Sayfalar** her sayfayı 12 × 6 bir ızgara olarak gösterir. Bir widget’ı sürükleyerek taşı, sağ alt köşesinden çekerek boyutlandır, aşağıdaki katalogdan yenisini ekle. Widget’lar üst üste binemez ve değişiklikler hemen kaydedilir. Yeni sayfa bir şablonla (Ana ekran, Sistem, Masa, Medya, Ev, Yapay zekâ, Kontrol) veya boş başlar. Tablet dikey tutulduğunda widget’lar okuma sırasıyla altı sütuna dizilir.
+
+| Grup | Widget’lar |
+| --- | --- |
+| Zaman | Saat, analog saat, zaman ilerlemesi, Pomodoro, kronometre |
+| Bilgisayar | Halka göstergeler, işlemci ve ağ grafikleri, bellek ve diskler, donanım listesi, bilgisayarlar, kısayollar, medya tuşları, video, Touch Bar |
+| Yapay zekâ | Claude Code ve Codex oturumları, kotalar |
+| Kişisel | Not, kontrol listesi, sayaç, başlık |
+| Veri ve ev | Gelen webhook değerleri, Home Assistant |
+
+Not, kontrol listesi, sayaç, kronometre ve Pomodoro tabletin uygulama alanına kaydedilir ve bilgisayar olmadan çalışır. Odak süresi 25, mola 5 dakikadır. Panel açıkken ekran kapanmaz.
+
+## Yapay zekâ oturumları ve kotaları
+
+Ajan bu Mac’teki açık Claude Code oturumlarını `~/.claude/sessions` altından, Codex oturumlarını `~/.codex/sessions` günlüklerinden okur ve her birini **çalışıyor** veya **cevap bekliyor** olarak gösterir. Bir oturum cevap beklemeye geçtiğinde tablette sesli bir bildirim bandı açılır ve saat satırında bekleyen oturum sayısı görünür. Uygulama açıldığında zaten bekleyen oturumlar için ses çalmaz.
+
+Codex kotası aynı günlüklerden okunur. Claude kotası için ajan beş dakikada bir Claude Code’a `get_usage` kontrol isteği gönderir. İstek bir mesaj içermediği için token harcanmaz; Claude Code kendi oturumuyla Anthropic’e sorar ve ajan bu oturum bilgisini okumaz. Claude Code bulunamazsa Claude masaüstü uygulamasının kaydettiği son yüzdeler gösterilir.
+
+## Touch Bar
+
+Touch Bar widget’ı Mac’te öndeki uygulamaya göre değişen tuşlar gösterir: tarayıcı, Finder, kod düzenleyici, terminal, yapay zekâ sohbeti, Müzik, Spotify, sunum ve diğer uygulamalar için genel sistem tuşları. Sağ uçta ses kontrolleri durur. Tuşlar ajanın sabit listesinden gelir ve yalnızca aynı uygulama hâlâ öndeyken çalışır. Klavye kısayolu gönderen tuşlar için Mac’te ajanı çalıştıran uygulamaya **Sistem Ayarları › Gizlilik ve Güvenlik › Erişilebilirlik** izni ver. Müzik ve Spotify tuşları uygulamanın kendi AppleScript komutlarını kullanır.
 
 ## Uygulama kısayolları
 
