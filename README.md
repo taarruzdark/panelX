@@ -43,3 +43,9 @@ Bu depo ilk aşamada proje klasörlerini ve geliştirme hedeflerini içerir.
 Depo kökünde Python 3.9 veya üzeri ile `python3 agent/server.py` komutunu çalıştır. Yönetim ekranı [127.0.0.1:8766](http://127.0.0.1:8766) adresinde açılır. Buradan iki dakika geçerli tek kullanımlık eşleşme kodu üretebilir ve cihazların erişimini kaldırabilirs. Yönetim ve istemci bağlantıları ayrı portlarda, bu sürümde ikisi de geri döngü adresinde çalışır. Fiziksel tablette geliştirme bağlantısı için `adb reverse tcp:8767 tcp:8767` kullan.
 
 Ajan kimliği ve eşleşmeler kullanıcı dizinindeki `.yerel-panel/agent.json` dosyasında tutulur. Ayrı bir deneme profili için `--state` ile bir dosya yolu ver. Erişim belirteçlerinin sunucuda yalnızca özetleri saklanır.
+
+## Android geliştirme APK’sı
+
+`android/build.sh` için JDK, Android 35 platformu ve Build Tools 35 gerekir. JDK dizinini `JAVA_HOME`, platformun `android.jar` dosyasını `ANDROID_JAR` ve derleme araçları dizinini `ANDROID_BUILD_TOOLS` ile belirt. Komut debug imzalı `android/build/Yerel-Panel.apk` dosyasını üretir.
+
+Tableti bağla, `adb reverse tcp:8767 tcp:8767` komutunu çalıştır ve yönetim ekranında bir kod üret. Android uygulamasında kodu girerek ajanı kaydet. **Tabletten video seç** düğmesi Android’in dosya seçicisinden video açar. Bu APK’nın bağlantı adresi geliştirme aşamasında USB tüneline sabittir. Wi-Fi keşfi ve yönlendirme henüz bu APK’ya eklenmedi.
