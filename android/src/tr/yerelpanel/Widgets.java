@@ -981,8 +981,10 @@ final class Widgets {
                 JSONArray windows = quota.optJSONArray("windows");
                 if (!quota.optString("plan").isEmpty()) plan = quota.optString("tool") + " " + quota.optString("plan");
                 long updated = quota.optLong("updatedAt");
-                if (updated > 0 && System.currentTimeMillis() / 1000 - updated > 180) {
-                    stale += (stale.isEmpty() ? "" : " · ") + quota.optString("tool") + " " + ago(updated) + " önce okundu";
+                if (updated > 0) {
+                    stale += (stale.isEmpty() ? "" : "   ·   ") + quota.optString("tool") + " "
+                            + android.text.format.DateFormat.format("HH:mm", updated * 1000L) + " itibarıyla";
+                    if (System.currentTimeMillis() / 1000 - updated > 300) stale += " (" + ago(updated) + " önce)";
                 }
                 if (quota.optBoolean("limitReached")) reached += (reached.isEmpty() ? "" : ", ") + quota.optString("tool");
                 for (int k = 0; windows != null && k < windows.length(); k++) {

@@ -386,7 +386,9 @@ class ClaudeQuota:
                     windows.append({"label": label, "usedPercent": float(window["utilization"]),
                                     "resetsAt": _epoch(window.get("resets_at"))})
             if windows:
-                result = {"tool": "Claude", "plan": "", "windows": windows, "updatedAt": int(time.time()),
+                # Anthropic stamps its reading; prefer that over the moment we asked.
+                as_of = _epoch((limits.get("seven_day_breakdown") or {}).get("as_of")) or int(time.time())
+                result = {"tool": "Claude", "plan": "", "windows": windows, "updatedAt": min(as_of, int(time.time())),
                           "source": "Claude Code"}
         if result is None:
             result = claude_desktop_quota(self.home)
