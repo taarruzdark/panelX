@@ -39,7 +39,22 @@ function renderHook(state = {}) {
 byId('hook-toggle').addEventListener('click', async () => {
   const button = byId('hook-toggle');
   const enable = !button.dataset.installed;
-  if (enable && !confirm('Claude Code ayar dosyasına (~/.claude/settings.json) Yerel Panel hook’ları eklensin mi? Önce yedek alınır.')) return;
+  // Two-step confirmation inside the page; window.confirm is silently dismissed in some embedded browsers.
+  if (enable && !button.dataset.confirming) {
+    button.dataset.confirming = '1';
+    button.textContent = 'Evet, ayar dosyasına ekle';
+    byId('hook-status').dataset.busy = '1';
+    byId('hook-status').textContent = '~/.claude/settings.json dosyasına dört hook eklenecek; önce yedeği alınır. Onaylamak için düğmeye bir kez daha bas.';
+    setTimeout(() => {
+      if (!button.dataset.confirming) return;
+      delete button.dataset.confirming;
+      delete byId('hook-status').dataset.busy;
+      button.textContent = 'Kur';
+      byId('hook-status').textContent = 'Kurulu değil.';
+    }, 15000);
+    return;
+  }
+  delete button.dataset.confirming;
   button.disabled = true;
   byId('hook-status').dataset.busy = '1';
   try {
