@@ -1,0 +1,266 @@
+package tr.yerelpanel;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.Typeface;
+import android.view.View;
+import java.util.ArrayList;
+import java.util.Calendar;
+
+/** Canvas-drawn widget content that scales with whatever cell size the grid gives it. */
+final class Charts {
+    private Charts() {}
+
+    static final Typeface LIGHT = Typeface.create("sans-serif-light", Typeface.NORMAL);
+    static final Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    static final Typeface BOLD = Typeface.create("sans-serif", Typeface.BOLD);
+
+    static int alpha(int color, int alpha) { return (color & 0x00ffffff) | (alpha << 24); }
+
+    /** Ring gauge: value in the middle, coloured caption and detail underneath. */
+    static final class Gauge extends View {
+        private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG), arc = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF bounds = new RectF();
+        private final int color;
+        private final String caption;
+        private float fraction = -1;
+        private String value = "—", unit = "", detail = "";
+
+        Gauge(Context context, String caption, int color) {
+            super(context);
+            this.caption = caption;
+            this.color = color;
+            track.setStyle(Paint.Style.STROKE);
+            track.setColor(0x1affffff);
+            arc.setStyle(Paint.Style.STROKE);
+            arc.setStrokeCap(Paint.Cap.ROUND);
+            arc.setColor(color);
+            text.setTextAlign(Paint.Align.CENTER);
+        }
+
+        void set(float fraction, String value, String unit, String detail) {
+            this.fraction = fraction;
+            this.value = value;
+            this.unit = unit;
+            this.detail = detail;
+            setContentDescription(caption + " " + value + unit + (detail.isEmpty() ? "" : ", " + detail));
+            invalidate();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            float w = getWidth(), h = getHeight();
+            float labelSize = Math.min(Math.min(h * 0.075f, w * 0.1f), 17 * getResources().getDisplayMetrics().scaledDensity);
+            float captionSpace = labelSize * 3.4f;
+            float size = Math.max(10, Math.min(w * 0.8f, h - captionSpace));
+            float stroke = Math.max(4, size * 0.085f);
+            float top = Math.max(0, (h - size - captionSpace) / 2f);
+            float cx = w / 2f, cy = top + size / 2f;
+            bounds.set(cx - size / 2 + stroke / 2, cy - size / 2 + stroke / 2,
+                    cx + size / 2 - stroke / 2, cy + size / 2 - stroke / 2);
+            track.setStrokeWidth(stroke);
+            arc.setStrokeWidth(stroke);
+            canvas.drawArc(bounds, 0, 360, false, track);
+            if (fraction >= 0) {
+                arc.setShadowLayer(stroke * 0.9f, 0, 0, alpha(color, 110));
+                canvas.drawArc(bounds, -90, 360 * Math.max(0.005f, Math.min(1, fraction)), false, arc);
+            }
+            text.setColor(0xfff3f5f9);
+            text.setTypeface(MEDIUM);
+            text.setTextSize(size * 0.25f);
+            float valueWidth = text.measureText(value);
+            text.setTextSize(size * 0.11f);
+            float unitWidth = unit.isEmpty() ? 0 : text.measureText(unit) + size * 0.02f;
+            float start = cx - (valueWidth + unitWidth) / 2f;
+            text.setTextAlign(Paint.Align.LEFT);
+            text.setTextSize(size * 0.25f);
+            float baseline = cy + size * 0.09f;
+            canvas.drawText(value, start, baseline, text);
+            if (!unit.isEmpty()) {
+                text.setTextSize(size * 0.11f);
+                text.setColor(0xffaab4c3);
+                canvas.drawText(unit, start + valueWidth + size * 0.02f, baseline, text);
+            }
+            text.setTextAlign(Paint.Align.CENTER);
+            text.setTypeface(BOLD);
+            text.setLetterSpacing(0.12f);
+            text.setTextSize(labelSize);
+            text.setColor(color);
+            float captionY = cy + size / 2 + labelSize * 1.7f;
+            canvas.drawText(caption.toUpperCase(java.util.Locale.forLanguageTag("tr")), cx, captionY, text);
+            text.setLetterSpacing(0);
+            text.setTypeface(Typeface.DEFAULT);
+            text.setColor(0xff98a3b3);
+            text.setTextSize(labelSize * 0.95f);
+            canvas.drawText(ellipsize(detail, w * 0.92f), cx, captionY + labelSize * 1.45f, text);
+        }
+
+        private String ellipsize(String value, float width) {
+            if (text.measureText(value) <= width) return value;
+            int end = value.length();
+            while (end > 1 && text.measureText(value, 0, end) + text.measureText("…") > width) end--;
+            return value.substring(0, end) + "…";
+        }
+    }
+
+    /** Area line chart for one or more series that share a scale. */
+    static final class Spark extends View {
+        private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint grid = new Paint();
+        private final ArrayList<float[]> series = new ArrayList<>();
+        private final ArrayList<Integer> colors = new ArrayList<>();
+        private float ceiling = -1;
+
+        Spark(Context context) {
+            super(context);
+            line.setStyle(Paint.Style.STROKE);
+            line.setStrokeJoin(Paint.Join.ROUND);
+            grid.setColor(0x0fffffff);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+
+        /** Fixed top of the scale, such as 100 for percentages; negative scales to the data. */
+        void setCeiling(float ceiling) { this.ceiling = ceiling; }
+
+        void set(int index, float[] values, int color) {
+            while (series.size() <= index) {
+                series.add(new float[0]);
+                colors.add(color);
+            }
+            series.set(index, values);
+            colors.set(index, color);
+            invalidate();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            float w = getWidth(), h = getHeight();
+            for (int i = 1; i < 4; i++) canvas.drawLine(0, h * i / 4f, w, h * i / 4f, grid);
+            float top = ceiling;
+            if (top <= 0) {
+                top = 1;
+                for (float[] values : series) for (float v : values) top = Math.max(top, v * 1.15f);
+            }
+            line.setStrokeWidth(Math.max(2, getResources().getDisplayMetrics().density * 2));
+            for (int s = 0; s < series.size(); s++) {
+                float[] values = series.get(s);
+                if (values.length < 2) continue;
+                Path path = new Path();
+                float step = w / (values.length - 1);
+                for (int i = 0; i < values.length; i++) {
+                    float x = i * step, y = h - 2 - (h - 4) * Math.min(1, values[i] / top);
+                    if (i == 0) path.moveTo(x, y); else path.lineTo(x, y);
+                }
+                int color = colors.get(s);
+                line.setColor(color);
+                Path area = new Path(path);
+                area.lineTo(w, h);
+                area.lineTo(0, h);
+                area.close();
+                fill.setShader(new LinearGradient(0, 0, 0, h, alpha(color, 90), alpha(color, 0), Shader.TileMode.CLAMP));
+                canvas.drawPath(area, fill);
+                canvas.drawPath(path, line);
+            }
+        }
+    }
+
+    /** Horizontal usage bars with a label and value above each bar. */
+    static final class Bars extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF shape = new RectF();
+        private String[] labels = {}, values = {};
+        private float[] fractions = {};
+        private int[] colors = {};
+
+        Bars(Context context) { super(context); }
+
+        void set(String[] labels, String[] values, float[] fractions, int[] colors) {
+            this.labels = labels;
+            this.values = values;
+            this.fractions = fractions;
+            this.colors = colors;
+            StringBuilder description = new StringBuilder();
+            for (int i = 0; i < labels.length; i++) description.append(labels[i]).append(' ').append(values[i]).append(". ");
+            setContentDescription(description);
+            invalidate();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            if (labels.length == 0) return;
+            float w = getWidth(), h = getHeight();
+            float slot = h / labels.length;
+            float textSize = Math.min(slot * 0.32f, 17 * getResources().getDisplayMetrics().scaledDensity);
+            float bar = Math.max(4, Math.min(slot * 0.16f, textSize * 0.55f));
+            paint.setTextSize(textSize);
+            for (int i = 0; i < labels.length; i++) {
+                float y = slot * i + slot * 0.5f;
+                paint.setColor(0xffd5dbe4);
+                paint.setTextAlign(Paint.Align.LEFT);
+                canvas.drawText(labels[i], 0, y, paint);
+                paint.setTextAlign(Paint.Align.RIGHT);
+                canvas.drawText(values[i], w, y, paint);
+                float top = y + textSize * 0.45f;
+                shape.set(0, top, w, top + bar);
+                paint.setColor(0x1affffff);
+                canvas.drawRoundRect(shape, bar / 2, bar / 2, paint);
+                shape.right = Math.max(bar, w * Math.max(0, Math.min(1, fractions[i])));
+                paint.setColor(colors[i % colors.length]);
+                canvas.drawRoundRect(shape, bar / 2, bar / 2, paint);
+            }
+        }
+    }
+
+    /** Classic clock face with a sweeping second hand. */
+    static final class Analog extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Runnable tick = this::invalidate;
+
+        Analog(Context context) { super(context); }
+
+        @Override protected void onDraw(Canvas canvas) {
+            float cx = getWidth() / 2f, cy = getHeight() / 2f, r = Math.min(cx, cy) * 0.9f;
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0x0dffffff);
+            canvas.drawCircle(cx, cy, r, paint);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            for (int i = 0; i < 60; i++) {
+                boolean hour = i % 5 == 0;
+                paint.setColor(hour ? 0xffe8ecf3 : 0x44e8ecf3);
+                paint.setStrokeWidth(r * (hour ? 0.025f : 0.012f));
+                double a = Math.PI * 2 * i / 60;
+                float outer = r * 0.94f, inner = r * (hour ? 0.82f : 0.88f);
+                canvas.drawLine(cx + (float) Math.sin(a) * inner, cy - (float) Math.cos(a) * inner,
+                        cx + (float) Math.sin(a) * outer, cy - (float) Math.cos(a) * outer, paint);
+            }
+            Calendar now = Calendar.getInstance();
+            float seconds = now.get(Calendar.SECOND) + now.get(Calendar.MILLISECOND) / 1000f;
+            float minutes = now.get(Calendar.MINUTE) + seconds / 60f;
+            float hours = now.get(Calendar.HOUR) + minutes / 60f;
+            hand(canvas, cx, cy, hours / 12f, r * 0.5f, r * 0.05f, 0xffe8ecf3);
+            hand(canvas, cx, cy, minutes / 60f, r * 0.75f, r * 0.035f, 0xffe8ecf3);
+            hand(canvas, cx, cy, seconds / 60f, r * 0.82f, r * 0.014f, WorkspaceStyle.ACCENT);
+            paint.setColor(WorkspaceStyle.ACCENT);
+            canvas.drawCircle(cx, cy, r * 0.04f, paint);
+            setContentDescription(String.format(java.util.Locale.getDefault(), "Saat %d:%02d",
+                    now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE)));
+            if (isAttachedToWindow()) postDelayed(tick, 1000 - now.get(Calendar.MILLISECOND));
+        }
+
+        private void hand(Canvas canvas, float cx, float cy, float turn, float length, float width, int color) {
+            double a = Math.PI * 2 * turn;
+            paint.setColor(color);
+            paint.setStrokeWidth(width);
+            canvas.drawLine(cx - (float) Math.sin(a) * length * 0.12f, cy + (float) Math.cos(a) * length * 0.12f,
+                    cx + (float) Math.sin(a) * length, cy - (float) Math.cos(a) * length, paint);
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            removeCallbacks(tick);
+            super.onDetachedFromWindow();
+        }
+    }
+}

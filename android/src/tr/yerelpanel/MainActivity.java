@@ -1,80 +1,103 @@
 package tr.yerelpanel;
 
 import android.app.Activity;
-import android.content.SharedPreferences;
+import android.app.AlertDialog;
 import android.content.Intent;
-import android.graphics.Color;
+import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.drawable.GradientDrawable;
-import android.widget.GridLayout;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.net.Uri;
 import android.text.InputType;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.HorizontalScrollView;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
+import android.widget.Toast;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.InetSocketAddress;
-import java.net.URL;
 import java.net.Proxy;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.Iterator;
 import java.util.ArrayList;
-import java.util.Locale;
+import java.util.Iterator;
 import java.util.Map;
-import java.util.EnumMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
-public final class MainActivity extends Activity {
+/**
+ * Full-screen panel in the PhoneBox manner: swipeable pages of grid widgets, page dots and no app chrome.
+ * Settings open as a layer above the pages and hold pairing and the visual layout editor.
+ */
+public final class MainActivity extends Activity implements Widgets.Host {
     private static final int PICK_VIDEO = 2;
     private static final int SCAN_PAIRING = 3;
-    private static final int INK = WorkspaceStyle.INK;
-    private static final int ACCENT = WorkspaceStyle.ACCENT;
-    private static final int PANEL = 0, DESK = 1, SETTINGS = 2;
-    private static final String[] PAGE_NAMES = {"Panel", "Masa", "Ayarlar"};
-    private static final int[] PAGE_ICONS = {R.drawable.ic_mark, R.drawable.ic_video, R.drawable.ic_link};
+    private static final int HISTORY = 60;
+    private static final long FAST = 2000;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final ExecutorService monitor = Executors.newSingleThreadExecutor();
     private final Handler timer = new Handler(Looper.getMainLooper());
     private final Map<String, InetSocketAddress> endpoints = new ConcurrentHashMap<>();
     private final ArrayList<ComputerRow> rows = new ArrayList<>();
-    private boolean monitoring;
-    private boolean polling;
-    private String selectedId;
-    private String visibleControls = "";
-    private String visibleWebhooks = "";
-    private String visibleHome = "";
+    private final ArrayList<Widgets.Live> live = new ArrayList<>();
+    private final ArrayList<FrameLayout> stages = new ArrayList<>();
+    private final Widgets.Snapshot snapshot = new Widgets.Snapshot();
+    private SharedPreferences preferences;
+    private WorkspaceStyle style;
+    private JSONObject profiles;
+    private ArrayList<Board> boards;
+    private FrameLayout root;
+    private Pager pager;
+    private Pager.Dots dots;
+    private FrameLayout settings;
+    private BoardEditor editor;
+    private LinearLayout computersSection, pagesSection, savedComputers;
+    private TextView pairingStatus;
+    private EditText pairingInput;
+    private PanelPlayer player;
+    private boolean monitoring, polling, layoutChanged;
+    private int cycle, selection;
+    private String selectedId = "";
+    private TextView banner;
+    private java.util.Set<String> waitingSessions;
 
     private static final class ComputerRow {
         final String id, pin, token;
         final int wifiPort;
-        final Button button;
-        final LinearLayout card;
-        final TextView details;
+        String name, line = "";
 
-        ComputerRow(String id, JSONObject profile, LinearLayout card, Button button, TextView details) {
+        ComputerRow(String id, JSONObject profile) {
             this.id = id;
-            this.pin = profile.optString("wifiPin");
-            this.token = profile.optString("token");
-            this.wifiPort = profile.optInt("wifiPort", 8768);
-            this.card = card;
-            this.button = button;
-            this.details = details;
+            pin = profile.optString("wifiPin");
+            token = profile.optString("token");
+            wifiPort = profile.optInt("wifiPort", 8768);
+            JSONObject agent = profile.optJSONObject("agent");
+            name = agent == null ? "Bilgisayar" : agent.optString("name", "Bilgisayar");
+        }
+    }
+
+    /** A refusal from the agent; the message, when present, is written for the user. */
+    private static final class AgentRefusal extends IOException {
+        final String reason;
+        AgentRefusal(String reason) {
+            super("Ajan isteği reddetti");
+            this.reason = reason;
         }
     }
 
@@ -87,43 +110,33 @@ public final class MainActivity extends Activity {
             this.data = data;
         }
 
-        String transport() { return endpoint == null ? "USB" : "Wi-Fi"; }
+        String transport() { return endpoint == null ? "USB" : "Wi‑Fi"; }
     }
-    private final Map<DashboardLayout.Module, View> modules = new EnumMap<>(DashboardLayout.Module.class);
-    private final ScrollView[] pages = new ScrollView[3];
-    private final Button[] navigation = new Button[3];
-    private SharedPreferences preferences;
-    private WorkspaceStyle style;
-    private FrameLayout viewport;
-    private LinearLayout dashboardBody;
-    private LinearLayout savedComputers;
-    private Button layoutPicker;
-    private Button pairFromPanel;
-    private LayoutEditor layoutEditor;
-    private ArrayList<DashboardLayout> screens;
-    private DashboardLayout activeScreen;
-    private TextView pairingStatus;
-    private boolean wideWorkspace;
-    private int currentPage = PANEL;
-    private JSONObject profiles;
-    private GridLayout profileList;
-    private TextView status;
-    private PanelPlayer player;
-    private DeskTools deskTools;
-    private EditText pairingInput;
-    private LinearLayout videoSources;
-    private LinearLayout webhookSection;
-    private GridLayout webhookList;
-    private LinearLayout homeSection;
-    private GridLayout homeDevices;
-    private int selection;
-    private LinearLayout quickControls;
+
+    /** A page scrolls vertically only when portrait reflow makes it taller than the screen. */
+    private static final class PageScroll extends ScrollView {
+        final BoardView board;
+
+        PageScroll(android.content.Context context, BoardView board) {
+            super(context);
+            this.board = board;
+            setVerticalScrollBarEnabled(false);
+            setOverScrollMode(OVER_SCROLL_NEVER);
+            setFillViewport(true);
+            addView(board);
+        }
+
+        @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+            super.onSizeChanged(w, h, oldW, oldH);
+            board.setViewportHeight(h);
+        }
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         style = new WorkspaceStyle(this);
-        wideWorkspace = getResources().getConfiguration().screenWidthDp >= 720;
         preferences = getPreferences(MODE_PRIVATE);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setStatusBarColor(WorkspaceStyle.CANVAS);
         getWindow().setNavigationBarColor(WorkspaceStyle.CANVAS);
         try {
@@ -131,111 +144,108 @@ public final class MainActivity extends Activity {
         } catch (JSONException corrupt) {
             profiles = new JSONObject();
         }
-        screens = DashboardLayout.read(preferences);
-        activeScreen = screens.get(0);
-        String savedScreen = preferences.getString("activeDashboard", "");
-        for (DashboardLayout layout : screens) if (layout.id.equals(savedScreen)) activeScreen = layout;
+        boards = Board.read(preferences);
 
-        LinearLayout shell = style.column();
-        shell.setBackgroundColor(WorkspaceStyle.CANVAS);
+        root = new FrameLayout(this);
+        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xff141621, 0xff0b0c11, 0xff08090c}));
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
-            shell.setOnApplyWindowInsetsListener((view, insets) -> {
-                android.graphics.Insets safe = insets.getInsets(android.view.WindowInsets.Type.systemBars()
-                        | android.view.WindowInsets.Type.displayCutout());
+            root.setOnApplyWindowInsetsListener((view, insets) -> {
+                android.graphics.Insets cutout = insets.getInsets(android.view.WindowInsets.Type.displayCutout());
                 android.graphics.Insets keyboard = insets.getInsets(android.view.WindowInsets.Type.ime());
-                view.setPadding(safe.left, safe.top, safe.right, Math.max(safe.bottom, keyboard.bottom));
+                view.setPadding(cutout.left, cutout.top, cutout.right, Math.max(cutout.bottom, keyboard.bottom));
                 return insets;
             });
         }
-        setContentView(shell);
-        shell.addView(brandBar());
+        setContentView(root);
 
-        LinearLayout middle = new LinearLayout(this);
-        viewport = new FrameLayout(this);
-        LinearLayout nav = navigationBar();
-        if (wideWorkspace) {
-            middle.addView(nav, new LinearLayout.LayoutParams(dp(142), ViewGroup.LayoutParams.MATCH_PARENT));
-        }
-        middle.addView(viewport, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        shell.addView(middle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        if (!wideWorkspace) shell.addView(nav);
+        player = new PanelPlayer(this, () -> say("Video açılamadı. Bağlantıyı veya dosya biçimini kontrol et."));
+        pager = new Pager(this);
+        root.addView(pager, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        dots = new Pager.Dots(this);
+        root.addView(dots, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, style.dp(36),
+                Gravity.BOTTOM));
+        Button gear = Widgets.roundKey(style, R.drawable.ic_settings, "Ayarlar", false);
+        gear.setAlpha(0.5f);
+        gear.setOnClickListener(view -> openSettings());
+        FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(style.dp(34), style.dp(34), Gravity.BOTTOM | Gravity.END);
+        corner.setMargins(0, 0, style.dp(16), style.dp(2));
+        root.addView(gear, corner);
+        pager.setOnPageChanged(this::pageShown);
+        dots.setOnLongClickListener(view -> {
+            openSettings();
+            return true;
+        });
 
-        buildPanel(newPage(PANEL));
-        LinearLayout desk = newPage(DESK);
-        desk.addView(style.text("Masa", 34, INK, true));
-        deskTools = new DeskTools(this);
-        addGap(desk, deskTools);
-        buildSettings(newPage(SETTINGS));
-        showProfiles();
-        showPage(state == null ? PANEL : state.getInt("selectedPage", PANEL));
-        String lastComputer = preferences.getString("selectedComputer", "");
-        for (ComputerRow row : rows) if (row.id.equals(lastComputer) || rows.size() == 1) {
-            select(row);
+        banner = style.text("", 17, WorkspaceStyle.CANVAS, true);
+        banner.setBackground(style.shape(WorkspaceStyle.ACCENT, android.graphics.Color.TRANSPARENT, 999));
+        banner.setPadding(style.dp(22), style.dp(12), style.dp(22), style.dp(12));
+        banner.setElevation(style.dp(8));
+        banner.setVisibility(View.GONE);
+        banner.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE);
+        banner.setOnClickListener(view -> banner.setVisibility(View.GONE));
+        FrameLayout.LayoutParams top = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        top.topMargin = style.dp(14);
+        root.addView(banner, top);
+
+        buildSettings();
+        loadComputers();
+        buildPages(Math.min(boards.size() - 1, Math.max(0, preferences.getInt("page", 0))));
+        if (state != null && state.getBoolean("settings")) openSettings();
+        String last = preferences.getString("selectedComputer", "");
+        for (ComputerRow row : rows) if (row.id.equals(last) || rows.size() == 1) {
+            selectComputer(row.id);
             break;
         }
+        if (rows.isEmpty()) snapshot.state = "Bilgisayar eşleştirilmedi";
+        dispatch();
     }
 
-    private LinearLayout brandBar() {
-        LinearLayout bar = new LinearLayout(this);
-        bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        bar.setPadding(dp(16), dp(8), dp(16), dp(8));
-        android.widget.ImageView mark = new android.widget.ImageView(this);
-        mark.setImageResource(R.drawable.ic_mark);
-        bar.addView(mark, new LinearLayout.LayoutParams(dp(36), dp(36)));
-        TextView name = style.text("Yerel Panel", 20, INK, true);
-        name.setPadding(dp(10), 0, 0, 0);
-        bar.addView(name);
-        return bar;
-    }
+    // ---- pages -------------------------------------------------------------------------------
 
-    private LinearLayout navigationBar() {
-        LinearLayout rail = new LinearLayout(this);
-        rail.setOrientation(wideWorkspace ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-        rail.setPadding(dp(8), dp(8), dp(8), dp(8));
-        rail.setBackgroundColor(WorkspaceStyle.SURFACE);
-        for (int i = 0; i < navigation.length; i++) {
-            int page = i;
-            Button tab = style.button(PAGE_NAMES[i], false);
-            tab.setCompoundDrawablesRelativeWithIntrinsicBounds(PAGE_ICONS[i], 0, 0, 0);
-            tab.setCompoundDrawablePadding(dp(4));
-            navigation[i] = tab;
-            LinearLayout.LayoutParams params = wideWorkspace
-                    ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48))
-                    : new LinearLayout.LayoutParams(0, dp(48), 1);
-            if (wideWorkspace) params.bottomMargin = dp(6);
-            else if (i > 0) params.setMarginStart(dp(5));
-            rail.addView(tab, params);
-            tab.setOnClickListener(view -> showPage(page));
+    private void buildPages(int page) {
+        boolean portrait = getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
+        live.clear();
+        stages.clear();
+        if (player.getParent() instanceof ViewGroup) ((ViewGroup) player.getParent()).removeView(player);
+        pager.removeAllViews();
+        for (Board board : boards) {
+            BoardView grid = new BoardView(this, style.dp(portrait ? 12 : 14));
+            grid.setTag(board);
+            int edge = style.dp(portrait ? 14 : 18);
+            grid.setPadding(edge, edge, edge, style.dp(38));
+            ArrayList<View> views = new ArrayList<>();
+            FrameLayout stage = null;
+            for (Board.Widget widget : board.ordered()) {
+                View view = Widgets.create(this, style, this, widget);
+                if (view instanceof Widgets.Live) live.add((Widgets.Live) view);
+                if (stage == null) {
+                    View found = view.findViewWithTag("video-stage");
+                    if (found instanceof FrameLayout) stage = (FrameLayout) found;
+                }
+                views.add(view);
+            }
+            stages.add(stage);
+            grid.place(board, portrait, views);
+            pager.addView(new PageScroll(this, grid));
         }
-        return rail;
+        pager.show(page, false);
+        pageShown(pager.current());
+        dispatch();
     }
 
-    private LinearLayout newPage(int index) {
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setClipToPadding(false);
-        scroll.setVisibility(View.GONE);
-        LinearLayout content = style.column();
-        content.setPadding(dp(wideWorkspace ? 26 : 16), dp(15), dp(wideWorkspace ? 26 : 16), dp(24));
-        scroll.addView(content);
-        viewport.addView(scroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
-        pages[index] = scroll;
-        return content;
-    }
-
-    private void showPage(int index) {
-        currentPage = index >= PANEL && index <= SETTINGS ? index : PANEL;
-        for (int i = 0; i < pages.length; i++) {
-            boolean selected = i == currentPage;
-            pages[i].setVisibility(selected ? View.VISIBLE : View.GONE);
-            navigation[i].setSelected(selected);
-            navigation[i].setTextColor(selected ? WorkspaceStyle.ACCENT : WorkspaceStyle.MUTED);
-            style.setButtonBackground(navigation[i], selected ? WorkspaceStyle.SELECTED : WorkspaceStyle.SURFACE,
-                    selected ? WorkspaceStyle.ACCENT : Color.TRANSPARENT);
+    private void pageShown(int page) {
+        dots.set(boards.size(), page);
+        preferences.edit().putInt("page", page).apply();
+        FrameLayout stage = page < stages.size() ? stages.get(page) : null;
+        if (stage != null) claimPlayer(stage);
+        else {
+            player.pause();
+            if (player.getParent() instanceof ViewGroup) ((ViewGroup) player.getParent()).removeView(player);
         }
-        if (currentPage != PANEL && player != null) player.pause();
         View focused = getCurrentFocus();
         if (focused instanceof EditText) {
             android.view.inputmethod.InputMethodManager keyboard =
@@ -245,317 +255,412 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void buildPanel(LinearLayout page) {
-        LinearLayout heading = new LinearLayout(this);
-        heading.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        TextView title = style.text("Panel", 34, INK, true);
-        heading.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        layoutPicker = style.button(activeScreen.name + "  ▾", false);
-        layoutPicker.setMaxWidth(dp(210));
-        layoutPicker.setSingleLine(true);
-        layoutPicker.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        layoutPicker.setOnClickListener(view -> layoutEditor.showPicker());
-        heading.addView(layoutPicker);
-        page.addView(heading);
-        status = style.text("Bir bilgisayar seç.", 15, WorkspaceStyle.MUTED, false);
-        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        addGap(page, status);
-        Button configure = style.button("Düzeni düzenle", false);
-        configure.setOnClickListener(view -> {
-            showPage(SETTINGS);
-            pages[SETTINGS].post(() -> pages[SETTINGS].smoothScrollTo(0, layoutEditor.getTop()));
-        });
-        configure.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        page.addView(configure);
-        dashboardBody = style.column();
-        addGap(page, dashboardBody);
-
-        LinearLayout computers = style.card("Bilgisayarlar");
-        profileList = newGrid();
-        computers.addView(profileList);
-        pairFromPanel = style.button("Bilgisayar ekle", true);
-        pairFromPanel.setOnClickListener(view -> {
-            showPage(SETTINGS);
-            pages[SETTINGS].smoothScrollTo(0, 0);
-        });
-        computers.addView(pairFromPanel);
-        modules.put(DashboardLayout.Module.COMPUTERS, computers);
-
-        LinearLayout controlCard = style.card("Hızlı kontroller");
-        HorizontalScrollView strip = new HorizontalScrollView(this);
-        strip.setFillViewport(true);
-        strip.setHorizontalScrollBarEnabled(false);
-        quickControls = new LinearLayout(this);
-        quickControls.setPadding(dp(3), dp(4), dp(3), dp(4));
-        strip.addView(quickControls);
-        controlCard.addView(strip);
-        updateQuickControls(null, "", "", false, null);
-        modules.put(DashboardLayout.Module.CONTROLS, controlCard);
-
-        LinearLayout media = style.card("Video");
-        Button choose = style.button("Tabletten video seç", false);
-        media.addView(choose);
-        choose.setOnClickListener(view -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE).setType("video/*"), PICK_VIDEO));
-        player = new PanelPlayer(this, () ->
-                status.setText("Video açılamadı. Bağlantıyı veya dosya biçimini kontrol et."));
-        addGap(media, player);
-        videoSources = column();
-        addGap(media, videoSources);
-        modules.put(DashboardLayout.Module.VIDEO, media);
-
-        webhookSection = style.card("Webhook kartları");
-        webhookList = newGrid();
-        webhookSection.addView(webhookList);
-        webhookSection.setVisibility(View.GONE);
-        modules.put(DashboardLayout.Module.WEBHOOKS, webhookSection);
-
-        homeSection = style.card("Home Assistant");
-        homeDevices = newGrid();
-        homeSection.addView(homeDevices);
-        homeSection.setVisibility(View.GONE);
-        modules.put(DashboardLayout.Module.HOME, homeSection);
-        arrangeDashboard();
+    private void dispatch() {
+        snapshot.computers.clear();
+        for (ComputerRow row : rows) snapshot.computers.add(new String[]{row.id, row.name, row.line});
+        for (Widgets.Live widget : live) widget.update(snapshot);
     }
 
-    private GridLayout newGrid() {
-        GridLayout grid = new GridLayout(this);
-        grid.setColumnCount(wideWorkspace ? 2 : 1);
-        return grid;
+    @Override public void onConfigurationChanged(Configuration configuration) {
+        super.onConfigurationChanged(configuration);
+        buildPages(pager.current());
     }
 
-    private void buildSettings(LinearLayout page) {
-        page.addView(style.text("Ayarlar", 34, INK, true));
-        LinearLayout pairing = style.card("Bilgisayar eşleştir");
-        addGap(page, pairing);
-        pairing.addView(style.text("Mac’teki yönetim ekranından QR kodu veya eşleştirme anahtarı al.",
-                14, WorkspaceStyle.MUTED, false));
+    // ---- settings layer ----------------------------------------------------------------------
+
+    private void buildSettings() {
+        settings = new FrameLayout(this);
+        settings.setBackgroundColor(WorkspaceStyle.CANVAS);
+        settings.setClickable(true);
+        settings.setVisibility(View.GONE);
+        LinearLayout frame = style.column();
+        settings.addView(frame, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(style.dp(20), style.dp(14), style.dp(20), style.dp(10));
+        android.widget.ImageView mark = new android.widget.ImageView(this);
+        mark.setImageResource(R.drawable.ic_mark);
+        bar.addView(mark, new LinearLayout.LayoutParams(style.dp(34), style.dp(34)));
+        TextView name = style.text("Yerel Panel", 20, WorkspaceStyle.INK, true);
+        name.setPadding(style.dp(12), 0, 0, 0);
+        bar.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        Button done = style.pill("Panele dön", true);
+        done.setOnClickListener(view -> closeSettings());
+        bar.addView(done, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, style.dp(44)));
+        frame.addView(bar);
+
+        LinearLayout split = new LinearLayout(this);
+        frame.addView(split, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        LinearLayout menu = style.column();
+        menu.setPadding(style.dp(14), style.dp(8), style.dp(8), style.dp(8));
+        split.addView(menu, new LinearLayout.LayoutParams(style.dp(190), ViewGroup.LayoutParams.MATCH_PARENT));
+        ScrollView content = new ScrollView(this);
+        content.setClipToPadding(false);
+        LinearLayout sections = style.column();
+        sections.setPadding(style.dp(14), style.dp(8), style.dp(24), style.dp(40));
+        content.addView(sections);
+        split.addView(content, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+
+        pagesSection = style.column();
+        pagesSection.addView(style.text("Sayfalar", 30, WorkspaceStyle.INK, false));
+        pagesSection.addView(style.text("Her sayfa 12 × 6 bir ızgaradır. Panelde sayfalar arasında parmağınla kaydır; "
+                + "dikey tutuşta widget’lar alt alta dizilir.", 15, WorkspaceStyle.MUTED, false));
+        editor = new BoardEditor(this, style, boards, () -> {
+            layoutChanged = true;
+            Board.write(preferences, boards);
+        });
+        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        gap.topMargin = style.dp(16);
+        pagesSection.addView(editor, gap);
+        sections.addView(pagesSection);
+
+        computersSection = style.column();
+        buildComputers(computersSection);
+        computersSection.setVisibility(View.GONE);
+        sections.addView(computersSection);
+
+        String[] names = {"Sayfalar", "Bilgisayarlar"};
+        int[] icons = {R.drawable.ic_panel, R.drawable.ic_link};
+        View[] targets = {pagesSection, computersSection};
+        Button[] entries = new Button[names.length];
+        for (int i = 0; i < names.length; i++) {
+            int index = i;
+            entries[i] = style.button(names[i], false);
+            entries[i].setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            entries[i].setOnClickListener(view -> {
+                for (int k = 0; k < targets.length; k++) {
+                    targets[k].setVisibility(k == index ? View.VISIBLE : View.GONE);
+                    menuState(entries[k], icons[k], k == index);
+                }
+                content.scrollTo(0, 0);
+            });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            p.bottomMargin = style.dp(6);
+            menu.addView(entries[i], p);
+            menuState(entries[i], icons[i], i == 0);
+        }
+        root.addView(settings, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private void menuState(Button entry, int icon, boolean active) {
+        entry.setTextColor(active ? WorkspaceStyle.INK : WorkspaceStyle.MUTED);
+        style.setButtonBackground(entry, active ? 0x14ffffff : 0x00000000, 0x00000000);
+        style.setIcon(entry, icon, 20, active ? WorkspaceStyle.ACCENT : WorkspaceStyle.MUTED);
+    }
+
+    private void buildComputers(LinearLayout section) {
+        section.addView(style.text("Bilgisayarlar", 30, WorkspaceStyle.INK, false));
+        section.addView(style.text("Mac’teki yönetim ekranında bir QR kodu veya eşleştirme anahtarı oluştur. "
+                + "Bağlantı yalnızca yerel ağda ya da USB üzerinden kurulur.", 15, WorkspaceStyle.MUTED, false));
+        TextView pairTitle = style.caption("Yeni bilgisayar", WorkspaceStyle.ACCENT);
+        pairTitle.setPadding(0, style.dp(24), 0, style.dp(8));
+        section.addView(pairTitle);
         EditText name = style.input("Tablet adı");
-        name.setSingleLine(true);
         name.setText(android.os.Build.MODEL);
-        addGap(pairing, name);
-        EditText code = style.input("USB kodu veya Wi-Fi anahtarı");
+        section.addView(name);
+        EditText code = style.input("USB kodu veya Wi‑Fi anahtarı");
         pairingInput = code;
         code.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(150)});
-        code.setSingleLine(true);
-        addGap(pairing, code);
-        Button pair = style.button("Bilgisayarı eşleştir", true);
-        addGap(pairing, pair);
+        LinearLayout.LayoutParams spaced = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        spaced.topMargin = style.dp(8);
+        section.addView(code, spaced);
+        LinearLayout actions = new LinearLayout(this);
+        LinearLayout.LayoutParams actionGap = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        actionGap.topMargin = style.dp(12);
+        section.addView(actions, actionGap);
+        Button pair = style.pill("Eşleştir", true);
+        actions.addView(pair, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, style.dp(48)));
         if (getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) {
-            Button scan = button("Eşleştirme QR kodunu tara");
-            addGap(pairing, scan);
+            Button scan = style.pill("QR kodunu tara", false);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, style.dp(48));
+            p.setMarginStart(style.dp(8));
+            actions.addView(scan, p);
             scan.setOnClickListener(view -> startActivityForResult(new Intent(this, QrActivity.class), SCAN_PAIRING));
         }
         pairingStatus = style.text("", 14, WorkspaceStyle.MUTED, false);
         pairingStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        addGap(pairing, pairingStatus);
-        pair.setOnClickListener(view -> {
-            PairingKey key = PairingKey.parse(code.getText().toString().trim());
-            String label = name.getText().toString().trim();
-            if (key == null || label.isEmpty() || label.length() > 64) {
-                pairingStatus.setText("Tablet adını ve geçerli USB kodunu veya Wi-Fi anahtarını gir.");
-                return;
-            }
-            pair.setEnabled(false);
-            worker.execute(() -> {
-                try {
-                    JSONObject body = new JSONObject().put("name", label).put("code", key.code);
-                    InetSocketAddress endpoint = null;
-                    if (key.isWireless()) {
-                        endpoint = new WifiAgent(this).locate(key.agentId, key.port);
-                        JSONObject peer = request(open(endpoint, "/v1/identify", key.pin), null, null);
-                        if (!key.agentId.equals(peer.getString("id"))) throw new IOException("Wrong agent");
-                    }
-                    JSONObject result = request(open(endpoint, "/v1/pair", key.pin), null, body);
-                    String id = result.getJSONObject("agent").getString("id");
-                    if (key.isWireless() && (!key.agentId.equals(id) ||
-                            !key.pin.equals(result.optString("wifiPin")))) throw new IOException("Wrong agent");
-                    runOnUiThread(() -> {
-                        try {
-                            profiles.put(id, result);
-                            preferences.edit().putString("profiles", profiles.toString()).apply();
-                            code.setText("");
-                            showProfiles();
-                            pairingStatus.setText("Bilgisayar eşleşti.");
-                            showPage(PANEL);
-                            for (ComputerRow row : rows) if (row.id.equals(id)) {
-                                select(row);
-                                break;
-                            }
-                        } catch (JSONException invalid) {
-                            pairingStatus.setText("Bilgisayar profili kaydedilemedi.");
-                        } finally {
-                            pair.setEnabled(true);
-                        }
-                    });
-                } catch (Exception failed) {
-                    runOnUiThread(() -> {
-                        pairingStatus.setText(key.isWireless()
-                                ? "Wi-Fi eşleşmesi başarısız. Aynı ağda olduğunu ve anahtarın süresini kontrol et."
-                                : "Eşleşme başarısız. USB bağlantısını ve kodu kontrol et.");
+        pairingStatus.setPadding(0, style.dp(8), 0, 0);
+        section.addView(pairingStatus);
+        pair.setOnClickListener(view -> pair(name, code, pair));
+
+        TextView savedTitle = style.caption("Kayıtlı", WorkspaceStyle.ACCENT);
+        savedTitle.setPadding(0, style.dp(28), 0, style.dp(4));
+        section.addView(savedTitle);
+        savedComputers = style.column();
+        section.addView(savedComputers);
+    }
+
+    private void pair(EditText name, EditText code, Button pair) {
+        PairingKey key = PairingKey.parse(code.getText().toString().trim());
+        String label = name.getText().toString().trim();
+        if (key == null || label.isEmpty() || label.length() > 64) {
+            pairingStatus.setText("Tablet adını ve geçerli USB kodunu veya Wi‑Fi anahtarını gir.");
+            return;
+        }
+        pair.setEnabled(false);
+        worker.execute(() -> {
+            try {
+                JSONObject body = new JSONObject().put("name", label).put("code", key.code);
+                InetSocketAddress endpoint = null;
+                if (key.isWireless()) {
+                    endpoint = new WifiAgent(this).locate(key.agentId, key.port);
+                    JSONObject peer = request(open(endpoint, "/v1/identify", key.pin), null, null);
+                    if (!key.agentId.equals(peer.getString("id"))) throw new IOException("Wrong agent");
+                }
+                JSONObject result = request(open(endpoint, "/v1/pair", key.pin), null, body);
+                String id = result.getJSONObject("agent").getString("id");
+                if (key.isWireless() && (!key.agentId.equals(id) ||
+                        !key.pin.equals(result.optString("wifiPin")))) throw new IOException("Wrong agent");
+                runOnUiThread(() -> {
+                    try {
+                        profiles.put(id, result);
+                        preferences.edit().putString("profiles", profiles.toString()).apply();
+                        code.setText("");
+                        loadComputers();
+                        pairingStatus.setText("Bilgisayar eşleşti.");
+                        selectComputer(id);
+                    } catch (JSONException invalid) {
+                        pairingStatus.setText("Bilgisayar profili kaydedilemedi.");
+                    } finally {
                         pair.setEnabled(true);
-                    });
-                }
-            });
+                    }
+                });
+            } catch (Exception failed) {
+                runOnUiThread(() -> {
+                    pairingStatus.setText(key.isWireless()
+                            ? "Wi‑Fi eşleşmesi başarısız. Aynı ağda olduğunu ve anahtarın süresini kontrol et."
+                            : "Eşleşme başarısız. USB bağlantısını ve kodu kontrol et.");
+                    pair.setEnabled(true);
+                });
+            }
         });
-
-        savedComputers = style.card("Kayıtlı bilgisayarlar");
-        addGap(page, savedComputers);
-        layoutEditor = new LayoutEditor(this, style, screens, () -> activeScreen, layout -> {
-            activeScreen = layout;
-            saveLayout();
-        }, this::saveLayout);
-        addGap(page, layoutEditor);
-        layoutEditor.render();
     }
 
-    private void addGap(LinearLayout parent, View child) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(10);
-        parent.addView(child, params);
+    private void renderSavedComputers() {
+        savedComputers.removeAllViews();
+        if (rows.isEmpty()) {
+            savedComputers.addView(style.text("Henüz kayıtlı bilgisayar yok.", 15, WorkspaceStyle.MUTED, false));
+            return;
+        }
+        for (ComputerRow row : rows) {
+            LinearLayout line = new LinearLayout(this);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            line.setPadding(0, style.dp(10), 0, style.dp(10));
+            LinearLayout text = style.column();
+            boolean active = row.id.equals(selectedId);
+            text.addView(style.text(row.name, 18, active ? WorkspaceStyle.ACCENT : WorkspaceStyle.INK, true));
+            text.addView(style.text(row.line.isEmpty() ? "Bağlantı bekleniyor" : row.line, 14, WorkspaceStyle.MUTED, false));
+            line.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            if (!active) {
+                Button use = style.pill("Seç", false);
+                use.setOnClickListener(view -> selectComputer(row.id));
+                line.addView(use, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, style.dp(44)));
+            }
+            Button forget = style.pill("Unut", false);
+            forget.setTextColor(WorkspaceStyle.RED);
+            forget.setContentDescription(row.name + " kaydını bu tabletten sil");
+            forget.setOnClickListener(view -> new AlertDialog.Builder(this).setTitle(row.name + " unutulsun mu?")
+                    .setMessage("Kayıt yalnızca bu tabletten silinir. Mac’teki eşleşmeyi kaldırmak için yönetim ekranını kullan.")
+                    .setNegativeButton("Vazgeç", null)
+                    .setPositiveButton("Unut", (d, w) -> {
+                        profiles.remove(row.id);
+                        preferences.edit().putString("profiles", profiles.toString()).apply();
+                        if (row.id.equals(selectedId)) {
+                            selectedId = "";
+                            resetSnapshot("Bilgisayar seçilmedi");
+                        }
+                        loadComputers();
+                        dispatch();
+                    }).show());
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, style.dp(44));
+            p.setMarginStart(style.dp(8));
+            line.addView(forget, p);
+            savedComputers.addView(line);
+            View rule = new View(this);
+            rule.setBackgroundColor(0x14ffffff);
+            savedComputers.addView(rule, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        }
     }
 
-    private void saveLayout() {
-        DashboardLayout.write(preferences, screens, activeScreen.id);
-        layoutPicker.setText(activeScreen.name + "  ▾");
-        layoutEditor.render();
-        arrangeDashboard();
+    @Override public void openSettings() {
+        editor.render();
+        renderSavedComputers();
+        settings.setVisibility(View.VISIBLE);
+        settings.bringToFront();
+        player.pause();
     }
 
-    private void arrangeDashboard() {
-        for (View module : modules.values()) {
-            if (module.getParent() instanceof ViewGroup) ((ViewGroup) module.getParent()).removeView(module);
+    private void closeSettings() {
+        settings.setVisibility(View.GONE);
+        if (layoutChanged) {
+            layoutChanged = false;
+            buildPages(pager.current());
         }
-        dashboardBody.removeAllViews();
-        LinearLayout row = null;
-        for (DashboardLayout.Tile tile : activeScreen.tiles) {
-            View module = modules.get(tile.module);
-            if (module == null || !tile.shown || module.getVisibility() != View.VISIBLE) continue;
-            module.setMinimumHeight(dp(tile.height == 0 ? 0 : tile.height == 1 ? 86 : 152));
-            if (tile.module == DashboardLayout.Module.VIDEO) {
-                ViewGroup.LayoutParams playerSize = player.getLayoutParams();
-                playerSize.height = dp(tile.height == 0 ? 180 : tile.height == 1 ? 280 : 400);
-                player.setLayoutParams(playerSize);
-            }
-            if (!wideWorkspace || tile.wide) {
-                if (row != null) {
-                    row.addView(new View(this), new LinearLayout.LayoutParams(0, 0, 1));
-                    row = null;
-                }
-                addGap(dashboardBody, module);
-                continue;
-            }
-            LinearLayout.LayoutParams portion = new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-            if (row == null) {
-                row = new LinearLayout(this);
-                addGap(dashboardBody, row);
-                portion.setMarginEnd(dp(6));
-                row.addView(module, portion);
-            } else {
-                portion.setMarginStart(dp(6));
-                row.addView(module, portion);
-                row = null;
-            }
-        }
-        if (row != null) row.addView(new View(this), new LinearLayout.LayoutParams(0, 0, 1));
-        if (dashboardBody.getChildCount() == 0) {
-            LinearLayout empty = style.card("Ekran boş");
-            empty.addView(style.text("Ayarlar’dan bu ekrana kart ekle.", 14, WorkspaceStyle.MUTED, false));
-            addGap(dashboardBody, empty);
-        }
+    }
+
+    @Override public void onBackPressed() {
+        if (settings.getVisibility() == View.VISIBLE) closeSettings();
+        else super.onBackPressed();
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
-        state.putInt("selectedPage", currentPage);
+        state.putBoolean("settings", settings.getVisibility() == View.VISIBLE);
     }
 
-    private void showProfiles() {
-        profileList.removeAllViews();
+    // ---- computers and live data -------------------------------------------------------------
+
+    private void loadComputers() {
         rows.clear();
-        pairFromPanel.setVisibility(profiles.length() == 0 ? View.VISIBLE : View.GONE);
-        while (savedComputers.getChildCount() > 1) savedComputers.removeViewAt(1);
-        if (profiles.length() == 0) savedComputers.addView(style.text("Henüz kayıtlı bilgisayar yok.",
-                14, WorkspaceStyle.MUTED, false));
         Iterator<String> ids = profiles.keys();
         while (ids.hasNext()) {
             String id = ids.next();
             JSONObject profile = profiles.optJSONObject(id);
-            if (profile == null || profile.optJSONObject("agent") == null) continue;
-            LinearLayout card = column();
-            card.setPadding(dp(14), dp(8), dp(14), dp(8));
-            Button host = button(profile.optJSONObject("agent").optString("name", "Bilgisayar"));
-            host.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
-            host.setSingleLine(true);
-            host.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            host.setTextSize(18);
-            host.setTextColor(INK);
-            host.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.TRANSPARENT));
-            host.setCompoundDrawablePadding(dp(8));
-            host.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_wifi, 0, 0, 0);
-            TextView detail = text("Bağlantı bekleniyor…", 14);
-            detail.setTextColor(Color.rgb(174, 186, 205));
-            card.addView(host);
-            card.addView(detail);
-            int columns = profileList.getColumnCount();
-            GridLayout.LayoutParams placement = new GridLayout.LayoutParams(
-                    GridLayout.spec(rows.size() / columns, GridLayout.TOP),
-                    GridLayout.spec(rows.size() % columns, GridLayout.FILL, 1f));
-            placement.width = 0;
-            placement.height = ViewGroup.LayoutParams.WRAP_CONTENT;
-            placement.setMargins(dp(4), dp(4), dp(4), dp(4));
-            profileList.addView(card, placement);
-            ComputerRow row = new ComputerRow(id, profile, card, host, detail);
-            rows.add(row);
-            styleRow(row);
-            host.setOnClickListener(view -> select(row));
-            addGap(savedComputers, style.text(host.getText().toString(), 16, INK, true));
+            if (profile != null && profile.optJSONObject("agent") != null) rows.add(new ComputerRow(id, profile));
         }
-        pollComputers();
+        if (savedComputers != null) renderSavedComputers();
     }
 
-    private void styleRow(ComputerRow row) {
-        boolean selected = row.id.equals(selectedId);
-        row.button.setSelected(selected);
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(selected ? Color.rgb(33, 39, 49) : Color.rgb(25, 31, 41));
-        background.setCornerRadius(dp(14));
-        background.setStroke(dp(selected ? 2 : 1), selected ? ACCENT : Color.rgb(48, 59, 74));
-        row.card.setBackground(background);
+    private ComputerRow selectedRow() {
+        for (ComputerRow row : rows) if (row.id.equals(selectedId)) return row;
+        return null;
     }
 
-    private void select(ComputerRow row) {
-        selectedId = row.id;
-        preferences.edit().putString("selectedComputer", selectedId).apply();
-        visibleControls = "";
-        visibleWebhooks = "";
-        showWebhooks(null);
-        showHome(null, null, null);
-        for (ComputerRow candidate : rows) styleRow(candidate);
-        status.setText("Bilgisayara bağlanıyor…");
+    private void resetSnapshot(String state) {
+        snapshot.computerId = selectedId;
+        ComputerRow row = selectedRow();
+        snapshot.computerName = row == null ? "" : row.name;
+        snapshot.transport = "";
+        snapshot.state = state;
+        snapshot.data = null;
+        snapshot.videos = null;
+        snapshot.cpu = new float[0];
+        snapshot.received = new float[0];
+        snapshot.sent = new float[0];
+        snapshot.memory = new float[0];
+        waitingSessions = null;
+    }
+
+    /** Announces sessions that newly started waiting for an answer; ones already waiting on connect stay quiet. */
+    private void announceWaiting(JSONObject data) {
+        JSONObject ai = data.optJSONObject("ai");
+        JSONArray sessions = ai == null ? null : ai.optJSONArray("sessions");
+        java.util.Set<String> now = new java.util.HashSet<>();
+        ArrayList<String> fresh = new ArrayList<>();
+        for (int i = 0; sessions != null && i < sessions.length(); i++) {
+            JSONObject session = sessions.optJSONObject(i);
+            if (session == null || !"waiting".equals(session.optString("state"))) continue;
+            String key = session.optString("tool") + "|" + session.optString("title") + "|" + session.optString("project");
+            now.add(key);
+            if (waitingSessions != null && !waitingSessions.contains(key)) {
+                fresh.add(session.optString("tool") + " · " + session.optString("title"));
+            }
+        }
+        waitingSessions = now;
+        if (fresh.isEmpty()) return;
+        banner.setText("●  " + (fresh.size() == 1 ? fresh.get(0) + " cevap bekliyor" : fresh.size() + " oturum cevap bekliyor"));
+        banner.setVisibility(View.VISIBLE);
+        banner.bringToFront();
+        banner.removeCallbacks(hideBanner);
+        banner.postDelayed(hideBanner, 12000);
+        try {
+            android.media.Ringtone tone = android.media.RingtoneManager.getRingtone(this,
+                    android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION));
+            if (tone != null) tone.play();
+        } catch (RuntimeException silent) {
+            // A tablet without a notification sound still shows the banner.
+        }
+    }
+
+    private final Runnable hideBanner = () -> banner.setVisibility(View.GONE);
+
+    @Override public void selectComputer(String id) {
+        selectedId = id;
+        preferences.edit().putString("selectedComputer", id).apply();
+        resetSnapshot("Bağlanıyor…");
         int current = ++selection;
-        videoSources.removeAllViews();
-        updateQuickControls(null, "", "", false, null);
+        if (savedComputers != null) renderSavedComputers();
+        dispatch();
+        ComputerRow row = selectedRow();
+        if (row == null) return;
         worker.execute(() -> {
             try {
                 ConnectionStatus connected = connect(row);
                 JSONObject videos = request(open(connected.endpoint, "/v1/videos", row.pin), row.token, null);
                 runOnUiThread(() -> {
                     if (current != selection || isDestroyed()) return;
-                    updateRow(row, connected);
-                    status.setText(row.button.getText() + " · " + connected.transport());
-                    showVideos(videos, connected.endpoint, row.pin, row.token);
+                    snapshot.videos = videos;
+                    apply(row, connected);
                 });
             } catch (Exception failed) {
                 runOnUiThread(() -> {
-                    if (current == selection && !isDestroyed()) status.setText("Bilgisayara erişilemedi.");
+                    if (current != selection || isDestroyed()) return;
+                    snapshot.state = "Bilgisayara erişilemedi";
+                    dispatch();
                 });
             }
         });
+        pollComputers();
+    }
+
+    private static float[] push(float[] values, float value) {
+        int size = Math.min(HISTORY, values.length + 1);
+        float[] next = new float[size];
+        System.arraycopy(values, values.length - (size - 1), next, 0, size - 1);
+        next[size - 1] = value;
+        return next;
+    }
+
+    /** Stores a fresh status and redraws widgets when it belongs to the selected computer. */
+    private void apply(ComputerRow row, ConnectionStatus connected) {
+        if (!rows.contains(row)) return;
+        JSONObject agent = connected.data.optJSONObject("agent");
+        if (agent != null && !agent.optString("name", row.name).equals(row.name)) {
+            row.name = agent.optString("name", row.name);
+            try {
+                JSONObject profile = profiles.optJSONObject(row.id);
+                if (profile != null) {
+                    profile.put("agent", agent);
+                    preferences.edit().putString("profiles", profiles.toString()).apply();
+                }
+            } catch (JSONException ignored) {}
+        }
+        JSONObject metrics = connected.data.optJSONObject("metrics");
+        StringBuilder line = new StringBuilder(connected.transport());
+        if (metrics != null && metrics.has("cpuPercent")) {
+            line.append(" · İşlemci %").append(Math.round(metrics.optDouble("cpuPercent")));
+        }
+        row.line = line.toString();
+        if (!row.id.equals(selectedId)) {
+            dispatch();
+            return;
+        }
+        snapshot.computerName = row.name;
+        snapshot.transport = connected.transport();
+        snapshot.state = "Bağlı";
+        snapshot.data = connected.data;
+        announceWaiting(connected.data);
+        if (metrics != null) {
+            snapshot.cpu = push(snapshot.cpu, (float) metrics.optDouble("cpuPercent", 0));
+            JSONObject memory = metrics.optJSONObject("memory");
+            if (memory != null && memory.optLong("total") > 0) {
+                snapshot.memory = push(snapshot.memory, 100f * memory.optLong("used") / memory.optLong("total"));
+            }
+            JSONObject network = metrics.optJSONObject("network");
+            if (network != null) {
+                snapshot.received = push(snapshot.received, (float) network.optDouble("receivedPerSecond", 0));
+                snapshot.sent = push(snapshot.sent, (float) network.optDouble("sentPerSecond", 0));
+            }
+        }
+        dispatch();
     }
 
     private ConnectionStatus connect(ComputerRow row) throws Exception {
@@ -591,310 +696,173 @@ public final class MainActivity extends Activity {
         return new ConnectionStatus(endpoint, data);
     }
 
-    private void updateRow(ComputerRow row, ConnectionStatus connected) {
-        JSONObject agent = connected.data.optJSONObject("agent");
-        JSONObject profile = profiles.optJSONObject(row.id);
-        if (agent == null || profile == null || !rows.contains(row)) return;
-        String name = agent.optString("name", row.button.getText().toString());
-        if (!name.contentEquals(row.button.getText())) {
-            row.button.setText(name);
-            try {
-                profile.put("agent", agent);
-                getPreferences(MODE_PRIVATE).edit().putString("profiles", profiles.toString()).apply();
-            } catch (JSONException ignored) {}
-        }
-        row.button.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                connected.endpoint == null ? R.drawable.ic_usb : R.drawable.ic_wifi, 0, 0, 0);
-        JSONObject metrics = connected.data.optJSONObject("metrics");
-        StringBuilder line = new StringBuilder(connected.transport());
-        if (metrics != null) {
-            if (metrics.has("cpuPercent")) line.append("  ·  CPU ").append(Math.round(metrics.optDouble("cpuPercent"))).append('%');
-            appendUsage(line, "Bellek", metrics.optJSONObject("memory"));
-            appendUsage(line, "Disk", metrics.optJSONObject("disk"));
-            JSONObject network = metrics.optJSONObject("network");
-            if (network != null) line.append(String.format(Locale.getDefault(), "\n↓ %.1f KB/sn  ·  ↑ %.1f KB/sn",
-                    network.optDouble("receivedPerSecond") / 1024, network.optDouble("sentPerSecond") / 1024));
-        }
-        row.details.setText(line.toString());
-        if (row.id.equals(selectedId)) {
-            showWebhooks(connected.data.optJSONArray("webhooks"));
-            showHome(connected.data.optJSONArray("home"), row, connected.endpoint);
-            boolean desktopAudio = connected.data.optBoolean("desktopAudio");
-            JSONArray shortcuts = connected.data.optJSONArray("shortcuts");
-            String version = connected.endpoint + "|" + desktopAudio + "|" + shortcuts;
-            if (!visibleControls.equals(version)) {
-                visibleControls = version;
-                updateQuickControls(connected.endpoint, row.pin, row.token, desktopAudio, shortcuts);
-            }
-        }
-    }
-
-    private void showWebhooks(JSONArray cards) {
-        String signature = cards == null ? "[]" : cards.toString();
-        if (visibleWebhooks.equals(signature)) return;
-        visibleWebhooks = signature;
-        webhookList.removeAllViews();
-        boolean wasVisible = webhookSection.getVisibility() == View.VISIBLE;
-        boolean available = cards != null && cards.length() > 0;
-        webhookSection.setVisibility(available ? View.VISIBLE : View.GONE);
-        for (int i = 0; cards != null && i < cards.length(); i++) {
-            JSONObject source = cards.optJSONObject(i);
-            if (source == null) continue;
-            LinearLayout panel = dataTile(source.optString("title"));
-            Object data = source.opt("value");
-            String value = data == null || data == JSONObject.NULL ? "Veri bekleniyor"
-                    : data instanceof Boolean ? ((Boolean) data ? "Evet" : "Hayır") : data.toString();
-            String unit = source.optString("unit");
-            if (data != null && data != JSONObject.NULL && !unit.isEmpty()) value += " " + unit;
-            TextView reading = text(value, 24);
-            reading.setTextColor(ACCENT);
-            panel.addView(reading);
-            long updated = source.optLong("updatedAt");
-            if (updated > 0) {
-                String at = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,
-                        java.text.DateFormat.SHORT).format(new java.util.Date(updated));
-                TextView timestamp = text(at, 13);
-                timestamp.setTextColor(Color.rgb(174, 186, 205));
-                panel.addView(timestamp);
-            }
-            addTile(webhookList, panel, i);
-        }
-        if (wasVisible != available) arrangeDashboard();
-    }
-
-    private void showHome(JSONArray devices, ComputerRow row, InetSocketAddress endpoint) {
-        String signature = (devices == null ? "[]" : devices.toString()) + "|" + endpoint;
-        if (visibleHome.equals(signature)) return;
-        visibleHome = signature;
-        homeDevices.removeAllViews();
-        boolean wasVisible = homeSection.getVisibility() == View.VISIBLE;
-        boolean available = devices != null && devices.length() > 0;
-        homeSection.setVisibility(available ? View.VISIBLE : View.GONE);
-        for (int i = 0; devices != null && i < devices.length(); i++) {
-            JSONObject device = devices.optJSONObject(i);
-            if (device == null) continue;
-            String title = device.optString("title");
-            String state = device.isNull("state") ? null : device.optString("state");
-            String unit = device.optString("unit");
-            String label = "on".equals(state) ? "Açık" : "off".equals(state) ? "Kapalı" : state;
-            LinearLayout panel = dataTile(title);
-            TextView reading = text(label == null ? "Kullanılamıyor" :
-                    label + (unit.isEmpty() ? "" : " " + unit), 22);
-            reading.setTextColor(label == null ? Color.rgb(174, 186, 205) : ACCENT);
-            panel.addView(reading);
-            if (device.optBoolean("control")) {
-                boolean canChange = "on".equals(state) || "off".equals(state);
-                boolean turnOn = !"on".equals(state);
-                Button power = button(turnOn ? "Aç" : "Kapat");
-                power.setEnabled(canChange && row != null);
-                power.setContentDescription(title + (turnOn ? " aç" : " kapat"));
-                panel.addView(power);
-                TextView feedback = text("", 14);
-                feedback.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
-                panel.addView(feedback);
-                if (row != null) power.setOnClickListener(view -> {
-                    power.setEnabled(false);
-                    worker.execute(() -> {
-                        String message;
-                        try {
-                            JSONObject body = new JSONObject().put("id", device.optString("id")).put("enabled", turnOn);
-                            request(open(endpoint, "/v1/home", row.pin), row.token, body);
-                            message = "İstek gönderildi";
-                        } catch (Exception failure) {
-                            message = "Cihaz değiştirilemedi";
-                        }
-                        String result = message;
-                        runOnUiThread(() -> {
-                            power.setEnabled(true);
-                            feedback.setText(result);
-                        });
-                    });
-                });
-            } else {
-                panel.addView(text("Salt okunur", 14));
-            }
-            addTile(homeDevices, panel, i);
-        }
-        if (wasVisible != available) arrangeDashboard();
-    }
-
-    private LinearLayout dataTile(String title) {
-        LinearLayout panel = column();
-        panel.setPadding(dp(12), dp(8), dp(12), dp(8));
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(Color.rgb(25, 31, 41));
-        background.setCornerRadius(dp(12));
-        background.setStroke(dp(1), Color.rgb(48, 59, 74));
-        panel.setBackground(background);
-        panel.addView(text(title, 16));
-        return panel;
-    }
-
-    private void addTile(GridLayout list, LinearLayout panel, int index) {
-        int columns = list.getColumnCount();
-        GridLayout.LayoutParams placement = new GridLayout.LayoutParams(
-                GridLayout.spec(index / columns, GridLayout.TOP),
-                GridLayout.spec(index % columns, GridLayout.FILL, 1f));
-        placement.width = 0;
-        placement.height = ViewGroup.LayoutParams.WRAP_CONTENT;
-        placement.setMargins(dp(4), dp(4), dp(4), dp(4));
-        list.addView(panel, placement);
-    }
-
-    private void appendUsage(StringBuilder line, String label, JSONObject usage) {
-        if (usage == null || usage.optLong("total") <= 0) return;
-        int percentage = (int) Math.round(100.0 * usage.optLong("used") / usage.optLong("total"));
-        line.append("  ·  ").append(label).append(' ').append(percentage).append('%');
-    }
-
     private final Runnable refresh = this::pollComputers;
 
+    /** The selected computer refreshes every two seconds for live charts; the others every twenty. */
     private void pollComputers() {
         if (!monitoring || polling || rows.isEmpty()) return;
         timer.removeCallbacks(refresh);
         polling = true;
-        ArrayList<ComputerRow> batch = new ArrayList<>(rows);
+        boolean everyone = cycle++ % 10 == 0;
+        ArrayList<ComputerRow> batch = new ArrayList<>();
+        for (ComputerRow row : rows) if (everyone || row.id.equals(selectedId)) batch.add(row);
         monitor.execute(() -> {
             try {
                 for (ComputerRow row : batch) {
                     if (Thread.currentThread().isInterrupted()) return;
                     try {
                         ConnectionStatus connected = connect(row);
-                        runOnUiThread(() -> { if (monitoring) updateRow(row, connected); });
+                        runOnUiThread(() -> { if (monitoring) apply(row, connected); });
                     } catch (InterruptedException interrupted) {
                         Thread.currentThread().interrupt();
                         return;
                     } catch (Exception offline) {
                         runOnUiThread(() -> {
-                            if (monitoring && rows.contains(row)) row.details.setText("Çevrimdışı");
+                            if (!monitoring || !rows.contains(row)) return;
+                            row.line = "Çevrimdışı";
+                            if (row.id.equals(selectedId)) {
+                                snapshot.transport = "";
+                                snapshot.state = "Çevrimdışı";
+                            }
+                            dispatch();
                         });
                     }
                 }
             } finally {
                 runOnUiThread(() -> {
                     polling = false;
-                    if (monitoring) timer.postDelayed(refresh, 8000);
+                    if (monitoring) timer.postDelayed(refresh, FAST);
                 });
             }
         });
     }
 
-    private void updateQuickControls(InetSocketAddress address, String pin, String token,
-                                     boolean desktopAudio, JSONArray shortcuts) {
-        quickControls.removeAllViews();
-        Button playback = stripButton("Oynat / duraklat", R.drawable.ic_play);
-        playback.setOnClickListener(view -> {
-            if (player.getVisibility() != android.view.View.VISIBLE) {
-                status.setText("Önce bir video seç.");
-            } else if (player.isPlaying()) {
-                player.pause();
-            } else {
-                player.start();
+    private InetSocketAddress selectedEndpoint() { return endpoints.get(selectedId); }
+
+    /** Sends a command to the selected computer over the transport the last status used. */
+    private void command(String path, JSONObject body, String failure, Consumer<String> done, String success) {
+        ComputerRow row = selectedRow();
+        if (row == null || !snapshot.online()) {
+            say("Bilgisayar bağlı değil.");
+            return;
+        }
+        InetSocketAddress address = "USB".equals(snapshot.transport) ? null : selectedEndpoint();
+        worker.execute(() -> {
+            String message;
+            try {
+                request(open(address, path, row.pin), row.token, body);
+                message = success;
+            } catch (AgentRefusal refusal) {
+                message = refusal.reason != null && !refusal.reason.isEmpty() ? refusal.reason : failure;
+            } catch (Exception error) {
+                message = failure;
+            }
+            String result = message;
+            runOnUiThread(() -> {
+                if (done != null) done.accept(result);
+                else if (result != null) say(result);
+            });
+        });
+    }
+
+    @Override public Widgets.Snapshot snapshot() { return snapshot; }
+
+    @Override public void audio(String action) {
+        try {
+            command("/v1/audio", new JSONObject().put("action", action), "Bilgisayarın sesi değiştirilemedi.", null, null);
+        } catch (JSONException ignored) {}
+    }
+
+    @Override public void launch(String id, String title) {
+        try {
+            command("/v1/shortcut", new JSONObject().put("id", id), "Kısayol çalıştırılamadı.", null, title + " açılıyor.");
+        } catch (JSONException ignored) {}
+    }
+
+    @Override public void home(String id, boolean on, Consumer<String> result) {
+        try {
+            command("/v1/home", new JSONObject().put("id", id).put("enabled", on), "Cihaz değiştirilemedi.",
+                    result, "İstek gönderildi.");
+        } catch (JSONException ignored) {}
+    }
+
+    @Override public void touchbar(String bundle, String key, Runnable done) {
+        try {
+            command("/v1/touchbar", new JSONObject().put("bundle", bundle).put("key", key), "Tuş gönderilemedi.",
+                    message -> {
+                        done.run();
+                        if (message != null) say(message);
+                        // The key may have brought another app to the front; refresh the strip right away.
+                        timer.postDelayed(this::refreshSelected, 350);
+                    }, null);
+        } catch (JSONException ignored) {
+            done.run();
+        }
+    }
+
+    private void refreshSelected() {
+        ComputerRow row = selectedRow();
+        if (row == null || !monitoring) return;
+        monitor.execute(() -> {
+            try {
+                ConnectionStatus connected = connect(row);
+                runOnUiThread(() -> { if (monitoring) apply(row, connected); });
+            } catch (Exception ignored) {
+                // The regular poll reports the outage.
             }
         });
-        String[] labels = {"Ses −", "Ses +", "Sessiz"};
-        String[] actions = {"quieter", "louder", "mute"};
-        int[] icons = {R.drawable.ic_volume_down, R.drawable.ic_volume_up, R.drawable.ic_mute};
-        for (int i = 0; desktopAudio && i < labels.length; i++) {
-            String action = actions[i];
-            Button control = stripButton(labels[i], icons[i]);
-            control.setOnClickListener(view -> {
-                int current = selection;
-                control.setEnabled(false);
-                worker.execute(() -> {
-                    try {
-                        request(open(address, "/v1/audio", pin), token, new JSONObject().put("action", action));
-                    } catch (Exception failure) {
-                        runOnUiThread(() -> {
-                            if (current == selection) status.setText("Bilgisayarın sesi değiştirilemedi.");
-                        });
-                    } finally {
-                        runOnUiThread(() -> control.setEnabled(true));
-                    }
-                });
-            });
+    }
+
+    @Override public void pickTabletVideo() {
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("video/*"), PICK_VIDEO);
+    }
+
+    @Override public void play(JSONObject source, boolean file) {
+        ComputerRow row = selectedRow();
+        if (file) {
+            String path = source.optString("path");
+            if (row == null || !path.matches("/v1/video/[A-Za-z0-9._~%+-]+")) return;
+            InetSocketAddress address = "USB".equals(snapshot.transport) ? null : selectedEndpoint();
+            player.play(new RangeVideo(() -> open(address, path, row.pin), row.token));
+            return;
         }
-        for (int i = 0; shortcuts != null && i < shortcuts.length(); i++) {
-            JSONObject shortcut = shortcuts.optJSONObject(i);
-            if (shortcut == null || shortcut.optString("id").isEmpty()) continue;
-            String id = shortcut.optString("id");
-            String title = shortcut.optString("title", "Uygulamayı aç");
-            Button launch = stripButton(title, R.drawable.ic_mark);
-            launch.setOnClickListener(view -> {
-                int current = selection;
-                launch.setEnabled(false);
-                worker.execute(() -> {
-                    String message;
-                    try {
-                        request(open(address, "/v1/shortcut", pin), token, new JSONObject().put("id", id));
-                        message = title + " açma isteği gönderildi.";
-                    } catch (Exception failure) {
-                        message = "Kısayol çalıştırılamadı.";
-                    }
-                    String feedback = message;
-                    runOnUiThread(() -> {
-                        launch.setEnabled(true);
-                        if (current == selection) status.setText(feedback);
-                    });
-                });
-            });
+        String raw = source.optString("url");
+        boolean direct = "stream".equals(source.optString("kind"));
+        if (!VideoLink.accepts(raw, direct)) return;
+        Uri uri = Uri.parse(raw).normalizeScheme();
+        if (direct) {
+            player.play(uri);
+            return;
+        }
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, uri));
+        } catch (android.content.ActivityNotFoundException missing) {
+            say("Bu bağlantıyı açacak tarayıcı bulunamadı.");
         }
     }
 
-    private Button stripButton(String title, int icon) {
-        Button button = button(title);
-        int blue = Color.rgb(41, 52, 73);
-        button.setTextColor(INK);
-        button.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0);
-        button.setCompoundDrawablePadding(dp(8));
-        style.setButtonBackground(button, blue, WorkspaceStyle.STROKE);
-        LinearLayout.LayoutParams margins = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(52));
-        margins.setMargins(dp(4), 0, dp(4), 0);
-        quickControls.addView(button, margins);
-        return button;
+    @Override public void claimPlayer(FrameLayout stage) {
+        if (player.getParent() == stage) return;
+        if (player.getParent() instanceof ViewGroup) ((ViewGroup) player.getParent()).removeView(player);
+        stage.addView(player, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
-    private void showVideos(JSONObject videos, InetSocketAddress address, String pin, String token) {
-        videoSources.removeAllViews();
-        JSONArray files = videos.optJSONArray("files");
-        JSONArray links = videos.optJSONArray("links");
-        for (int i = 0; files != null && i < files.length(); i++) {
-            JSONObject file = files.optJSONObject(i);
-            if (file == null) continue;
-            String path = file.optString("path");
-            if (!path.matches("/v1/video/[A-Za-z0-9._~%+-]+")) continue;
-            Button play = button(file.optString("title", "Bilgisayar videosu"));
-            videoSources.addView(play);
-            play.setOnClickListener(view -> {
-                status.setText(file.optString("title", "Bilgisayar videosu"));
-                player.play(new RangeVideo(() -> open(address, path, pin), token));
-            });
-        }
-        for (int i = 0; links != null && i < links.length(); i++) {
-            JSONObject link = links.optJSONObject(i);
-            if (link == null) continue;
-            String raw = link.optString("url");
-            boolean direct = "stream".equals(link.optString("kind"));
-            if (!VideoLink.accepts(raw, direct)) continue;
-            Uri uri = Uri.parse(raw).normalizeScheme();
-            String title = link.optString("title", "Video");
-            Button openLink = button(title + " · " + (direct ? "Oynat" : uri.getHost()));
-            videoSources.addView(openLink);
-            openLink.setOnClickListener(view -> {
-                if (direct) {
-                    status.setText(title);
-                    player.play(uri);
-                    return;
-                }
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
-                } catch (android.content.ActivityNotFoundException missing) {
-                    status.setText("Bu bağlantıyı açacak tarayıcı bulunamadı.");
-                }
-            });
-        }
+    @Override public PanelPlayer player() { return player; }
+
+    @Override public void say(String message) {
+        if (message != null && !isDestroyed()) Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }
+
+    @Override public String pageName(View widget) {
+        for (View view = widget; view != null; view = view.getParent() instanceof View ? (View) view.getParent() : null) {
+            if (view.getTag() instanceof Board) return ((Board) view.getTag()).name;
+        }
+        return "";
+    }
+
+    // ---- transport ---------------------------------------------------------------------------
 
     private HttpURLConnection open(InetSocketAddress address, String path, String pin) throws Exception {
         return address == null ? usb(path) : WifiAgent.connect(address, path, pin);
@@ -918,7 +886,22 @@ public final class MainActivity extends Activity {
                     stream.write(body.toString().getBytes(StandardCharsets.UTF_8));
                 }
             }
-            if (http.getResponseCode() / 100 != 2) throw new IOException("Ajan isteği reddetti");
+            if (http.getResponseCode() / 100 != 2) {
+                String reason = null;
+                try (InputStream error = http.getErrorStream()) {
+                    if (error != null) {
+                        byte[] buffer = new byte[4096];
+                        int count = error.read(buffer);
+                        if (count > 0) {
+                            JSONObject reply = new JSONObject(new String(buffer, 0, count, StandardCharsets.UTF_8));
+                            reason = reply.optString("message", reply.optString("error", null));
+                        }
+                    }
+                } catch (IOException | JSONException unreadable) {
+                    reason = null;
+                }
+                throw new AgentRefusal(reason);
+            }
             try (InputStream stream = http.getInputStream()) {
                 ByteArrayOutputStream bytes = new ByteArrayOutputStream();
                 byte[] buffer = new byte[1024];
@@ -934,30 +917,51 @@ public final class MainActivity extends Activity {
         }
     }
 
+    // ---- lifecycle ---------------------------------------------------------------------------
+
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request == SCAN_PAIRING && result == RESULT_OK && data != null) {
             String key = data.getStringExtra(QrActivity.RESULT_KEY);
             if (key != null) {
                 pairingInput.setText(key);
-                showPage(SETTINGS);
-                pairingStatus.setText("Anahtar okundu. Bilgisayarı eşleştir düğmesine dokun.");
+                openSettings();
+                pairingStatus.setText("Anahtar okundu. Eşleştir düğmesine dokun.");
             }
         } else if (request == PICK_VIDEO && result == RESULT_OK && data != null && data.getData() != null) {
             player.play(data.getData());
         }
     }
 
+    private void immersive() {
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            android.view.WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                controller.hide(android.view.WindowInsets.Type.systemBars());
+                controller.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        }
+    }
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) immersive();
+    }
+
     @Override protected void onStart() {
         super.onStart();
         monitoring = true;
-        deskTools.setActive(true);
+        immersive();
         pollComputers();
     }
 
     @Override protected void onStop() {
         monitoring = false;
-        deskTools.setActive(false);
         timer.removeCallbacks(refresh);
         super.onStop();
         if (player != null) player.pause();
@@ -968,28 +972,5 @@ public final class MainActivity extends Activity {
         monitor.shutdownNow();
         if (player != null) player.clear();
         super.onDestroy();
-    }
-
-    private int dp(int size) { return Math.round(size * getResources().getDisplayMetrics().density); }
-    private LinearLayout column() {
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        return layout;
-    }
-    private TextView text(String value, int size) {
-        TextView view = new TextView(this);
-        view.setText(value);
-        view.setTextColor(INK);
-        view.setTextSize(size);
-        view.setPadding(0, dp(8), 0, dp(10));
-        return view;
-    }
-    private Button button(String value) {
-        Button button = new Button(this);
-        button.setText(value);
-        button.setTextColor(Color.rgb(34, 27, 14));
-        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(ACCENT));
-        button.setAllCaps(false);
-        return button;
     }
 }
