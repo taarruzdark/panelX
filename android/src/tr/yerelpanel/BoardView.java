@@ -7,7 +7,7 @@ import java.util.ArrayList;
 
 /**
  * Positions widget views by grid cell. Landscape uses the saved 12 × 6 grid as is. Portrait reflows the
- * same widgets in reading order onto a 6-column grid that keeps each widget's height and grows downwards.
+ * same widgets first-fit onto a 6-column grid, keeping widths and heights, then stretches them into the gaps.
  */
 final class BoardView extends ViewGroup {
     static final class Cell {
@@ -49,27 +49,57 @@ final class BoardView extends ViewGroup {
             for (Board.Widget w : widgets) cells.add(new Cell(w.column, w.row, w.width, w.height));
         } else {
             columns = 6;
-            int[] skyline = new int[columns];
+            ArrayList<boolean[]> taken = new ArrayList<>();
             int bottom = 0;
             for (Board.Widget w : widgets) {
-                int width = Math.min(columns, Math.max(Math.min(w.kind.minWidth, columns), (w.width + 1) / 2));
-                if (w.width >= 6) width = columns;
-                int bestColumn = 0, bestRow = Integer.MAX_VALUE;
-                for (int c = 0; c + width <= columns; c++) {
-                    int top = 0;
-                    for (int k = c; k < c + width; k++) top = Math.max(top, skyline[k]);
-                    if (top < bestRow) {
-                        bestRow = top;
-                        bestColumn = c;
-                    }
+                // Keep the landscape width where it fits, so a 2-wide gauge stays 2 wide and a clock stays 4.
+                int width = w.width >= columns ? columns : Math.max(Math.min(w.kind.minWidth, columns), w.width);
+                Cell cell = firstFree(taken, width, w.height);
+                mark(taken, cell, true);
+                cells.add(cell);
+                bottom = Math.max(bottom, cell.row + cell.height);
+            }
+            // Close the gaps first-fit leaves: widen into empty columns, then grow into empty rows below.
+            for (Cell cell : cells) {
+                mark(taken, cell, false);
+                while (cell.column + cell.width < columns && free(taken, cell.column + cell.width, cell.row, 1, cell.height)) {
+                    cell.width++;
                 }
-                for (int k = bestColumn; k < bestColumn + width; k++) skyline[k] = bestRow + w.height;
-                bottom = Math.max(bottom, bestRow + w.height);
-                cells.add(new Cell(bestColumn, bestRow, width, w.height));
+                mark(taken, cell, true);
+            }
+            for (Cell cell : cells) {
+                mark(taken, cell, false);
+                while (cell.row + cell.height < bottom && free(taken, cell.column, cell.row + cell.height, cell.width, 1)) {
+                    cell.height++;
+                }
+                mark(taken, cell, true);
             }
             rows = Math.max(12, bottom);
         }
         for (View view : views) addView(view);
+    }
+
+    private boolean free(ArrayList<boolean[]> taken, int column, int row, int width, int height) {
+        for (int r = row; r < row + height; r++) {
+            if (r >= taken.size()) continue;
+            for (int c = column; c < column + width; c++) if (taken.get(r)[c]) return false;
+        }
+        return true;
+    }
+
+    private void mark(ArrayList<boolean[]> taken, Cell cell, boolean value) {
+        while (taken.size() < cell.row + cell.height) taken.add(new boolean[columns]);
+        for (int r = cell.row; r < cell.row + cell.height; r++) {
+            for (int c = cell.column; c < cell.column + cell.width; c++) taken.get(r)[c] = value;
+        }
+    }
+
+    private Cell firstFree(ArrayList<boolean[]> taken, int width, int height) {
+        for (int row = 0; ; row++) {
+            for (int column = 0; column + width <= columns; column++) {
+                if (free(taken, column, row, width, height)) return new Cell(column, row, width, height);
+            }
+        }
     }
 
     private int cellWidth(int width) {

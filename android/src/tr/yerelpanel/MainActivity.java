@@ -113,9 +113,13 @@ public final class MainActivity extends Activity implements Widgets.Host {
         String transport() { return endpoint == null ? "USB" : "Wi‑Fi"; }
     }
 
-    /** A page scrolls vertically only when portrait reflow makes it taller than the screen. */
+    /**
+     * A page scrolls vertically when portrait reflow makes it taller than the screen, or while the keyboard
+     * is open: the grid keeps the tallest height it was given instead of squeezing above the keyboard.
+     */
     private static final class PageScroll extends ScrollView {
         final BoardView board;
+        private int tallest;
 
         PageScroll(android.content.Context context, BoardView board) {
             super(context);
@@ -128,7 +132,8 @@ public final class MainActivity extends Activity implements Widgets.Host {
 
         @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
             super.onSizeChanged(w, h, oldW, oldH);
-            board.setViewportHeight(h);
+            tallest = Math.max(tallest, h);
+            board.setViewportHeight(tallest);
         }
     }
 
@@ -295,7 +300,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
         frame.addView(split, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         LinearLayout menu = style.column();
         menu.setPadding(style.dp(14), style.dp(8), style.dp(8), style.dp(8));
-        split.addView(menu, new LinearLayout.LayoutParams(style.dp(190), ViewGroup.LayoutParams.MATCH_PARENT));
+        split.addView(menu, new LinearLayout.LayoutParams(style.dp(220), ViewGroup.LayoutParams.MATCH_PARENT));
         ScrollView content = new ScrollView(this);
         content.setClipToPadding(false);
         LinearLayout sections = style.column();
@@ -330,6 +335,8 @@ public final class MainActivity extends Activity implements Widgets.Host {
             int index = i;
             entries[i] = style.button(names[i], false);
             entries[i].setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            entries[i].setSingleLine(true);
+            entries[i].setEllipsize(android.text.TextUtils.TruncateAt.END);
             entries[i].setOnClickListener(view -> {
                 for (int k = 0; k < targets.length; k++) {
                     targets[k].setVisibility(k == index ? View.VISIBLE : View.GONE);

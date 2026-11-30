@@ -283,7 +283,10 @@ final class Widgets {
             line.addView(bar, new LayoutParams(0, style.dp(20), 1));
             value = style.text("—", 15, WorkspaceStyle.INK, true);
             value.setGravity(Gravity.END);
-            line.addView(value, new LayoutParams(style.dp(64), ViewGroup.LayoutParams.WRAP_CONTENT));
+            value.setSingleLine(true);
+            value.setMinWidth(style.dp(64));
+            value.setPadding(style.dp(8), 0, 0, 0);
+            line.addView(value, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             addView(line);
             spark = history ? new Charts.Spark(context) : null;
             if (spark != null) {

@@ -85,6 +85,11 @@ final class Personal {
     private static Button addPill(WorkspaceStyle style, LinearLayout row, String text, boolean filled) {
         Button pill = style.pill(text, filled);
         pill.setSingleLine(true);
+        pill.setPadding(style.dp(8), 0, style.dp(8), 0);
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            // Narrow tiles at large system font sizes shrink the label instead of clipping it.
+            pill.setAutoSizeTextTypeUniformWithConfiguration(10, 15, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        }
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, style.dp(44), 1);
         if (row.getChildCount() > 0) p.setMarginStart(style.dp(8));
         row.addView(pill, p);
