@@ -17,12 +17,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
 
+from ai_sessions import AiSessions
 import audio
 import desktop_actions
 import pairing_qr
 import webhooks
 from home_assistant import HomeAssistant
 from metrics import Metrics
+from touchbar import TouchBar
 from tls_identity import first_certificate, persistent_identity
 from videos import VideoLibrary, send_video, valid_link
 
@@ -53,6 +55,8 @@ class Agent:
     def __init__(self, path, name=None):
         self.name = name or computer_name()
         self.shortcuts = desktop_actions.commands()
+        self.ai = AiSessions()
+        self.touchbar = TouchBar()
         self.path = path
         self.lock = threading.Lock()
         self.code = ""
@@ -339,7 +343,8 @@ class Handler(BaseHTTPRequestHandler):
                                          "desktopAudio": bool(audio.backend()[0]),
                                          "metrics": self.agent.metrics.snapshot,
                                          "shortcuts": self.agent.list_shortcuts(enabled_only=True),
-                                         "webhooks": self.agent.webhook_cards(), "home": self.agent.home_status()})
+                                         "webhooks": self.agent.webhook_cards(), "home": self.agent.home_status(),
+                                         "ai": self.agent.ai.snapshot(), "touchbar": self.agent.touchbar.status()})
                 if self.path == "/v1/videos":
                     return self.respond({"files": self.agent.library.items(), "links": self.agent.links()})
                 path = self.agent.library.find(unquote(self.path[len("/v1/video/"):]))
@@ -404,6 +409,14 @@ class Handler(BaseHTTPRequestHandler):
             if done is None:
                 return self.respond({"error": "Bu cihaz için işlem etkin değil."}, 404)
             return self.respond({"applied": done}, 200 if done else 503)
+        elif self.path == "/v1/touchbar":
+            if not self.agent.authorized(self.headers.get("Authorization", "")):
+                return self.respond({"error": "Eşleşme gerekli."}, 401)
+            bundle, ident = body.get("bundle"), body.get("key")
+            if not isinstance(bundle, str) or not isinstance(ident, str) or len(bundle) > 200 or len(ident) > 40:
+                return self.respond({"error": "Geçersiz tuş."}, 400)
+            done, message = self.agent.touchbar.press(bundle, ident)
+            return self.respond({"applied": done, "message": message}, 200 if done else 409)
         elif self.path == "/v1/audio":
             if not self.agent.authorized(self.headers.get("Authorization", "")):
                 return self.respond({"error": "Eşleşme gerekli."}, 401)
