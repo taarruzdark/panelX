@@ -1,20 +1,20 @@
 #!/bin/bash
-# Yerel Panel.app entry point.
-# First open: copies the agent into ~/Library/Application Support/Yerel Panel, builds its Python environment and
+# Kumanda.app entry point.
+# First open: copies the agent into ~/Library/Application Support/Kumanda, builds its Python environment and
 # registers a per-user LaunchAgent so the agent runs in the background and at every login.
 # Later opens: updates the code if this app carries a newer version, makes sure the agent runs, opens the admin page.
 # Identity, TLS certificate and pairings live in ~/.yerel-panel and are never touched here, so updates keep pairings.
 set -u
 
 RESOURCES="$(cd "$(dirname "$0")/../Resources" && pwd)"
-BASE="${YEREL_PANEL_HOME:-$HOME/Library/Application Support/Yerel Panel}"
+BASE="${YEREL_PANEL_HOME:-$HOME/Library/Application Support/Kumanda}"
 APP="$BASE/app"
 VENV="$BASE/venv"
-LOGS="${YEREL_PANEL_LOGS:-$HOME/Library/Logs/Yerel Panel}"
+LOGS="${YEREL_PANEL_LOGS:-$HOME/Library/Logs/Kumanda}"
 LABEL="tr.yerelpanel.agent"
 PLIST="${YEREL_PANEL_PLIST:-$HOME/Library/LaunchAgents/$LABEL.plist}"
 ADMIN="http://127.0.0.1:8766"
-VIDEOS="${YEREL_PANEL_VIDEOS:-$HOME/Movies/Yerel Panel}"
+VIDEOS="${YEREL_PANEL_VIDEOS:-$HOME/Movies/Kumanda}"
 # Test switches (development only): YEREL_PANEL_STATE puts the identity elsewhere, YEREL_PANEL_NO_LAUNCHD runs the
 # agent as a plain background process instead of a LaunchAgent, YEREL_PANEL_NO_OPEN skips opening the browser.
 STATE="${YEREL_PANEL_STATE:-}"
@@ -47,11 +47,11 @@ exec >>"$LOGS/launcher.log" 2>&1
 echo "--- $(date '+%Y-%m-%d %H:%M:%S') açılış"
 
 alert() {
-  /usr/bin/osascript -e "display alert \"Yerel Panel\" message \"$1\" as critical" >/dev/null 2>&1
+  /usr/bin/osascript -e "display alert \"Kumanda\" message \"$1\" as critical" >/dev/null 2>&1
 }
 
 notify() {
-  /usr/bin/osascript -e "display notification \"$1\" with title \"Yerel Panel\"" >/dev/null 2>&1
+  /usr/bin/osascript -e "display notification \"$1\" with title \"Kumanda\"" >/dev/null 2>&1
 }
 
 pick_python() {
@@ -103,7 +103,7 @@ PAGE="$ADMIN/"
 
 if [ "$NEW_VERSION" != "$OLD_VERSION" ] || [ ! -x "$VENV/bin/python" ]; then
   PYTHON="$(pick_python)" || {
-    alert "Python 3.9 veya üzeri bulunamadı. python.org adresinden Python’u ya da Terminal’de 'xcode-select --install' ile Apple geliştirici araçlarını kur, sonra Yerel Panel’i yeniden aç."
+    alert "Python 3.9 veya üzeri bulunamadı. python.org adresinden Python’u ya da Terminal’de 'xcode-select --install' ile Apple geliştirici araçlarını kur, sonra Kumanda’i yeniden aç."
     exit 1
   }
   [ "$OLD_VERSION" = yok ] && notify "İlk kurulum yapılıyor. Bu bir dakika sürebilir." || notify "Sürüm $NEW_VERSION kuruluyor."
@@ -138,6 +138,6 @@ if agent_running; then
   [ -n "${YEREL_PANEL_NO_OPEN:-}" ] || /usr/bin/open "$PAGE"
   echo "çalışıyor"
 else
-  alert "Ajan başlamadı. Başka bir Yerel Panel kopyası 8766 portunu kullanıyor olabilir. Ayrıntı: $LOGS/agent.log"
+  alert "Ajan başlamadı. Başka bir Kumanda kopyası 8766 portunu kullanıyor olabilir. Ayrıntı: $LOGS/agent.log"
   exit 1
 fi

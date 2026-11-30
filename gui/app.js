@@ -34,7 +34,7 @@ function renderHook(state = {}) {
   if (!byId('hook-status').dataset.busy) {
     byId('hook-status').textContent = !state.installed ? 'Kurulu değil.'
       : state.current ? 'Kurulu. Yeni açılan Claude Code oturumları kullanır; açık oturumlar yeniden başlatılınca devreye girer.'
-      : 'Hook’lar başka bir konumdaki Yerel Panel’e işaret ediyor. Kaldır, sonra yeniden Kur.';
+      : 'Hook’lar başka bir konumdaki Kumanda kurulumuna işaret ediyor. Kaldır, sonra yeniden Kur.';
   }
 }
 

@@ -1,6 +1,8 @@
-# Yerel Panel
+# Kumanda
 
-Eski bir Android tableti, aynı ağdaki bilgisayarlar için dokunmatik kontrol ve video paneline dönüştüren proje. İlk test cihazı Android 13 / LineageOS çalıştıran Samsung Galaxy Tab S 10.5 LTE (SM‑T805).
+*Mac’in kumandası, masandaki tablette.*
+
+Kumanda (geliştirme adıyla Yerel Panel), eski bir Android tableti aynı ağdaki bilgisayarlar için dokunmatik kontrol ve video paneline dönüştüren proje. İlk test cihazı Android 13 / LineageOS çalıştıran Samsung Galaxy Tab S 10.5 LTE (SM‑T805).
 
 ## Proje yapısı
 

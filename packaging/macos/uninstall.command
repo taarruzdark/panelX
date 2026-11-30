@@ -1,12 +1,12 @@
 #!/bin/bash
-# Removes Yerel Panel from this Mac: Claude Code hooks first, then the background service, app files and logs.
+# Removes Kumanda from this Mac: Claude Code hooks first, then the background service, app files and logs.
 # The identity and pairings in ~/.yerel-panel are kept unless you choose to delete them.
 set -u
-BASE="$HOME/Library/Application Support/Yerel Panel"
+BASE="$HOME/Library/Application Support/Kumanda"
 LABEL="tr.yerelpanel.agent"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 
-echo "Yerel Panel bu Mac’ten kaldırılacak."
+echo "Kumanda bu Mac’ten kaldırılacak."
 read -r -p "Devam edilsin mi? [e/H] " answer
 [ "$answer" = "e" ] || [ "$answer" = "E" ] || { echo "Vazgeçildi."; exit 0; }
 
@@ -25,7 +25,7 @@ fi
 
 /bin/launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null && echo "Arka plan servisi durduruldu."
 rm -f "$PLIST"
-rm -rf "$BASE" "$HOME/Library/Logs/Yerel Panel"
+rm -rf "$BASE" "$HOME/Library/Logs/Kumanda"
 echo "Uygulama dosyaları silindi."
 
 read -r -p "Eşleşmeler ve ajan kimliği (~/.yerel-panel) de silinsin mi? Silinirse tabletler yeniden eşleştirilmeli. [e/H] " wipe
@@ -35,4 +35,4 @@ if [ "$wipe" = "e" ] || [ "$wipe" = "E" ]; then
 else
   echo "Ajan kimliği ve eşleşmeler ~/.yerel-panel içinde bırakıldı."
 fi
-echo "Yerel Panel.app dosyasını Çöp Sepeti’ne taşıyabilirsin."
+echo "Kumanda.app dosyasını Çöp Sepeti’ne taşıyabilirsin."
