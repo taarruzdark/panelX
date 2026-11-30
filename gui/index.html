@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Yerel Panel</title>
+  <link rel="icon" href="/icons/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/app.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <aside><a class="brand" href="/"><span aria-hidden="true">◈</span> Yerel Panel</a>
-    <nav aria-label="Yönetim"><a href="#bilgisayar">Bilgisayar</a><a href="#cihazlar">Cihazlar</a></nav>
+  <aside><a class="brand" href="/"><img src="/icons/mark.svg" width="32" height="32" alt=""> Yerel Panel</a>
+    <nav aria-label="Yönetim"><a href="#bilgisayar"><img class="icon" src="/icons/computer.svg" alt="">Bilgisayar</a><a href="#cihazlar"><img class="icon" src="/icons/tablet.svg" alt="">Cihazlar</a></nav>
     <p>Yerel yönetim</p>
   </aside>
   <main>
@@ -28,7 +29,7 @@
       </section>
     </div>
     <section class="library" aria-labelledby="video-title">
-      <h2 id="video-title">Video kaynakları</h2>
+      <h2 id="video-title"><img class="icon" src="/icons/video.svg" alt="">Video kaynakları</h2>
       <p id="shared-videos"></p>
       <form id="video-form">
         <label>Başlık <input name="title" required maxlength="100"></label>

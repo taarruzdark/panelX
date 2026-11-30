@@ -3,12 +3,14 @@ import argparse
 from contextlib import ExitStack
 import hashlib
 import hmac
+import ipaddress
 import json
 import os
 import platform
 import secrets
 import socket
 import ssl
+import subprocess
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -19,12 +21,31 @@ import audio
 from videos import VideoLibrary, send_video
 
 GUI = Path(__file__).resolve().parents[1] / "gui"
+ICONS = frozenset(path.name for path in (GUI / "icons").glob("*.svg"))
 PAIR_SECONDS = 120
 PAIR_ATTEMPTS = 8
 
 
+def computer_name():
+    if platform.system() == "Darwin":
+        try:
+            value = subprocess.check_output(["/usr/sbin/scutil", "--get", "ComputerName"],
+                                            text=True, timeout=2, stderr=subprocess.DEVNULL).strip()
+            if value:
+                return value
+        except (OSError, subprocess.SubprocessError):
+            pass
+    name = socket.gethostname()
+    try:
+        ipaddress.ip_address(name)
+    except ValueError:
+        return name or platform.system()
+    return platform.system()
+
+
 class Agent:
-    def __init__(self, path):
+    def __init__(self, path, name=None):
+        self.name = name or computer_name()
         self.path = path
         self.lock = threading.Lock()
         self.code = ""
@@ -86,7 +107,7 @@ class Agent:
             return True
 
     def identify(self):
-        return {"id": self.data["id"], "name": socket.gethostname(),
+        return {"id": self.data["id"], "name": self.name,
                 "platform": platform.system(), "version": 1}
 
     def list_devices(self):
@@ -163,7 +184,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Security-Policy",
                          "default-src 'none'; style-src 'self'; script-src 'self'; "
-                         "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+                         "img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
         self.end_headers()
         self.wfile.write(content)
 
@@ -183,6 +204,8 @@ class Handler(BaseHTTPRequestHandler):
                                      "videos": self.agent.library.items()})
             assets = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"),
                       "/app.js": ("app.js", "text/javascript")}
+            if self.path.startswith("/icons/") and self.path[7:] in ICONS:
+                return self.send_bytes((GUI / "icons" / self.path[7:]).read_bytes(), "image/svg+xml")
             if self.path in assets:
                 filename, kind = assets[self.path]
                 return self.send_bytes((GUI / filename).read_bytes(), kind + "; charset=utf-8")
@@ -264,13 +287,14 @@ def main():
     parser.add_argument("--cert", type=Path, help="Wi-Fi TLS sertifikası (PEM)")
     parser.add_argument("--key", type=Path, help="Wi-Fi TLS özel anahtarı (PEM)")
     parser.add_argument("--state", type=Path, default=Path.home() / ".yerel-panel" / "agent.json")
+    parser.add_argument("--name", help="Panelde gösterilecek bilgisayar adı")
     parser.add_argument("--videos", type=Path, help="Tabletlere açılacak video dizini")
     args = parser.parse_args()
     if args.videos and not args.videos.is_dir():
         parser.error("--videos mevcut bir dizin olmalı")
     if bool(args.cert) != bool(args.key):
         parser.error("--cert ve --key birlikte verilmeli")
-    agent = Agent(args.state)
+    agent = Agent(args.state, args.name)
     agent.library = VideoLibrary(args.videos)
     with ExitStack() as stack:
         usb = stack.enter_context(build_server(("127.0.0.1", args.port), agent, False))

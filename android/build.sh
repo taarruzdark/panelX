@@ -4,14 +4,16 @@ set -euo pipefail
 : "${ANDROID_JAR:?Android 35 android.jar dosyasını belirt.}"
 : "${ANDROID_BUILD_TOOLS:?Android Build Tools 35 dizinini belirt.}"
 cd "$(dirname "$0")"
-mkdir -p build/classes build/dex
+mkdir -p build/classes build/dex build/generated
+
+"$ANDROID_BUILD_TOOLS/aapt2" compile --dir res -o build/resources.zip
+"$ANDROID_BUILD_TOOLS/aapt2" link -I "$ANDROID_JAR" --manifest AndroidManifest.xml \
+  --java build/generated --version-code 3 --version-name 0.3.0 -o build/base.apk build/resources.zip
 
 "$JAVA_HOME/bin/javac" -encoding UTF-8 --release 8 -classpath "$ANDROID_JAR" \
-  -d build/classes src/tr/yerelpanel/*.java
+  -d build/classes build/generated/tr/yerelpanel/R.java src/tr/yerelpanel/*.java
 "$ANDROID_BUILD_TOOLS/d8" --min-api 24 --lib "$ANDROID_JAR" --output build/dex \
   build/classes/tr/yerelpanel/*.class
-"$ANDROID_BUILD_TOOLS/aapt2" link -I "$ANDROID_JAR" --manifest AndroidManifest.xml \
-  --version-code 2 --version-name 0.2.0 -o build/base.apk
 (cd build/dex && zip -q ../base.apk classes.dex)
 "$ANDROID_BUILD_TOOLS/zipalign" -f 4 build/base.apk build/aligned.apk
 

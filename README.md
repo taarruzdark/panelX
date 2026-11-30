@@ -65,10 +65,12 @@ python3 agent/server.py --cert agent-cert.pem --key agent-key.pem
 ## Video ve Hızlı Kontroller
 
 - **Tablet dosyası:** Android’de **Tabletten video seç** ile cihazdaki dosyayı aç.
-- **Bilgisayar dosyası:** Ajanı `--videos /video/klasoru` ile başlat. Bir bilgisayarı seçtiğinde Android video listesini gösterir ve seçtiğin dosyayı geçici önbelleğe alıp oynatır. Klasörün doğrudan içindeki desteklenen video dosyaları erişilebilir. Oynatma için Android’in ilgili biçimi desteklemesi gerekir.
+- **Bilgisayar dosyası:** Ajanı `--videos /video/klasoru` ile başlat. Bir bilgisayarı seçtiğinde Android video listesini gösterir ve seçtiğin dosyayı yetkilendirilmiş, kısmi isteklerle oynatır. Oynatıcı dosyanın tamamını tablete kaydetmez. Klasörün doğrudan içindeki desteklenen video dosyaları erişilebilir. Oynatma için Android’in ilgili biçimi desteklemesi gerekir.
 - **YouTube veya web sayfası:** Yönetimde **Video kaynakları** bölümünden HTTPS adresini ekle. Tablette bağlantıya dokunduğunda Android onu uygun uygulamaya veya tarayıcıya açar. Sitenin oturum ve oynatma kuralları geçerlidir. Panel adresleri kendiliğinden açmaz.
 - **Hızlı Kontroller:** Yerel oynatıcı için oynat/duraklat. macOS’ta ve `wpctl` veya `pactl` bulunan Linux oturumlarında bilgisayarın ses kontrolleri de görünür.
 
 İlk Android sürümünün alt sınırı Android 7 (API 24). Bu geliştirme sürümünde ilk eşleşme USB ile yapılır; sonraki bağlantılar Wi-Fi üzerinden kurulabilir.
 
 Yönetim ekranındaki `yp-<ajan-kimliği>.local` adı ve DNS-SD hizmet kimliği sabittir. Tablet profili IP adresi saklamaz. Bir bilgisayarı seçtiğinde uygulama yeniden keşif yapar; ajan da ağ arayüzünün adresi değiştiğinde duyurusunu günceller. DHCP değişikliği yeni bağlantıda yeniden eşleştirme gerektirmez.
+
+Yönetim ve Android bilgisayar adını gösterir. Farklı bir görünen ad için ajanı `--name` ile başlat; eşleştirme kimliği aynı kalır.

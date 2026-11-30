@@ -11,17 +11,13 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.HorizontalScrollView;
-import android.widget.MediaController;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.VideoView;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.InetSocketAddress;
@@ -40,9 +36,8 @@ public final class MainActivity extends Activity {
     private JSONObject profiles;
     private LinearLayout profileList;
     private TextView status;
-    private VideoView player;
+    private PanelPlayer player;
     private LinearLayout videoSources;
-    private File cachedVideo;
     private int selection;
     private LinearLayout quickControls;
 
@@ -62,7 +57,15 @@ public final class MainActivity extends Activity {
         page.setPadding(dp(24), dp(38), dp(24), dp(30));
         scroll.addView(page);
         setContentView(scroll);
-        page.addView(text("Yerel Panel", 32));
+        LinearLayout identity = new LinearLayout(this);
+        identity.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        android.widget.ImageView mark = new android.widget.ImageView(this);
+        mark.setImageResource(R.drawable.ic_mark);
+        identity.addView(mark, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        TextView title = text("Yerel Panel", 32);
+        title.setPadding(dp(10), dp(8), 0, dp(10));
+        identity.addView(title);
+        page.addView(identity);
         page.addView(text("Bilgisayarlar", 22));
         profileList = column();
         page.addView(profileList);
@@ -133,16 +136,9 @@ public final class MainActivity extends Activity {
                     .addCategory(Intent.CATEGORY_OPENABLE).setType("video/*");
             startActivityForResult(intent, PICK_VIDEO);
         });
-        player = new VideoView(this);
-        player.setVisibility(VideoView.GONE);
-        page.addView(player, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(250)));
-        MediaController controls = new MediaController(this);
-        controls.setAnchorView(player);
-        player.setMediaController(controls);
-        player.setOnErrorListener((media, what, extra) -> {
-            status.setText("Video açılamadı. Farklı bir dosya seç.");
-            return true;
-        });
+        player = new PanelPlayer(this, () ->
+                status.setText("Video açılamadı. Bağlantıyı veya dosya biçimini kontrol et."));
+        page.addView(player, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(280)));
         showProfiles();
     }
 
@@ -198,6 +194,16 @@ public final class MainActivity extends Activity {
                         runOnUiThread(() -> {
                             if (current != selection) return;
                             status.setText(summary);
+                            String latestName = agent.optString("name", host.getText().toString());
+                            if (!latestName.contentEquals(host.getText())) {
+                                try {
+                                    profile.put("agent", agent);
+                                    getPreferences(MODE_PRIVATE).edit().putString("profiles", profiles.toString()).apply();
+                                    host.setText(latestName);
+                                } catch (JSONException ignored) {
+                                    // The profile remains usable with its previous label.
+                                }
+                            }
                             showVideos(videos, connection, pin, token);
                             updateQuickControls(connection, pin, token, desktopAudio);
                         });
@@ -213,9 +219,9 @@ public final class MainActivity extends Activity {
 
     private void updateQuickControls(InetSocketAddress address, String pin, String token, boolean desktopAudio) {
         quickControls.removeAllViews();
-        Button playback = stripButton("Video · Oynat / duraklat");
+        Button playback = stripButton("Oynat / duraklat", R.drawable.ic_play);
         playback.setOnClickListener(view -> {
-            if (player.getVisibility() != VideoView.VISIBLE) {
+            if (player.getVisibility() != android.view.View.VISIBLE) {
                 status.setText("Önce bir video seç.");
             } else if (player.isPlaying()) {
                 player.pause();
@@ -226,9 +232,10 @@ public final class MainActivity extends Activity {
         if (!desktopAudio) return;
         String[] labels = {"Ses −", "Ses +", "Sessiz"};
         String[] actions = {"quieter", "louder", "mute"};
+        int[] icons = {R.drawable.ic_volume_down, R.drawable.ic_volume_up, R.drawable.ic_mute};
         for (int i = 0; i < labels.length; i++) {
             String action = actions[i];
-            Button control = stripButton(labels[i]);
+            Button control = stripButton(labels[i], icons[i]);
             control.setOnClickListener(view -> {
                 int current = selection;
                 control.setEnabled(false);
@@ -247,10 +254,12 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private Button stripButton(String title) {
+    private Button stripButton(String title, int icon) {
         Button button = button(title);
         int blue = Color.rgb(41, 52, 73);
         button.setTextColor(INK);
+        button.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0);
+        button.setCompoundDrawablePadding(dp(8));
         button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(blue));
         LinearLayout.LayoutParams margins = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(52));
@@ -271,29 +280,8 @@ public final class MainActivity extends Activity {
             Button play = button(file.optString("title", "Bilgisayar videosu"));
             videoSources.addView(play);
             play.setOnClickListener(view -> {
-                int current = selection;
-                play.setEnabled(false);
-                status.setText("Video bilgisayardan alınıyor…");
-                worker.execute(() -> {
-                    try {
-                        File downloaded = download(open(address, path, pin), token);
-                        runOnUiThread(() -> {
-                            play.setEnabled(true);
-                            if (current != selection || isDestroyed()) {
-                                downloaded.delete();
-                                return;
-                            }
-                            showVideo(Uri.fromFile(downloaded));
-                            cachedVideo = downloaded;
-                            status.setText("");
-                        });
-                    } catch (Exception failure) {
-                        runOnUiThread(() -> {
-                            play.setEnabled(true);
-                            if (current == selection) status.setText("Video alınamadı. Bağlantıyı ve depolama alanını kontrol et.");
-                        });
-                    }
-                });
+                status.setText(file.optString("title", "Bilgisayar videosu"));
+                player.play(new RangeVideo(() -> open(address, path, pin), token));
             });
         }
         for (int i = 0; links != null && i < links.length(); i++) {
@@ -315,48 +303,6 @@ public final class MainActivity extends Activity {
 
     private HttpURLConnection open(InetSocketAddress address, String path, String pin) throws Exception {
         return address == null ? usb(path) : WifiAgent.connect(address, path, pin);
-    }
-
-    private File download(HttpURLConnection http, String token) throws IOException {
-        http.setInstanceFollowRedirects(false);
-        http.setConnectTimeout(3000);
-        http.setReadTimeout(10000);
-        http.setRequestProperty("Authorization", "Bearer " + token);
-        File file = null;
-        boolean complete = false;
-        try {
-            if (http.getResponseCode() != 200) throw new IOException("Video unavailable");
-            long size = Long.parseLong(http.getHeaderField("Content-Length"));
-            if (size <= 0 || size > getCacheDir().getUsableSpace() / 2) throw new IOException("Not enough space");
-            file = File.createTempFile("yerel-video-", ".media", getCacheDir());
-            try (InputStream input = http.getInputStream(); FileOutputStream output = new FileOutputStream(file)) {
-                byte[] buffer = new byte[65536];
-                long copied = 0;
-                int count;
-                while ((count = input.read(buffer)) != -1) {
-                    copied += count;
-                    if (copied > size || Thread.currentThread().isInterrupted()) throw new IOException("Transfer stopped");
-                    output.write(buffer, 0, count);
-                }
-                if (copied != size) throw new IOException("Incomplete video");
-            }
-            complete = true;
-            return file;
-        } finally {
-            http.disconnect();
-            if (!complete && file != null) file.delete();
-        }
-    }
-
-    private void showVideo(Uri uri) {
-        player.stopPlayback();
-        if (cachedVideo != null) {
-            cachedVideo.delete();
-            cachedVideo = null;
-        }
-        player.setVisibility(VideoView.VISIBLE);
-        player.setVideoURI(uri);
-        player.start();
     }
 
     private HttpURLConnection usb(String path) throws IOException {
@@ -396,14 +342,18 @@ public final class MainActivity extends Activity {
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request == PICK_VIDEO && result == RESULT_OK && data != null && data.getData() != null) {
-            showVideo(data.getData());
+            player.play(data.getData());
         }
+    }
+
+    @Override protected void onStop() {
+        super.onStop();
+        if (player != null) player.pause();
     }
 
     @Override protected void onDestroy() {
         worker.shutdownNow();
-        if (player != null) player.stopPlayback();
-        if (cachedVideo != null) cachedVideo.delete();
+        if (player != null) player.clear();
         super.onDestroy();
     }
 
