@@ -32,7 +32,9 @@ function renderHook(state = {}) {
   button.dataset.installed = state.installed ? '1' : '';
   button.textContent = state.installed ? 'Kaldır' : 'Kur';
   if (!byId('hook-status').dataset.busy) {
-    byId('hook-status').textContent = state.installed ? 'Kurulu. Claude Code oturumları yeni hook’ları bir sonraki istekte kullanır.' : 'Kurulu değil.';
+    byId('hook-status').textContent = !state.installed ? 'Kurulu değil.'
+      : state.current ? 'Kurulu. Yeni açılan Claude Code oturumları kullanır; açık oturumlar yeniden başlatılınca devreye girer.'
+      : 'Hook’lar başka bir konumdaki Yerel Panel’e işaret ediyor. Kaldır, sonra yeniden Kur.';
   }
 }
 
@@ -377,3 +379,95 @@ function renderHome(devices = []) {
     return item;
   }));
 }
+
+// ---- setup: macOS permissions --------------------------------------------------------------
+const setupLabels = {granted: 'Verildi', missing: 'İzin gerekli', unknown: 'Kontrol edilmedi', checking: 'Bekleniyor…'};
+let setupTimer = null;
+let setupAdvanced = false;
+
+function setupWanted() {
+  return location.hash === '#kurulum' || !localStorage.getItem('setupDone');
+}
+
+async function refreshPermissions() {
+  let permissions;
+  try {
+    ({permissions} = await request('/api/permissions'));
+  } catch (error) {
+    return;
+  }
+  const section = byId('kurulum');
+  if (!permissions.length) { section.hidden = true; return; }
+  const required = permissions.filter(item => item.id !== 'network');
+  const ready = required.every(item => item.state === 'granted');
+  if (!setupWanted() || (ready && localStorage.getItem('setupDone') && location.hash !== '#kurulum')) {
+    section.hidden = true;
+    return;
+  }
+  section.hidden = false;
+  const current = required.find(item => item.state !== 'granted');
+  byId('permission-list').replaceChildren(...permissions.map((item, index) => {
+    const row = document.createElement('li');
+    const done = item.state === 'granted';
+    row.className = done ? 'done' : item === current ? 'current' : '';
+    const mark = document.createElement('span');
+    mark.className = 'state';
+    mark.textContent = done ? '✓' : String(index + 1);
+    const text = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = item.title + ' · ' + (setupLabels[item.state] || item.state);
+    const why = document.createElement('small');
+    why.textContent = item.why;
+    text.append(title, why);
+    row.append(mark, text);
+    if (!done && item.id !== 'network') {
+      const ask = document.createElement('button');
+      ask.type = 'button';
+      ask.textContent = item.state === 'missing' ? 'Ayarları aç' : 'İzin ver';
+      ask.disabled = item.state === 'checking';
+      ask.addEventListener('click', async () => {
+        ask.disabled = true;
+        byId('setup-status').textContent = 'macOS’un açtığı pencerede izin ver veya Sistem Ayarları’nda Python’u aç.';
+        try { await request('/api/permissions', {id: item.id}); } catch (error) { /* the next poll shows the state */ }
+        refreshPermissions();
+      });
+      row.append(ask);
+    } else if (!done) {
+      const later = document.createElement('small');
+      later.textContent = 'Tablet Wi-Fi ile bağlanınca';
+      row.append(later);
+    } else {
+      row.append(document.createElement('span'));
+    }
+    return row;
+  }));
+  byId('setup-next').hidden = !ready;
+  if (ready) {
+    byId('setup-status').textContent = 'Gerekli izinler tamam. Sıradaki adım: tableti eşleştir.';
+    if (!setupAdvanced) {
+      setupAdvanced = true;
+      setTimeout(finishSetup, 1500);  // go on by itself once everything is granted
+    }
+  } else if (current) {
+    byId('setup-status').textContent = current.state === 'missing'
+      ? current.title + ' reddedilmiş. “Ayarları aç” ile Sistem Ayarları’nda Python’u aç; açtığında burada görünür.'
+      : 'Sıradaki: ' + current.title + '.';
+  }
+}
+
+function finishSetup() {
+  localStorage.setItem('setupDone', '1');
+  if (location.hash === '#kurulum') history.replaceState(null, '', '#cihazlar');
+  byId('kurulum').hidden = true;
+  byId('cihazlar').scrollIntoView({behavior: 'smooth'});
+  byId('generate').focus({preventScroll: true});
+}
+
+byId('setup-next').addEventListener('click', finishSetup);
+byId('setup-skip').addEventListener('click', () => {
+  localStorage.setItem('setupDone', '1');
+  byId('kurulum').hidden = true;
+});
+window.addEventListener('hashchange', () => { setupAdvanced = false; refreshPermissions(); });
+refreshPermissions();
+setupTimer = setInterval(() => { if (!byId('kurulum').hidden || location.hash === '#kurulum') refreshPermissions(); }, 2000);

@@ -51,3 +51,12 @@ ul{padding:0;margin:14px 0 0;list-style:none}li{padding:12px 0;border-top:1px so
 #webhook-list time{font-size:.85rem;color:var(--muted)}
 
 #home-devices span{color:var(--muted);text-align:end}
+
+.setup{margin:18px 0;border-top:2px solid var(--accent)}.setup .caption{margin:0}
+#permission-list{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px}
+#permission-list li{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:14px;background:var(--canvas);border:1px solid var(--stroke);border-radius:12px}
+#permission-list li.current{border-color:var(--accent)}#permission-list li.done{opacity:.75}
+#permission-list .state{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--pane);border:1px solid var(--stroke)}
+#permission-list li.done .state{background:#8bd334;color:#11151c;border-color:transparent}
+#permission-list strong{display:block}#permission-list small{color:var(--muted)}
+.setup-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button.quiet{background:transparent;color:var(--muted);border-color:var(--stroke)}

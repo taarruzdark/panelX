@@ -27,6 +27,7 @@ from home_assistant import HomeAssistant
 from metrics import Metrics
 from touchbar import TouchBar
 from extras import Extras
+from permissions import Permissions
 from tls_identity import first_certificate, persistent_identity
 from videos import VideoLibrary, send_video, valid_link
 
@@ -61,6 +62,7 @@ class Agent:
         self.touchbar = TouchBar()
         self.extras = Extras()
         self.bridge = None
+        self.permissions = Permissions()
         self.path = path
         self.lock = threading.Lock()
         self.code = ""
@@ -323,13 +325,16 @@ class Handler(BaseHTTPRequestHandler):
                 if image:
                     return self.send_bytes(image, "image/svg+xml")
                 return self.respond({"error": "QR kodunun süresi doldu."}, 404)
+            if self.path == "/api/permissions":
+                return self.respond({"permissions": self.agent.permissions.status()})
             if self.path == "/api/admin":
                 return self.respond({"agent": self.agent.identify(), "devices": self.agent.list_devices(),
                                      "transport": self.server.transport, "links": self.agent.links(),
                                      "videos": self.agent.library.items(), "metrics": self.agent.metrics.snapshot,
                                      "shortcuts": self.agent.list_shortcuts(), "desktopAudio": bool(audio.backend()[0]),
                                      "webhooks": self.agent.webhook_cards(), "home": self.agent.home_status(),
-                                     "claudeHook": {"installed": self.agent.bridge.installed()}})
+                                     "claudeHook": {"installed": self.agent.bridge.installed(),
+                                                    "current": self.agent.bridge.current()}})
             assets = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"),
                       "/app.js": ("app.js", "text/javascript")}
             if self.path.startswith("/icons/") and self.path[7:] in ICONS:
@@ -338,6 +343,8 @@ class Handler(BaseHTTPRequestHandler):
                 filename, kind = assets[self.path]
                 return self.send_bytes((GUI / filename).read_bytes(), kind + "; charset=utf-8")
         else:
+            if self.client_address[0] not in ("127.0.0.1", "::1"):
+                self.agent.permissions.note_wifi_client()  # proves macOS lets the agent use the local network
             if self.path == "/v1/identify":
                 return self.respond(self.agent.identify())
             if self.path in ("/v1/status", "/v1/videos") or self.path.startswith("/v1/video/"):
@@ -412,6 +419,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.server.admin:
             if self.path == "/api/code":
                 return self.respond(self.agent.create_code())
+            if self.path == "/api/permissions" and isinstance(body.get("id"), str):
+                done = self.agent.permissions.request(body["id"])
+                return self.respond({"requested": done, "permissions": self.agent.permissions.status()}, 200 if done else 400)
             if self.path == "/api/claude-hook" and isinstance(body.get("enabled"), bool):
                 done, message = self.agent.bridge.install(body["enabled"])
                 return self.respond({"installed": self.agent.bridge.installed(), "message": message}, 200 if done else 500)

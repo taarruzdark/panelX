@@ -50,6 +50,12 @@ Ajan kimliği ve eşleşmeler kullanıcı dizinindeki `.yerel-panel/agent.json` 
 
 Tableti bağla, `adb reverse tcp:8767 tcp:8767` komutunu çalıştır ve yönetim ekranında bir kod üret. Android uygulamasında sağ alttaki ayar düğmesiyle **Ayarlar › Bilgisayarlar** bölümünü aç ve kodu girerek ajanı kaydet. Video widget’ındaki **Tabletten seç** düğmesi Android’in dosya seçicisinden video açar. İlk eşleştirme USB koduyla veya Wi-Fi anahtarıyla yapılabilir.
 
+### Mac uygulaması
+
+`packaging/macos/build.sh` komutu `dist/Yerel-Panel-Mac-<sürüm>.zip` paketini üretir: **Yerel Panel.app**, tablet APK’sı, `KURULUM.md` ve **Yerel Panel Kaldır.command**. Uygulama ilk açılışta ajanı `~/Library/Application Support/Yerel Panel` altına kurar, Python ortamını hazırlar, ajanı bir LaunchAgent olarak arka planda ve her girişte çalıştırır, yönetim ekranını izin sihirbazıyla açar. Sonraki açılışlarda yalnızca yönetim ekranını açar; paket daha yeni bir sürüm taşıyorsa önce kodu yeniler. Kimlik, TLS sertifikası ve eşleşmeler `~/.yerel-panel` içinde kaldığı için güncellemede tabletler yeniden eşleştirilmez. Elle çalıştırılmış bir ajanın kimliğini bu konuma taşımak için `python agent/migrate.py --state ESKİ.json --cert cert.pem --key key.pem` kullan; hedefte kimlik varsa hiçbir şeyin üzerine yazmaz.
+
+Yönetim ekranındaki **Kurulum** bölümü Erişilebilirlik ve Otomasyon (System Events) izinlerini sırayla ister, izin verildiğini algılayınca kendiliğinden eşleştirme adımına geçer. Yerel Ağ izni tablet Wi-Fi ile ilk bağlandığında doğrulanır. Bölüm `#kurulum` adresiyle yeniden açılır.
+
 ### macOS, Windows ve Linux kurulumu
 
 Python 3.9 veya üzeriyle proje kökünde bir kez `python agent/setup.py` çalıştır. macOS ve Linux’ta komut adın `python3` olabilir. Kurulum yalıtılmış `.venv` dizinini hazırlar ve işletim sistemine uygun başlatma komutunu yazdırır.

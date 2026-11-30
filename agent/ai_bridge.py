@@ -137,7 +137,16 @@ class Bridge:
 
     def _command(self, event):
         quote = lambda value: "'" + str(value).replace("'", "'\\''") + "'"
-        return f"{quote(sys.executable)} {quote(HOOK_SCRIPT)} {event} {quote(self.config_path)}"
+        # "|| true": if the agent is moved or removed, Python's exit code 2 must not read as "block" to Claude Code.
+        return f"{quote(sys.executable)} {quote(HOOK_SCRIPT)} {event} {quote(self.config_path)} || true"
+
+    def current(self):
+        """True when the installed hooks point at this agent's script, Python and config."""
+        try:
+            text = self.settings_path().read_text(encoding="utf-8")
+        except OSError:
+            return False
+        return all(self._command(name).replace("\\", "\\\\").replace('"', '\\"') in text for _, name, _ in EVENTS)
 
     def install(self, enable):
         """Adds or removes this agent's hooks. Other hooks are kept; a backup is written next to the file first."""

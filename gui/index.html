@@ -15,6 +15,14 @@
   </aside>
   <main>
     <header id="bilgisayar"><div><p class="caption">Bu bilgisayar</p><h1 id="host">Bağlanıyor</h1><p id="platform"></p><p id="wifi-name" hidden></p></div><span id="connection" role="status">Ajan aranıyor</span></header>
+    <section class="setup" id="kurulum" aria-labelledby="setup-title" hidden>
+      <p class="caption">Kurulum · 1. adım</p>
+      <h2 id="setup-title">Mac izinleri</h2>
+      <p>Her satırdaki düğmeye bas. macOS bir izin penceresi açar ya da Sistem Ayarları’nda ilgili listeyi gösterir; orada <strong>Python</strong> anahtarını aç. İzin verildiğinde bu ekran kendiliğinden bir sonraki adıma geçer.</p>
+      <ol id="permission-list"></ol>
+      <p id="setup-status" role="status"></p>
+      <div class="setup-actions"><button id="setup-next" type="button" hidden>Devam: tableti eşleştir</button><button id="setup-skip" class="quiet" type="button">Şimdilik atla</button></div>
+    </section>
     <dl class="metrics" aria-label="Sistem ölçümleri">
       <div><dt>İşlemci</dt><dd id="metric-cpu">—</dd><meter id="meter-cpu" min="0" max="100" hidden></meter></div>
       <div><dt>Bellek</dt><dd id="metric-memory">—</dd><meter id="meter-memory" min="0" max="100" hidden></meter></div>
