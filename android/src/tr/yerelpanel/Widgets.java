@@ -963,7 +963,7 @@ final class Widgets {
     }
 
     private static View aiQuota(Context context, WorkspaceStyle style) {
-        Tile tile = new Tile(style, "Kotalar", WorkspaceStyle.VIOLET);
+        Tile tile = new Tile(style, "Kalan kota", WorkspaceStyle.LIME);
         Charts.Bars bars = new Charts.Bars(context);
         tile.body.addView(bars, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         TextView note = style.text("", 13, WorkspaceStyle.MUTED, false);
@@ -971,7 +971,7 @@ final class Widgets {
         return wrap(tile, s -> {
             JSONObject ai = s.data == null ? null : s.data.optJSONObject("ai");
             JSONArray quotas = ai == null ? null : ai.optJSONArray("quotas");
-            ArrayList<String> labels = new ArrayList<>(), values = new ArrayList<>();
+            ArrayList<String> labels = new ArrayList<>(), values = new ArrayList<>(), resets = new ArrayList<>();
             ArrayList<Float> fractions = new ArrayList<>();
             ArrayList<Integer> colors = new ArrayList<>();
             String plan = "", stale = "", reached = "";
@@ -990,12 +990,14 @@ final class Widgets {
                 for (int k = 0; windows != null && k < windows.length(); k++) {
                     JSONObject window = windows.optJSONObject(k);
                     if (window == null) continue;
-                    double used = window.optDouble("usedPercent");
-                    String reset = until(window.optLong("resetsAt"));
+                    // Shown as what is left, like a fuel gauge: the bar shrinks as the limit is used.
+                    double left = Math.max(0, Math.min(100, 100 - window.optDouble("usedPercent")));
                     labels.add(quota.optString("tool") + " · " + window.optString("label"));
-                    values.add("%" + Math.round(used) + (reset.isEmpty() ? "" : " · " + reset + " sonra"));
-                    fractions.add((float) (used / 100));
-                    colors.add(used >= 90 ? WorkspaceStyle.RED : used >= 70 ? WorkspaceStyle.ORANGE : WorkspaceStyle.VIOLET);
+                    values.add("%" + Math.round(left) + " kaldı");
+                    String reset = until(window.optLong("resetsAt"));
+                    resets.add(reset.isEmpty() ? "" : "↻ " + reset);
+                    fractions.add((float) (left / 100));
+                    colors.add(left <= 10 ? WorkspaceStyle.RED : left <= 30 ? WorkspaceStyle.ORANGE : WorkspaceStyle.LIME);
                 }
             }
             float[] f = new float[fractions.size()];
@@ -1005,6 +1007,7 @@ final class Widgets {
                 c[i] = colors.get(i);
             }
             bars.set(labels.toArray(new String[0]), values.toArray(new String[0]), f, c);
+            bars.setNotes(resets.toArray(new String[0]));
             tile.aside.setText(!reached.isEmpty() ? reached + " limiti doldu" : plan);
             tile.aside.setTextColor(!reached.isEmpty() ? WorkspaceStyle.RED : WorkspaceStyle.MUTED);
             note.setText(labels.isEmpty() ? (ai == null ? s.state : "Kota henüz okunmadı.") : stale);

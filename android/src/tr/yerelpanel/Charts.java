@@ -172,11 +172,17 @@ final class Charts {
     static final class Bars extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF shape = new RectF();
-        private String[] labels = {}, values = {};
+        private String[] labels = {}, values = {}, notes = {};
         private float[] fractions = {};
         private int[] colors = {};
 
         Bars(Context context) { super(context); }
+
+        /** Optional small line under each bar, such as when a limit resets. */
+        void setNotes(String[] notes) {
+            this.notes = notes == null ? new String[0] : notes;
+            invalidate();
+        }
 
         void set(String[] labels, String[] values, float[] fractions, int[] colors) {
             this.labels = labels;
@@ -192,17 +198,26 @@ final class Charts {
         @Override protected void onDraw(Canvas canvas) {
             if (labels.length == 0) return;
             float w = getWidth(), h = getHeight();
+            boolean withNotes = notes.length == labels.length;
             float slot = h / labels.length;
-            float textSize = Math.min(slot * 0.32f, 17 * getResources().getDisplayMetrics().scaledDensity);
+            float textSize = Math.min(slot * (withNotes ? 0.26f : 0.32f), 17 * getResources().getDisplayMetrics().scaledDensity);
             float bar = Math.max(4, Math.min(slot * 0.16f, textSize * 0.55f));
-            paint.setTextSize(textSize);
             for (int i = 0; i < labels.length; i++) {
-                float y = slot * i + slot * 0.5f;
-                paint.setColor(0xffd5dbe4);
-                paint.setTextAlign(Paint.Align.LEFT);
-                canvas.drawText(labels[i], 0, y, paint);
+                float y = slot * i + slot * (withNotes ? 0.38f : 0.5f);
+                paint.setTextSize(textSize);
                 paint.setTextAlign(Paint.Align.RIGHT);
+                paint.setColor(0xfff0f3f8);
                 canvas.drawText(values[i], w, y, paint);
+                float room = w - paint.measureText(values[i]) - textSize;
+                paint.setTextAlign(Paint.Align.LEFT);
+                paint.setColor(0xffd5dbe4);
+                String label = labels[i];
+                if (paint.measureText(label) > room) {
+                    int keep = label.length();
+                    while (keep > 1 && paint.measureText(label, 0, keep) + paint.measureText("…") > room) keep--;
+                    label = label.substring(0, keep) + "…";
+                }
+                canvas.drawText(label, 0, y, paint);
                 float top = y + textSize * 0.45f;
                 shape.set(0, top, w, top + bar);
                 paint.setColor(0x1affffff);
@@ -210,6 +225,11 @@ final class Charts {
                 shape.right = Math.max(bar, w * Math.max(0, Math.min(1, fractions[i])));
                 paint.setColor(colors[i % colors.length]);
                 canvas.drawRoundRect(shape, bar / 2, bar / 2, paint);
+                if (withNotes && notes[i] != null && !notes[i].isEmpty()) {
+                    paint.setTextSize(textSize * 0.78f);
+                    paint.setColor(0xff98a3b3);
+                    canvas.drawText(notes[i], 0, top + bar + textSize * 1.05f, paint);
+                }
             }
         }
     }
