@@ -36,6 +36,18 @@ def call(config, path, body, timeout=15):
         return json.loads(response.read() or b"{}")
 
 
+def note(config_path, event, outcome, idle=None):
+    """One line per call in claude-hook.log next to the config: time, event, idle seconds, outcome. No content."""
+    try:
+        log = os.path.join(os.path.dirname(config_path), "claude-hook.log")
+        if os.path.exists(log) and os.path.getsize(log) > 200_000:
+            os.replace(log, log + ".1")
+        with open(log, "a", encoding="utf-8") as stream:
+            stream.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {event} idle={'-' if idle is None else int(idle)} {outcome}\n")
+    except OSError:
+        pass
+
+
 def summary(tool, data):
     """A short, readable description of what the tool wants to do."""
     if not isinstance(data, dict):
@@ -75,9 +87,13 @@ def main():
     if event in ("prompt", "tool"):
         # Answered at the Mac: drop the tablet's open cards for this session.
         call(config, "cancel", {"session": session, "kind": "reply" if event == "prompt" else "permission"}, timeout=3)
+        note(config_path, event, "cancel")
         return
-    if idle_seconds() < config.get("awayAfter", 60):
+    idle = idle_seconds()
+    if idle < config.get("awayAfter", 60):
+        note(config_path, event, "at-mac", idle)
         return
+    note(config_path, event, "to-tablet", idle)
 
     if event == "permission":
         tool = str(data.get("tool_name") or "Araç")
@@ -118,6 +134,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except Exception:  # never break Claude Code: any failure is "no decision"
-        pass
+    except Exception as error:  # never break Claude Code: any failure is "no decision"
+        if len(sys.argv) == 3:
+            note(sys.argv[2], sys.argv[1], "error " + type(error).__name__)
     sys.exit(0)

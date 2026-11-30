@@ -23,7 +23,8 @@ EVENTS = (("PermissionRequest", "permission", 330), ("Stop", "stop", 630),
 
 class Bridge:
     def __init__(self, state_dir, port):
-        self.config_path = Path(state_dir) / "claude-hook.json"
+        # Absolute: Claude Code runs the hook from each session's own folder.
+        self.config_path = Path(state_dir).resolve() / "claude-hook.json"
         self.port = port
         self.lock = threading.Condition()
         self.requests = {}
