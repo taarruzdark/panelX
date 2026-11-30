@@ -278,7 +278,7 @@ def main():
         listeners = [usb]
         admin.transport = {"usbPort": usb.server_port, "wifiPort": None}
         if args.cert:
-            from discovery import Discovery
+            from discovery import Discovery, hostname
 
             context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             context.minimum_version = ssl.TLSVersion.TLSv1_2
@@ -290,6 +290,7 @@ def main():
             stack.enter_context(Discovery(agent.identify()["id"], wifi.server_port))
             listeners.append(wifi)
             admin.transport["wifiPort"] = wifi.server_port
+            admin.transport["wifiName"] = hostname(agent.identify()["id"])
         for listener in listeners:
             threading.Thread(target=listener.serve_forever, daemon=True).start()
         print(f"Yönetim: http://127.0.0.1:{admin.server_port}", flush=True)

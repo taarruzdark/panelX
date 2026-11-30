@@ -19,9 +19,11 @@ function updateCountdown() {
 
 async function refresh() {
   try {
-    const {agent, devices, links, videos} = await request('/api/admin');
+    const {agent, devices, links, videos, transport} = await request('/api/admin');
     byId('host').textContent = agent.name;
     byId('platform').textContent = ({Darwin: 'macOS', Windows: 'Windows', Linux: 'Linux'})[agent.platform] || agent.platform;
+    byId('wifi-name').hidden = !transport.wifiName;
+    byId('wifi-name').textContent = transport.wifiName ? 'Yerel Wi-Fi adı · ' + transport.wifiName : '';
     byId('connection').textContent = 'Ajan bağlı';
     byId('generate').disabled = false;
     byId('count').textContent = devices.length ? devices.length + ' cihaz' : 'Henüz eşleştirilmiş cihaz yok.';

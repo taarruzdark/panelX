@@ -6,6 +6,10 @@ import threading
 SERVICE_TYPE = "_yerelpanel._tcp.local."
 
 
+def hostname(agent_id):
+    return f"yp-{agent_id}.local"
+
+
 class Discovery:
     def __init__(self, agent_id, port):
         import ifaddr
@@ -14,7 +18,7 @@ class Discovery:
         self.ifaddr = ifaddr
         self.info_class = ServiceInfo
         self.name = f"YerelPanel-{agent_id}.{SERVICE_TYPE}"
-        self.host = f"yp-{agent_id}.local."
+        self.host = hostname(agent_id) + "."
         self.port = port
         self.zeroconf_class = Zeroconf
         self.ip_version = IPVersion.V4Only

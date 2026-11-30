@@ -70,3 +70,5 @@ python3 agent/server.py --cert agent-cert.pem --key agent-key.pem
 - **Hızlı Kontroller:** Yerel oynatıcı için oynat/duraklat. macOS’ta ve `wpctl` veya `pactl` bulunan Linux oturumlarında bilgisayarın ses kontrolleri de görünür.
 
 İlk Android sürümünün alt sınırı Android 7 (API 24). Bu geliştirme sürümünde ilk eşleşme USB ile yapılır; sonraki bağlantılar Wi-Fi üzerinden kurulabilir.
+
+Yönetim ekranındaki `yp-<ajan-kimliği>.local` adı ve DNS-SD hizmet kimliği sabittir. Tablet profili IP adresi saklamaz. Bir bilgisayarı seçtiğinde uygulama yeniden keşif yapar; ajan da ağ arayüzünün adresi değiştiğinde duyurusunu günceller. DHCP değişikliği yeni bağlantıda yeniden eşleştirme gerektirmez.

@@ -18,3 +18,5 @@ ul{padding:0;margin:14px 0 0;list-style:none}li{padding:12px 0;border-top:1px so
 
 .library{margin-top:16px}.library form{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin-top:18px}
 .library label{display:grid;gap:6px;flex:1 1 180px;color:var(--muted)}.library input{width:100%;min-height:44px;padding:8px 10px;background:var(--canvas);border:1px solid var(--stroke);border-radius:8px;color:var(--ink);font:inherit}
+
+#wifi-name{overflow-wrap:anywhere;font-size:.9rem;margin-top:4px}
