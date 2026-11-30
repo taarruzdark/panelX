@@ -7,11 +7,11 @@ cd "$(dirname "$0")"
 mkdir -p build/classes build/dex
 
 "$JAVA_HOME/bin/javac" -encoding UTF-8 --release 8 -classpath "$ANDROID_JAR" \
-  -d build/classes src/tr/yerelpanel/MainActivity.java
-"$ANDROID_BUILD_TOOLS/d8" --min-api 23 --lib "$ANDROID_JAR" --output build/dex \
+  -d build/classes src/tr/yerelpanel/*.java
+"$ANDROID_BUILD_TOOLS/d8" --min-api 24 --lib "$ANDROID_JAR" --output build/dex \
   build/classes/tr/yerelpanel/*.class
 "$ANDROID_BUILD_TOOLS/aapt2" link -I "$ANDROID_JAR" --manifest AndroidManifest.xml \
-  --version-code 1 --version-name 0.1.0 -o build/base.apk
+  --version-code 2 --version-name 0.2.0 -o build/base.apk
 (cd build/dex && zip -q ../base.apk classes.dex)
 "$ANDROID_BUILD_TOOLS/zipalign" -f 4 build/base.apk build/aligned.apk
 

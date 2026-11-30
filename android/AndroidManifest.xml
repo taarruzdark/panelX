@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tr.yerelpanel">
-  <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="35" />
+  <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
   <uses-permission android:name="android.permission.INTERNET" />
   <application android:label="Yerel Panel" android:theme="@android:style/Theme.Material.NoActionBar"
     android:usesCleartextTraffic="true" android:allowBackup="false">

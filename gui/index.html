@@ -27,6 +27,17 @@
         <p id="expiry"></p>
       </section>
     </div>
+    <section class="library" aria-labelledby="video-title">
+      <h2 id="video-title">Video kaynakları</h2>
+      <p id="shared-videos"></p>
+      <form id="video-form">
+        <label>Başlık <input name="title" required maxlength="100"></label>
+        <label>YouTube veya web adresi <input name="url" type="url" required maxlength="2048" placeholder="https://"></label>
+        <button type="submit">Bağlantı ekle</button>
+      </form>
+      <ul id="video-links"></ul>
+      <p id="video-message" role="status"></p>
+    </section>
     <p id="message" role="status"></p>
   </main>
 </body>

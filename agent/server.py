@@ -1,5 +1,6 @@
 """Local HTTP agent and loopback-only management service."""
 import argparse
+from contextlib import ExitStack
 import hashlib
 import hmac
 import json
@@ -7,10 +8,15 @@ import os
 import platform
 import secrets
 import socket
+import ssl
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+import audio
+from videos import VideoLibrary, send_video
 
 GUI = Path(__file__).resolve().parents[1] / "gui"
 PAIR_SECONDS = 120
@@ -24,6 +30,7 @@ class Agent:
         self.code = ""
         self.expires = 0
         self.attempts = 0
+        self.wifi_pin = None
         if path.exists():
             self.data = json.loads(path.read_text(encoding="utf-8"))
         else:
@@ -39,6 +46,44 @@ class Agent:
             temporary.replace(self.path)
         finally:
             temporary.unlink(missing_ok=True)
+
+    def links(self):
+        with self.lock:
+            return self.data.get("links", [])
+
+    def save_link(self, title, url):
+        if not isinstance(title, str) or not isinstance(url, str):
+            return False
+        if not 1 <= len(title.strip()) <= 100 or len(url) > 2048:
+            return False
+        if any(ord(char) < 33 for char in url):
+            return False
+        try:
+            link = urlsplit(url)
+            if link.scheme != "https" or not link.hostname or link.username is not None:
+                return False
+        except ValueError:
+            return False
+        with self.lock:
+            links = self.data.get("links", [])
+            if len(links) >= 30:
+                return False
+            data = {**self.data, "links": [*links, {"id": secrets.token_hex(12),
+                    "title": title.strip(), "url": url}]}
+            self.save(data)
+            self.data = data
+            return True
+
+    def delete_link(self, key):
+        with self.lock:
+            links = self.data.get("links", [])
+            updated = [link for link in links if link["id"] != key]
+            if len(updated) == len(links):
+                return False
+            data = {**self.data, "links": updated}
+            self.save(data)
+            self.data = data
+            return True
 
     def identify(self):
         return {"id": self.data["id"], "name": socket.gethostname(),
@@ -74,7 +119,8 @@ class Agent:
             self.save(data)
             self.data = data
             self.attempts = 0
-            return {"agent": self.identify(), "deviceId": key, "token": token}
+            return {"agent": self.identify(), "deviceId": key, "token": token,
+                    "wifiPin": self.wifi_pin}
 
     def revoke(self, key):
         with self.lock:
@@ -97,6 +143,10 @@ class Agent:
 
 
 class Handler(BaseHTTPRequestHandler):
+    def setup(self):
+        self.request.settimeout(8)
+        super().setup()
+
     def log_message(self, *_):
         pass
 
@@ -129,7 +179,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond({"error": "Geçersiz yönetim adresi."}, 403)
             if self.path == "/api/admin":
                 return self.respond({"agent": self.agent.identify(), "devices": self.agent.list_devices(),
-                                     "transport": self.server.transport})
+                                     "transport": self.server.transport, "links": self.agent.links(),
+                                     "videos": self.agent.library.items()})
             assets = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"),
                       "/app.js": ("app.js", "text/javascript")}
             if self.path in assets:
@@ -138,10 +189,22 @@ class Handler(BaseHTTPRequestHandler):
         else:
             if self.path == "/v1/identify":
                 return self.respond(self.agent.identify())
-            if self.path == "/v1/status":
+            if self.path in ("/v1/status", "/v1/videos") or self.path.startswith("/v1/video/"):
                 if not self.agent.authorized(self.headers.get("Authorization", "")):
                     return self.respond({"error": "Eşleşme gerekli."}, 401)
-                return self.respond({"agent": self.agent.identify(), "cpuCount": os.cpu_count()})
+                if self.path == "/v1/status":
+                    return self.respond({"agent": self.agent.identify(), "cpuCount": os.cpu_count() or 1,
+                                         "desktopAudio": bool(audio.backend()[0])})
+                if self.path == "/v1/videos":
+                    return self.respond({"files": self.agent.library.items(), "links": self.agent.links()})
+                path = self.agent.library.find(unquote(self.path[len("/v1/video/"):]))
+                if path:
+                    try:
+                        return send_video(self, path)
+                    except FileNotFoundError:
+                        return self.respond({"error": "Video bulunamadı."}, 404)
+                    except (BrokenPipeError, ConnectionResetError, TimeoutError):
+                        return
         self.respond({"error": "Bulunamadı."}, 404)
 
     def do_POST(self):
@@ -162,9 +225,22 @@ class Handler(BaseHTTPRequestHandler):
         if self.server.admin:
             if self.path == "/api/code":
                 return self.respond(self.agent.create_code())
+            if self.path == "/api/video-link":
+                saved = self.agent.save_link(body.get("title"), body.get("url"))
+                return self.respond({"saved": saved}, 201 if saved else 400)
+            if self.path == "/api/delete-video-link" and isinstance(body.get("id"), str):
+                return self.respond({"deleted": self.agent.delete_link(body["id"])})
             if self.path == "/api/revoke" and isinstance(body.get("deviceId"), str):
                 return self.respond({"revoked": self.agent.revoke(body["deviceId"])})
-        elif self.path == "/v1/pair":
+        elif self.path == "/v1/audio":
+            if not self.agent.authorized(self.headers.get("Authorization", "")):
+                return self.respond({"error": "Eşleşme gerekli."}, 401)
+            action = body.get("action")
+            if not isinstance(action, str) or action not in audio.ACTIONS:
+                return self.respond({"error": "Geçersiz ses işlemi."}, 400)
+            done = audio.execute(action)
+            return self.respond({"applied": done}, 200 if done else 503)
+        elif self.path == "/v1/pair" and not self.server.wireless:
             result = self.agent.pair(body)
             if result:
                 return self.respond(result, 201)
@@ -172,10 +248,11 @@ class Handler(BaseHTTPRequestHandler):
         self.respond({"error": "Bulunamadı."}, 404)
 
 
-def build_server(address, agent, admin):
+def build_server(address, agent, admin, wireless=False):
     server = ThreadingHTTPServer(address, Handler)
     server.agent = agent
     server.admin = admin
+    server.wireless = wireless
     return server
 
 
@@ -183,21 +260,46 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--admin-port", type=int, default=8766)
     parser.add_argument("--port", type=int, default=8767)
-    parser.add_argument("--bind", default="127.0.0.1", choices=["127.0.0.1"])
+    parser.add_argument("--wifi-port", type=int, default=8768)
+    parser.add_argument("--cert", type=Path, help="Wi-Fi TLS sertifikası (PEM)")
+    parser.add_argument("--key", type=Path, help="Wi-Fi TLS özel anahtarı (PEM)")
     parser.add_argument("--state", type=Path, default=Path.home() / ".yerel-panel" / "agent.json")
+    parser.add_argument("--videos", type=Path, help="Tabletlere açılacak video dizini")
     args = parser.parse_args()
+    if args.videos and not args.videos.is_dir():
+        parser.error("--videos mevcut bir dizin olmalı")
+    if bool(args.cert) != bool(args.key):
+        parser.error("--cert ve --key birlikte verilmeli")
     agent = Agent(args.state)
-    with build_server((args.bind, args.port), agent, False) as device:
-        with build_server(("127.0.0.1", args.admin_port), agent, True) as admin:
-            admin.transport = {"host": args.bind, "port": device.server_port}
-            threading.Thread(target=device.serve_forever, daemon=True).start()
-            print(f"Yönetim: http://127.0.0.1:{admin.server_port}", flush=True)
-            try:
-                admin.serve_forever()
-            except KeyboardInterrupt:
-                pass
-            finally:
-                device.shutdown()
+    agent.library = VideoLibrary(args.videos)
+    with ExitStack() as stack:
+        usb = stack.enter_context(build_server(("127.0.0.1", args.port), agent, False))
+        admin = stack.enter_context(build_server(("127.0.0.1", args.admin_port), agent, True))
+        listeners = [usb]
+        admin.transport = {"usbPort": usb.server_port, "wifiPort": None}
+        if args.cert:
+            from discovery import Discovery
+
+            context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            context.minimum_version = ssl.TLSVersion.TLSv1_2
+            context.load_cert_chain(args.cert, args.key)
+            der = ssl.PEM_cert_to_DER_cert(args.cert.read_text(encoding="ascii"))
+            agent.wifi_pin = hashlib.sha256(der).hexdigest()
+            wifi = stack.enter_context(build_server(("0.0.0.0", args.wifi_port), agent, False, True))
+            wifi.socket = context.wrap_socket(wifi.socket, server_side=True, do_handshake_on_connect=False)
+            stack.enter_context(Discovery(agent.identify()["id"], wifi.server_port))
+            listeners.append(wifi)
+            admin.transport["wifiPort"] = wifi.server_port
+        for listener in listeners:
+            threading.Thread(target=listener.serve_forever, daemon=True).start()
+        print(f"Yönetim: http://127.0.0.1:{admin.server_port}", flush=True)
+        try:
+            admin.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            for listener in listeners:
+                listener.shutdown()
 
 
 if __name__ == "__main__":

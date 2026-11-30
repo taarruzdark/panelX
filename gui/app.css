@@ -15,3 +15,6 @@ ul{padding:0;margin:14px 0 0;list-style:none}li{padding:12px 0;border-top:1px so
 #message{margin-top:16px}
 @media(max-width:850px){body{grid-template-columns:1fr}aside{flex-direction:row;justify-content:space-between;border-right:0;border-bottom:1px solid var(--stroke);padding:12px 20px;gap:10px}aside p{display:none}nav{display:flex;gap:0}}
 @media(max-width:620px){.layout{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}section{padding:18px}}
+
+.library{margin-top:16px}.library form{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin-top:18px}
+.library label{display:grid;gap:6px;flex:1 1 180px;color:var(--muted)}.library input{width:100%;min-height:44px;padding:8px 10px;background:var(--canvas);border:1px solid var(--stroke);border-radius:8px;color:var(--ink);font:inherit}

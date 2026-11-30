@@ -19,7 +19,7 @@ function updateCountdown() {
 
 async function refresh() {
   try {
-    const {agent, devices} = await request('/api/admin');
+    const {agent, devices, links, videos} = await request('/api/admin');
     byId('host').textContent = agent.name;
     byId('platform').textContent = ({Darwin: 'macOS', Windows: 'Windows', Linux: 'Linux'})[agent.platform] || agent.platform;
     byId('connection').textContent = 'Ajan bağlı';
@@ -54,6 +54,7 @@ async function refresh() {
       list.replaceChildren(...items);
       list.dataset.signature = serialized;
     }
+    renderVideos(links, videos);
     byId('message').textContent = '';
   } catch (error) {
     byId('connection').textContent = 'Ajan bağlantısı yok';
@@ -75,6 +76,45 @@ byId('generate').addEventListener('click', async () => {
   } finally {
     button.disabled = false;
   }
+});
+function renderVideos(links, videos) {
+  byId('shared-videos').textContent = videos.length
+    ? videos.length + ' bilgisayar videosu paylaşılıyor'
+    : 'Paylaşılan bilgisayar videosu yok. Ajanı --videos ile başlatabilirsin.';
+  const list = byId('video-links');
+  const signature = JSON.stringify(links);
+  if (list.dataset.signature === signature) return;
+  list.dataset.signature = signature;
+  list.replaceChildren(...links.map(link => {
+    const item = document.createElement('li');
+    const title = document.createElement('span');
+    const remove = document.createElement('button');
+    title.textContent = link.title;
+    remove.type = 'button';
+    remove.textContent = 'Kaldır';
+    remove.addEventListener('click', async () => {
+      try {
+        await request('/api/delete-video-link', {id: link.id});
+        await refresh();
+      } catch (error) { byId('video-message').textContent = error.message; }
+    });
+    item.append(title, remove);
+    return item;
+  }));
+}
+
+byId('video-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button');
+  button.disabled = true;
+  try {
+    await request('/api/video-link', Object.fromEntries(new FormData(form)));
+    form.reset();
+    byId('video-message').textContent = 'Bağlantı tablet listesine eklendi.';
+    await refresh();
+  } catch (error) { byId('video-message').textContent = error.message; }
+  finally { button.disabled = false; }
 });
 refresh();
 setInterval(refresh, 4000);

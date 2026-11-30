@@ -40,7 +40,7 @@ Bu depo ilk aşamada proje klasörlerini ve geliştirme hedeflerini içerir.
 
 ## Yönetim prototipini çalıştır
 
-Depo kökünde Python 3.9 veya üzeri ile `python3 agent/server.py` komutunu çalıştır. Yönetim ekranı [127.0.0.1:8766](http://127.0.0.1:8766) adresinde açılır. Buradan iki dakika geçerli tek kullanımlık eşleşme kodu üretebilir ve cihazların erişimini kaldırabilirs. Yönetim ve istemci bağlantıları ayrı portlarda, bu sürümde ikisi de geri döngü adresinde çalışır. Fiziksel tablette geliştirme bağlantısı için `adb reverse tcp:8767 tcp:8767` kullan.
+Depo kökünde Python 3.9 veya üzeri ile `python3 agent/server.py` komutunu çalıştır. Yönetim ekranı [127.0.0.1:8766](http://127.0.0.1:8766) adresinde açılır. Buradan iki dakika geçerli tek kullanımlık eşleşme kodu üretebilir ve cihazların erişimini kaldırabilirs. Yönetim ve USB bağlantıları ayrı portlarda geri döngü adresinde çalışır. Fiziksel tablette geliştirme bağlantısı için `adb reverse tcp:8767 tcp:8767` kullan.
 
 Ajan kimliği ve eşleşmeler kullanıcı dizinindeki `.yerel-panel/agent.json` dosyasında tutulur. Ayrı bir deneme profili için `--state` ile bir dosya yolu ver. Erişim belirteçlerinin sunucuda yalnızca özetleri saklanır.
 
@@ -48,4 +48,25 @@ Ajan kimliği ve eşleşmeler kullanıcı dizinindeki `.yerel-panel/agent.json` 
 
 `android/build.sh` için JDK, Android 35 platformu ve Build Tools 35 gerekir. JDK dizinini `JAVA_HOME`, platformun `android.jar` dosyasını `ANDROID_JAR` ve derleme araçları dizinini `ANDROID_BUILD_TOOLS` ile belirt. Komut debug imzalı `android/build/Yerel-Panel.apk` dosyasını üretir.
 
-Tableti bağla, `adb reverse tcp:8767 tcp:8767` komutunu çalıştır ve yönetim ekranında bir kod üret. Android uygulamasında kodu girerek ajanı kaydet. **Tabletten video seç** düğmesi Android’in dosya seçicisinden video açar. Bu APK’nın bağlantı adresi geliştirme aşamasında USB tüneline sabittir. Wi-Fi keşfi ve yönlendirme henüz bu APK’ya eklenmedi.
+Tableti bağla, `adb reverse tcp:8767 tcp:8767` komutunu çalıştır ve yönetim ekranında bir kod üret. Android uygulamasında kodu girerek ajanı kaydet. **Tabletten video seç** düğmesi Android’in dosya seçicisinden video açar. İlk eşleştirme USB tüneli üzerinden yapılır; Wi-Fi kullanımı aşağıda açıklanır.
+
+### Şifreli yerel Wi-Fi
+
+Wi-Fi keşfi için geliştirme veya kurulum aşamasında `python3 -m pip install -r agent/requirements-wifi.txt` çalıştır. Çalışma sırasında DNS-SD paketleri yerel ağda duyurulur. Bir kez sertifika oluştur ve sonraki başlatmalarda aynı dosyaları kullan:
+
+```sh
+openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
+  -subj '/CN=Yerel Panel' -keyout agent-key.pem -out agent-cert.pem
+python3 agent/server.py --cert agent-cert.pem --key agent-key.pem
+```
+
+İlk eşleştirmeyi USB üzerinden yap. Tablet bu işlemde ajanın kimliğini ve sertifika parmak izini kaydeder. Android’de bilgisayar adına dokunduğunda uygulama güncel ağ adresini DNS-SD üzerinden bulur ve HTTPS bağlantısını kayıtlı sertifikayla doğrular. Wi-Fi erişilemezse aynı bilgisayara takılı USB bağlantısını dener. Wi-Fi etkinleştirmeden önce eşleşen tabletleri veya sertifika değişen bilgisayarları USB üzerinden tekrar eşleştir. Önceki eşleşmeyi yönetim arayüzünden kaldırabilirsin.
+
+## Video ve Hızlı Kontroller
+
+- **Tablet dosyası:** Android’de **Tabletten video seç** ile cihazdaki dosyayı aç.
+- **Bilgisayar dosyası:** Ajanı `--videos /video/klasoru` ile başlat. Bir bilgisayarı seçtiğinde Android video listesini gösterir ve seçtiğin dosyayı geçici önbelleğe alıp oynatır. Klasörün doğrudan içindeki desteklenen video dosyaları erişilebilir. Oynatma için Android’in ilgili biçimi desteklemesi gerekir.
+- **YouTube veya web sayfası:** Yönetimde **Video kaynakları** bölümünden HTTPS adresini ekle. Tablette bağlantıya dokunduğunda Android onu uygun uygulamaya veya tarayıcıya açar. Sitenin oturum ve oynatma kuralları geçerlidir. Panel adresleri kendiliğinden açmaz.
+- **Hızlı Kontroller:** Yerel oynatıcı için oynat/duraklat. macOS’ta ve `wpctl` veya `pactl` bulunan Linux oturumlarında bilgisayarın ses kontrolleri de görünür.
+
+İlk Android sürümünün alt sınırı Android 7 (API 24). Bu geliştirme sürümünde ilk eşleşme USB ile yapılır; sonraki bağlantılar Wi-Fi üzerinden kurulabilir.
