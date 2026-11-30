@@ -1,6 +1,7 @@
 package tr.yerelpanel;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -10,7 +11,9 @@ import android.os.Handler;
 import android.os.Looper;
 import android.net.Uri;
 import android.text.InputType;
+import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -32,6 +35,7 @@ import java.util.Iterator;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Map;
+import java.util.EnumMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -39,8 +43,11 @@ import java.util.concurrent.Executors;
 public final class MainActivity extends Activity {
     private static final int PICK_VIDEO = 2;
     private static final int SCAN_PAIRING = 3;
-    private static final int INK = Color.rgb(237, 240, 247);
-    private static final int ACCENT = Color.rgb(245, 200, 120);
+    private static final int INK = WorkspaceStyle.INK;
+    private static final int ACCENT = WorkspaceStyle.ACCENT;
+    private static final int PANEL = 0, DESK = 1, SETTINGS = 2;
+    private static final String[] PAGE_NAMES = {"Panel", "Masa", "Ayarlar"};
+    private static final int[] PAGE_ICONS = {R.drawable.ic_mark, R.drawable.ic_video, R.drawable.ic_link};
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final ExecutorService monitor = Executors.newSingleThreadExecutor();
     private final Handler timer = new Handler(Looper.getMainLooper());
@@ -82,6 +89,22 @@ public final class MainActivity extends Activity {
 
         String transport() { return endpoint == null ? "USB" : "Wi-Fi"; }
     }
+    private final Map<DashboardLayout.Module, View> modules = new EnumMap<>(DashboardLayout.Module.class);
+    private final ScrollView[] pages = new ScrollView[3];
+    private final Button[] navigation = new Button[3];
+    private SharedPreferences preferences;
+    private WorkspaceStyle style;
+    private FrameLayout viewport;
+    private LinearLayout dashboardBody;
+    private LinearLayout savedComputers;
+    private Button layoutPicker;
+    private Button pairFromPanel;
+    private LayoutEditor layoutEditor;
+    private ArrayList<DashboardLayout> screens;
+    private DashboardLayout activeScreen;
+    private TextView pairingStatus;
+    private boolean wideWorkspace;
+    private int currentPage = PANEL;
     private JSONObject profiles;
     private GridLayout profileList;
     private TextView status;
@@ -98,62 +121,241 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(Color.rgb(17, 21, 28));
-        getWindow().setNavigationBarColor(Color.rgb(17, 21, 28));
+        style = new WorkspaceStyle(this);
+        wideWorkspace = getResources().getConfiguration().screenWidthDp >= 720;
+        preferences = getPreferences(MODE_PRIVATE);
+        getWindow().setStatusBarColor(WorkspaceStyle.CANVAS);
+        getWindow().setNavigationBarColor(WorkspaceStyle.CANVAS);
         try {
-            profiles = new JSONObject(getPreferences(MODE_PRIVATE).getString("profiles", "{}"));
+            profiles = new JSONObject(preferences.getString("profiles", "{}"));
         } catch (JSONException corrupt) {
             profiles = new JSONObject();
         }
+        screens = DashboardLayout.read(preferences);
+        activeScreen = screens.get(0);
+        String savedScreen = preferences.getString("activeDashboard", "");
+        for (DashboardLayout layout : screens) if (layout.id.equals(savedScreen)) activeScreen = layout;
 
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout page = column();
-        page.setBackgroundColor(Color.rgb(17, 21, 28));
-        page.setPadding(dp(24), dp(38), dp(24), dp(30));
-        scroll.addView(page);
-        setContentView(scroll);
-        LinearLayout identity = new LinearLayout(this);
-        identity.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        LinearLayout shell = style.column();
+        shell.setBackgroundColor(WorkspaceStyle.CANVAS);
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            shell.setOnApplyWindowInsetsListener((view, insets) -> {
+                android.graphics.Insets safe = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                        | android.view.WindowInsets.Type.displayCutout());
+                android.graphics.Insets keyboard = insets.getInsets(android.view.WindowInsets.Type.ime());
+                view.setPadding(safe.left, safe.top, safe.right, Math.max(safe.bottom, keyboard.bottom));
+                return insets;
+            });
+        }
+        setContentView(shell);
+        shell.addView(brandBar());
+
+        LinearLayout middle = new LinearLayout(this);
+        viewport = new FrameLayout(this);
+        LinearLayout nav = navigationBar();
+        if (wideWorkspace) {
+            middle.addView(nav, new LinearLayout.LayoutParams(dp(142), ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        middle.addView(viewport, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        shell.addView(middle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        if (!wideWorkspace) shell.addView(nav);
+
+        buildPanel(newPage(PANEL));
+        LinearLayout desk = newPage(DESK);
+        desk.addView(style.text("Masa", 34, INK, true));
+        deskTools = new DeskTools(this);
+        addGap(desk, deskTools);
+        buildSettings(newPage(SETTINGS));
+        showProfiles();
+        showPage(state == null ? PANEL : state.getInt("selectedPage", PANEL));
+        String lastComputer = preferences.getString("selectedComputer", "");
+        for (ComputerRow row : rows) if (row.id.equals(lastComputer) || rows.size() == 1) {
+            select(row);
+            break;
+        }
+    }
+
+    private LinearLayout brandBar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(16), dp(8), dp(16), dp(8));
         android.widget.ImageView mark = new android.widget.ImageView(this);
         mark.setImageResource(R.drawable.ic_mark);
-        identity.addView(mark, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        TextView title = text("Yerel Panel", 32);
-        title.setPadding(dp(10), dp(8), 0, dp(10));
-        identity.addView(title);
-        page.addView(identity);
-        Button tools = button("Masa araçlarına git");
-        page.addView(tools);
-        tools.setOnClickListener(view -> scroll.smoothScrollTo(0, deskTools.getTop()));
-        page.addView(text("Bilgisayarlar", 22));
-        profileList = new GridLayout(this);
-        profileList.setColumnCount(getResources().getConfiguration().screenWidthDp >= 600 ? 2 : 1);
-        page.addView(profileList);
-        EditText name = new EditText(this);
-        name.setHint("Tablet adı");
+        bar.addView(mark, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        TextView name = style.text("Yerel Panel", 20, INK, true);
+        name.setPadding(dp(10), 0, 0, 0);
+        bar.addView(name);
+        return bar;
+    }
+
+    private LinearLayout navigationBar() {
+        LinearLayout rail = new LinearLayout(this);
+        rail.setOrientation(wideWorkspace ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        rail.setPadding(dp(8), dp(8), dp(8), dp(8));
+        rail.setBackgroundColor(WorkspaceStyle.SURFACE);
+        for (int i = 0; i < navigation.length; i++) {
+            int page = i;
+            Button tab = style.button(PAGE_NAMES[i], false);
+            tab.setCompoundDrawablesRelativeWithIntrinsicBounds(PAGE_ICONS[i], 0, 0, 0);
+            tab.setCompoundDrawablePadding(dp(4));
+            navigation[i] = tab;
+            LinearLayout.LayoutParams params = wideWorkspace
+                    ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48))
+                    : new LinearLayout.LayoutParams(0, dp(48), 1);
+            if (wideWorkspace) params.bottomMargin = dp(6);
+            else if (i > 0) params.setMarginStart(dp(5));
+            rail.addView(tab, params);
+            tab.setOnClickListener(view -> showPage(page));
+        }
+        return rail;
+    }
+
+    private LinearLayout newPage(int index) {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
+        scroll.setVisibility(View.GONE);
+        LinearLayout content = style.column();
+        content.setPadding(dp(wideWorkspace ? 26 : 16), dp(15), dp(wideWorkspace ? 26 : 16), dp(24));
+        scroll.addView(content);
+        viewport.addView(scroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        pages[index] = scroll;
+        return content;
+    }
+
+    private void showPage(int index) {
+        currentPage = index >= PANEL && index <= SETTINGS ? index : PANEL;
+        for (int i = 0; i < pages.length; i++) {
+            boolean selected = i == currentPage;
+            pages[i].setVisibility(selected ? View.VISIBLE : View.GONE);
+            navigation[i].setSelected(selected);
+            navigation[i].setTextColor(selected ? WorkspaceStyle.ACCENT : WorkspaceStyle.MUTED);
+            style.setButtonBackground(navigation[i], selected ? WorkspaceStyle.SELECTED : WorkspaceStyle.SURFACE,
+                    selected ? WorkspaceStyle.ACCENT : Color.TRANSPARENT);
+        }
+        if (currentPage != PANEL && player != null) player.pause();
+        View focused = getCurrentFocus();
+        if (focused instanceof EditText) {
+            android.view.inputmethod.InputMethodManager keyboard =
+                    (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (keyboard != null) keyboard.hideSoftInputFromWindow(focused.getWindowToken(), 0);
+            focused.clearFocus();
+        }
+    }
+
+    private void buildPanel(LinearLayout page) {
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView title = style.text("Panel", 34, INK, true);
+        heading.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        layoutPicker = style.button(activeScreen.name + "  ▾", false);
+        layoutPicker.setMaxWidth(dp(210));
+        layoutPicker.setSingleLine(true);
+        layoutPicker.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        layoutPicker.setOnClickListener(view -> layoutEditor.showPicker());
+        heading.addView(layoutPicker);
+        page.addView(heading);
+        status = style.text("Bir bilgisayar seç.", 15, WorkspaceStyle.MUTED, false);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        addGap(page, status);
+        Button configure = style.button("Düzeni düzenle", false);
+        configure.setOnClickListener(view -> {
+            showPage(SETTINGS);
+            pages[SETTINGS].post(() -> pages[SETTINGS].smoothScrollTo(0, layoutEditor.getTop()));
+        });
+        configure.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        page.addView(configure);
+        dashboardBody = style.column();
+        addGap(page, dashboardBody);
+
+        LinearLayout computers = style.card("Bilgisayarlar");
+        profileList = newGrid();
+        computers.addView(profileList);
+        pairFromPanel = style.button("Bilgisayar ekle", true);
+        pairFromPanel.setOnClickListener(view -> {
+            showPage(SETTINGS);
+            pages[SETTINGS].smoothScrollTo(0, 0);
+        });
+        computers.addView(pairFromPanel);
+        modules.put(DashboardLayout.Module.COMPUTERS, computers);
+
+        LinearLayout controlCard = style.card("Hızlı kontroller");
+        HorizontalScrollView strip = new HorizontalScrollView(this);
+        strip.setFillViewport(true);
+        strip.setHorizontalScrollBarEnabled(false);
+        quickControls = new LinearLayout(this);
+        quickControls.setPadding(dp(3), dp(4), dp(3), dp(4));
+        strip.addView(quickControls);
+        controlCard.addView(strip);
+        updateQuickControls(null, "", "", false, null);
+        modules.put(DashboardLayout.Module.CONTROLS, controlCard);
+
+        LinearLayout media = style.card("Video");
+        Button choose = style.button("Tabletten video seç", false);
+        media.addView(choose);
+        choose.setOnClickListener(view -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("video/*"), PICK_VIDEO));
+        player = new PanelPlayer(this, () ->
+                status.setText("Video açılamadı. Bağlantıyı veya dosya biçimini kontrol et."));
+        addGap(media, player);
+        videoSources = column();
+        addGap(media, videoSources);
+        modules.put(DashboardLayout.Module.VIDEO, media);
+
+        webhookSection = style.card("Webhook kartları");
+        webhookList = newGrid();
+        webhookSection.addView(webhookList);
+        webhookSection.setVisibility(View.GONE);
+        modules.put(DashboardLayout.Module.WEBHOOKS, webhookSection);
+
+        homeSection = style.card("Home Assistant");
+        homeDevices = newGrid();
+        homeSection.addView(homeDevices);
+        homeSection.setVisibility(View.GONE);
+        modules.put(DashboardLayout.Module.HOME, homeSection);
+        arrangeDashboard();
+    }
+
+    private GridLayout newGrid() {
+        GridLayout grid = new GridLayout(this);
+        grid.setColumnCount(wideWorkspace ? 2 : 1);
+        return grid;
+    }
+
+    private void buildSettings(LinearLayout page) {
+        page.addView(style.text("Ayarlar", 34, INK, true));
+        LinearLayout pairing = style.card("Bilgisayar eşleştir");
+        addGap(page, pairing);
+        pairing.addView(style.text("Mac’teki yönetim ekranından QR kodu veya eşleştirme anahtarı al.",
+                14, WorkspaceStyle.MUTED, false));
+        EditText name = style.input("Tablet adı");
         name.setSingleLine(true);
         name.setText(android.os.Build.MODEL);
-        page.addView(name);
-        EditText code = new EditText(this);
+        addGap(pairing, name);
+        EditText code = style.input("USB kodu veya Wi-Fi anahtarı");
         pairingInput = code;
-        code.setHint("USB kodu veya Wi-Fi anahtarı");
         code.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(150)});
         code.setSingleLine(true);
-        page.addView(code);
-        Button pair = button("Bilgisayarı eşleştir");
-        page.addView(pair);
+        addGap(pairing, code);
+        Button pair = style.button("Bilgisayarı eşleştir", true);
+        addGap(pairing, pair);
         if (getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) {
             Button scan = button("Eşleştirme QR kodunu tara");
-            page.addView(scan);
+            addGap(pairing, scan);
             scan.setOnClickListener(view -> startActivityForResult(new Intent(this, QrActivity.class), SCAN_PAIRING));
         }
-        status = text("", 16);
-        page.addView(status);
+        pairingStatus = style.text("", 14, WorkspaceStyle.MUTED, false);
+        pairingStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        addGap(pairing, pairingStatus);
         pair.setOnClickListener(view -> {
             PairingKey key = PairingKey.parse(code.getText().toString().trim());
             String label = name.getText().toString().trim();
             if (key == null || label.isEmpty() || label.length() > 64) {
-                status.setText("Tablet adını ve geçerli USB kodunu veya Wi-Fi anahtarını gir.");
+                pairingStatus.setText("Tablet adını ve geçerli USB kodunu veya Wi-Fi anahtarını gir.");
                 return;
             }
             pair.setEnabled(false);
@@ -173,19 +375,24 @@ public final class MainActivity extends Activity {
                     runOnUiThread(() -> {
                         try {
                             profiles.put(id, result);
-                            getPreferences(MODE_PRIVATE).edit().putString("profiles", profiles.toString()).apply();
+                            preferences.edit().putString("profiles", profiles.toString()).apply();
                             code.setText("");
                             showProfiles();
-                            status.setText("Bilgisayar eşleşti.");
+                            pairingStatus.setText("Bilgisayar eşleşti.");
+                            showPage(PANEL);
+                            for (ComputerRow row : rows) if (row.id.equals(id)) {
+                                select(row);
+                                break;
+                            }
                         } catch (JSONException invalid) {
-                            status.setText("Bilgisayar profili kaydedilemedi.");
+                            pairingStatus.setText("Bilgisayar profili kaydedilemedi.");
                         } finally {
                             pair.setEnabled(true);
                         }
                     });
                 } catch (Exception failed) {
                     runOnUiThread(() -> {
-                        status.setText(key.isWireless()
+                        pairingStatus.setText(key.isWireless()
                                 ? "Wi-Fi eşleşmesi başarısız. Aynı ağda olduğunu ve anahtarın süresini kontrol et."
                                 : "Eşleşme başarısız. USB bağlantısını ve kodu kontrol et.");
                         pair.setEnabled(true);
@@ -193,51 +400,87 @@ public final class MainActivity extends Activity {
                 }
             });
         });
-        page.addView(text("Hızlı Kontroller", 22));
-        HorizontalScrollView strip = new HorizontalScrollView(this);
-        strip.setFillViewport(true);
-        quickControls = new LinearLayout(this);
-        quickControls.setBackgroundColor(Color.rgb(9, 13, 20));
-        quickControls.setPadding(dp(8), dp(6), dp(8), dp(6));
-        strip.addView(quickControls);
-        page.addView(strip);
-        updateQuickControls(null, "", "", false, null);
-        page.addView(text("Video", 22));
-        Button choose = button("Tabletten video seç");
-        page.addView(choose);
-        videoSources = column();
-        page.addView(videoSources);
-        choose.setOnClickListener(view -> {
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                    .addCategory(Intent.CATEGORY_OPENABLE).setType("video/*");
-            startActivityForResult(intent, PICK_VIDEO);
-        });
-        player = new PanelPlayer(this, () ->
-                status.setText("Video açılamadı. Bağlantıyı veya dosya biçimini kontrol et."));
-        page.addView(player, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(280)));
-        webhookSection = column();
-        webhookSection.addView(text("Webhook kartları", 22));
-        webhookList = new GridLayout(this);
-        webhookList.setColumnCount(getResources().getConfiguration().screenWidthDp >= 600 ? 2 : 1);
-        webhookSection.addView(webhookList);
-        webhookSection.setVisibility(android.view.View.GONE);
-        page.addView(webhookSection);
-        homeSection = column();
-        homeSection.addView(text("Home Assistant", 22));
-        homeDevices = new GridLayout(this);
-        homeDevices.setColumnCount(webhookList.getColumnCount());
-        homeSection.addView(homeDevices);
-        homeSection.setVisibility(android.view.View.GONE);
-        page.addView(homeSection);
-        deskTools = new DeskTools(this);
-        page.addView(deskTools);
-        showProfiles();
+
+        savedComputers = style.card("Kayıtlı bilgisayarlar");
+        addGap(page, savedComputers);
+        layoutEditor = new LayoutEditor(this, style, screens, () -> activeScreen, layout -> {
+            activeScreen = layout;
+            saveLayout();
+        }, this::saveLayout);
+        addGap(page, layoutEditor);
+        layoutEditor.render();
+    }
+
+    private void addGap(LinearLayout parent, View child) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(10);
+        parent.addView(child, params);
+    }
+
+    private void saveLayout() {
+        DashboardLayout.write(preferences, screens, activeScreen.id);
+        layoutPicker.setText(activeScreen.name + "  ▾");
+        layoutEditor.render();
+        arrangeDashboard();
+    }
+
+    private void arrangeDashboard() {
+        for (View module : modules.values()) {
+            if (module.getParent() instanceof ViewGroup) ((ViewGroup) module.getParent()).removeView(module);
+        }
+        dashboardBody.removeAllViews();
+        LinearLayout row = null;
+        for (DashboardLayout.Tile tile : activeScreen.tiles) {
+            View module = modules.get(tile.module);
+            if (module == null || !tile.shown || module.getVisibility() != View.VISIBLE) continue;
+            module.setMinimumHeight(dp(tile.height == 0 ? 0 : tile.height == 1 ? 86 : 152));
+            if (tile.module == DashboardLayout.Module.VIDEO) {
+                ViewGroup.LayoutParams playerSize = player.getLayoutParams();
+                playerSize.height = dp(tile.height == 0 ? 180 : tile.height == 1 ? 280 : 400);
+                player.setLayoutParams(playerSize);
+            }
+            if (!wideWorkspace || tile.wide) {
+                if (row != null) {
+                    row.addView(new View(this), new LinearLayout.LayoutParams(0, 0, 1));
+                    row = null;
+                }
+                addGap(dashboardBody, module);
+                continue;
+            }
+            LinearLayout.LayoutParams portion = new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+            if (row == null) {
+                row = new LinearLayout(this);
+                addGap(dashboardBody, row);
+                portion.setMarginEnd(dp(6));
+                row.addView(module, portion);
+            } else {
+                portion.setMarginStart(dp(6));
+                row.addView(module, portion);
+                row = null;
+            }
+        }
+        if (row != null) row.addView(new View(this), new LinearLayout.LayoutParams(0, 0, 1));
+        if (dashboardBody.getChildCount() == 0) {
+            LinearLayout empty = style.card("Ekran boş");
+            empty.addView(style.text("Ayarlar’dan bu ekrana kart ekle.", 14, WorkspaceStyle.MUTED, false));
+            addGap(dashboardBody, empty);
+        }
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putInt("selectedPage", currentPage);
     }
 
     private void showProfiles() {
         profileList.removeAllViews();
         rows.clear();
-        if (profiles.length() == 0) profileList.addView(text("Henüz eşleşmiş bilgisayar yok.", 16));
+        pairFromPanel.setVisibility(profiles.length() == 0 ? View.VISIBLE : View.GONE);
+        while (savedComputers.getChildCount() > 1) savedComputers.removeViewAt(1);
+        if (profiles.length() == 0) savedComputers.addView(style.text("Henüz kayıtlı bilgisayar yok.",
+                14, WorkspaceStyle.MUTED, false));
         Iterator<String> ids = profiles.keys();
         while (ids.hasNext()) {
             String id = ids.next();
@@ -270,6 +513,7 @@ public final class MainActivity extends Activity {
             rows.add(row);
             styleRow(row);
             host.setOnClickListener(view -> select(row));
+            addGap(savedComputers, style.text(host.getText().toString(), 16, INK, true));
         }
         pollComputers();
     }
@@ -286,6 +530,7 @@ public final class MainActivity extends Activity {
 
     private void select(ComputerRow row) {
         selectedId = row.id;
+        preferences.edit().putString("selectedComputer", selectedId).apply();
         visibleControls = "";
         visibleWebhooks = "";
         showWebhooks(null);
@@ -389,8 +634,9 @@ public final class MainActivity extends Activity {
         if (visibleWebhooks.equals(signature)) return;
         visibleWebhooks = signature;
         webhookList.removeAllViews();
-        webhookSection.setVisibility(cards == null || cards.length() == 0
-                ? android.view.View.GONE : android.view.View.VISIBLE);
+        boolean wasVisible = webhookSection.getVisibility() == View.VISIBLE;
+        boolean available = cards != null && cards.length() > 0;
+        webhookSection.setVisibility(available ? View.VISIBLE : View.GONE);
         for (int i = 0; cards != null && i < cards.length(); i++) {
             JSONObject source = cards.optJSONObject(i);
             if (source == null) continue;
@@ -413,6 +659,7 @@ public final class MainActivity extends Activity {
             }
             addTile(webhookList, panel, i);
         }
+        if (wasVisible != available) arrangeDashboard();
     }
 
     private void showHome(JSONArray devices, ComputerRow row, InetSocketAddress endpoint) {
@@ -420,8 +667,9 @@ public final class MainActivity extends Activity {
         if (visibleHome.equals(signature)) return;
         visibleHome = signature;
         homeDevices.removeAllViews();
-        homeSection.setVisibility(devices == null || devices.length() == 0
-                ? android.view.View.GONE : android.view.View.VISIBLE);
+        boolean wasVisible = homeSection.getVisibility() == View.VISIBLE;
+        boolean available = devices != null && devices.length() > 0;
+        homeSection.setVisibility(available ? View.VISIBLE : View.GONE);
         for (int i = 0; devices != null && i < devices.length(); i++) {
             JSONObject device = devices.optJSONObject(i);
             if (device == null) continue;
@@ -467,6 +715,7 @@ public final class MainActivity extends Activity {
             }
             addTile(homeDevices, panel, i);
         }
+        if (wasVisible != available) arrangeDashboard();
     }
 
     private LinearLayout dataTile(String title) {
@@ -598,7 +847,7 @@ public final class MainActivity extends Activity {
         button.setTextColor(INK);
         button.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0);
         button.setCompoundDrawablePadding(dp(8));
-        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(blue));
+        style.setButtonBackground(button, blue, WorkspaceStyle.STROKE);
         LinearLayout.LayoutParams margins = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(52));
         margins.setMargins(dp(4), 0, dp(4), 0);
@@ -691,7 +940,8 @@ public final class MainActivity extends Activity {
             String key = data.getStringExtra(QrActivity.RESULT_KEY);
             if (key != null) {
                 pairingInput.setText(key);
-                status.setText("Anahtar okundu. Bilgisayarı eşleştir düğmesine dokun.");
+                showPage(SETTINGS);
+                pairingStatus.setText("Anahtar okundu. Bilgisayarı eşleştir düğmesine dokun.");
             }
         } else if (request == PICK_VIDEO && result == RESULT_OK && data != null && data.getData() != null) {
             player.play(data.getData());
