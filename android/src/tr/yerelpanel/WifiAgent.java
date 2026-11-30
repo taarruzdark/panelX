@@ -20,13 +20,29 @@ import javax.net.ssl.X509TrustManager;
 
 final class WifiAgent {
     private static final String SERVICE_TYPE = "_yerelpanel._tcp.";
+    private static final Object DISCOVERY_LOCK = new Object();
     private final NsdManager manager;
 
     WifiAgent(Context context) {
         manager = (NsdManager) context.getSystemService(Context.NSD_SERVICE);
     }
 
-    InetSocketAddress locate(String id) throws Exception {
+    InetSocketAddress locate(String id, int pairedPort) throws Exception {
+        if (!id.matches("[a-f0-9]{32}")) throw new IOException("Invalid agent identity");
+        try {
+            synchronized (DISCOVERY_LOCK) {
+                return discover(id);
+            }
+        } catch (InterruptedException interrupted) {
+            throw interrupted;
+        } catch (Exception discoveryFailure) {
+            if (pairedPort < 1 || pairedPort > 65535) throw discoveryFailure;
+            InetAddress address = InetAddress.getByName("yp-" + id + ".local");
+            return new InetSocketAddress(address, pairedPort);
+        }
+    }
+
+    private InetSocketAddress discover(String id) throws Exception {
         if (manager == null || !id.matches("[a-f0-9]{32}")) throw new IOException("Discovery unavailable");
         String name = "YerelPanel-" + id;
         CompletableFuture<InetSocketAddress> result = new CompletableFuture<>();

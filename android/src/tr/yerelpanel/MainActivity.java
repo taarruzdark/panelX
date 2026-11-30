@@ -3,7 +3,11 @@ package tr.yerelpanel;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.widget.GridLayout;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.net.Uri;
 import android.text.InputType;
 import android.view.ViewGroup;
@@ -25,6 +29,10 @@ import java.net.URL;
 import java.net.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
+import java.util.ArrayList;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -33,8 +41,45 @@ public final class MainActivity extends Activity {
     private static final int INK = Color.rgb(237, 240, 247);
     private static final int ACCENT = Color.rgb(245, 200, 120);
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final ExecutorService monitor = Executors.newSingleThreadExecutor();
+    private final Handler timer = new Handler(Looper.getMainLooper());
+    private final Map<String, InetSocketAddress> endpoints = new ConcurrentHashMap<>();
+    private final ArrayList<ComputerRow> rows = new ArrayList<>();
+    private boolean monitoring;
+    private boolean polling;
+    private String selectedId;
+
+    private static final class ComputerRow {
+        final String id, pin, token;
+        final int wifiPort;
+        final Button button;
+        final LinearLayout card;
+        final TextView details;
+
+        ComputerRow(String id, JSONObject profile, LinearLayout card, Button button, TextView details) {
+            this.id = id;
+            this.pin = profile.optString("wifiPin");
+            this.token = profile.optString("token");
+            this.wifiPort = profile.optInt("wifiPort", 8768);
+            this.card = card;
+            this.button = button;
+            this.details = details;
+        }
+    }
+
+    private static final class ConnectionStatus {
+        final InetSocketAddress endpoint;
+        final JSONObject data;
+
+        ConnectionStatus(InetSocketAddress endpoint, JSONObject data) {
+            this.endpoint = endpoint;
+            this.data = data;
+        }
+
+        String transport() { return endpoint == null ? "USB" : "Wi-Fi"; }
+    }
     private JSONObject profiles;
-    private LinearLayout profileList;
+    private GridLayout profileList;
     private TextView status;
     private PanelPlayer player;
     private LinearLayout videoSources;
@@ -67,7 +112,8 @@ public final class MainActivity extends Activity {
         identity.addView(title);
         page.addView(identity);
         page.addView(text("Bilgisayarlar", 22));
-        profileList = column();
+        profileList = new GridLayout(this);
+        profileList.setColumnCount(getResources().getConfiguration().screenWidthDp >= 600 ? 2 : 1);
         page.addView(profileList);
         EditText name = new EditText(this);
         name.setHint("Tablet adı");
@@ -144,77 +190,176 @@ public final class MainActivity extends Activity {
 
     private void showProfiles() {
         profileList.removeAllViews();
+        rows.clear();
         if (profiles.length() == 0) profileList.addView(text("Henüz eşleşmiş bilgisayar yok.", 16));
         Iterator<String> ids = profiles.keys();
         while (ids.hasNext()) {
             String id = ids.next();
             JSONObject profile = profiles.optJSONObject(id);
             if (profile == null || profile.optJSONObject("agent") == null) continue;
+            LinearLayout card = column();
+            card.setPadding(dp(14), dp(8), dp(14), dp(8));
             Button host = button(profile.optJSONObject("agent").optString("name", "Bilgisayar"));
-            profileList.addView(host);
-            host.setOnClickListener(view -> {
-                status.setText("Bilgisayara bağlanıyor…");
-                int current = ++selection;
-                videoSources.removeAllViews();
-                updateQuickControls(null, "", "", false);
-                worker.execute(() -> {
+            host.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
+            host.setSingleLine(true);
+            host.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            host.setTextSize(18);
+            host.setTextColor(INK);
+            host.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.TRANSPARENT));
+            host.setCompoundDrawablePadding(dp(8));
+            host.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_wifi, 0, 0, 0);
+            TextView detail = text("Bağlantı bekleniyor…", 14);
+            detail.setTextColor(Color.rgb(174, 186, 205));
+            card.addView(host);
+            card.addView(detail);
+            int columns = profileList.getColumnCount();
+            GridLayout.LayoutParams placement = new GridLayout.LayoutParams(
+                    GridLayout.spec(rows.size() / columns, GridLayout.TOP),
+                    GridLayout.spec(rows.size() % columns, GridLayout.FILL, 1f));
+            placement.width = 0;
+            placement.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            placement.setMargins(dp(4), dp(4), dp(4), dp(4));
+            profileList.addView(card, placement);
+            ComputerRow row = new ComputerRow(id, profile, card, host, detail);
+            rows.add(row);
+            styleRow(row);
+            host.setOnClickListener(view -> select(row));
+        }
+        pollComputers();
+    }
+
+    private void styleRow(ComputerRow row) {
+        boolean selected = row.id.equals(selectedId);
+        row.button.setSelected(selected);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(selected ? Color.rgb(33, 39, 49) : Color.rgb(25, 31, 41));
+        background.setCornerRadius(dp(14));
+        background.setStroke(dp(selected ? 2 : 1), selected ? ACCENT : Color.rgb(48, 59, 74));
+        row.card.setBackground(background);
+    }
+
+    private void select(ComputerRow row) {
+        selectedId = row.id;
+        for (ComputerRow candidate : rows) styleRow(candidate);
+        status.setText("Bilgisayara bağlanıyor…");
+        int current = ++selection;
+        videoSources.removeAllViews();
+        updateQuickControls(null, "", "", false);
+        worker.execute(() -> {
+            try {
+                ConnectionStatus connected = connect(row);
+                JSONObject videos = request(open(connected.endpoint, "/v1/videos", row.pin), row.token, null);
+                runOnUiThread(() -> {
+                    if (current != selection || isDestroyed()) return;
+                    updateRow(row, connected);
+                    status.setText(row.button.getText() + " · " + connected.transport());
+                    showVideos(videos, connected.endpoint, row.pin, row.token);
+                    updateQuickControls(connected.endpoint, row.pin, row.token, connected.data.optBoolean("desktopAudio"));
+                });
+            } catch (Exception failed) {
+                runOnUiThread(() -> {
+                    if (current == selection && !isDestroyed()) status.setText("Bilgisayara erişilemedi.");
+                });
+            }
+        });
+    }
+
+    private ConnectionStatus connect(ComputerRow row) throws Exception {
+        if (row.pin.matches("[a-f0-9]{64}")) {
+            InetSocketAddress endpoint = endpoints.get(row.id);
+            if (endpoint != null) {
+                try {
+                    return probe(row, endpoint);
+                } catch (Exception stale) {
+                    endpoints.remove(row.id, endpoint);
+                }
+            }
+            try {
+                WifiAgent wifi = new WifiAgent(this);
+                endpoint = wifi.locate(row.id, row.wifiPort);
+                ConnectionStatus result = probe(row, endpoint);
+                endpoints.put(row.id, endpoint);
+                return result;
+            } catch (InterruptedException interrupted) {
+                throw interrupted;
+            } catch (Exception unavailable) {
+                // A docked tablet can use the same paired agent through USB.
+            }
+        }
+        JSONObject identity = request(usb("/v1/identify"), null, null);
+        if (!row.id.equals(identity.getString("id"))) throw new IOException("Wrong USB agent");
+        return probe(row, null);
+    }
+
+    private ConnectionStatus probe(ComputerRow row, InetSocketAddress endpoint) throws Exception {
+        JSONObject data = request(open(endpoint, "/v1/status", row.pin), row.token, null);
+        if (!row.id.equals(data.getJSONObject("agent").getString("id"))) throw new IOException("Wrong agent");
+        return new ConnectionStatus(endpoint, data);
+    }
+
+    private void updateRow(ComputerRow row, ConnectionStatus connected) {
+        JSONObject agent = connected.data.optJSONObject("agent");
+        JSONObject profile = profiles.optJSONObject(row.id);
+        if (agent == null || profile == null || !rows.contains(row)) return;
+        String name = agent.optString("name", row.button.getText().toString());
+        if (!name.contentEquals(row.button.getText())) {
+            row.button.setText(name);
+            try {
+                profile.put("agent", agent);
+                getPreferences(MODE_PRIVATE).edit().putString("profiles", profiles.toString()).apply();
+            } catch (JSONException ignored) {}
+        }
+        row.button.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                connected.endpoint == null ? R.drawable.ic_usb : R.drawable.ic_wifi, 0, 0, 0);
+        JSONObject metrics = connected.data.optJSONObject("metrics");
+        StringBuilder line = new StringBuilder(connected.transport());
+        if (metrics != null) {
+            if (metrics.has("cpuPercent")) line.append("  ·  CPU ").append(Math.round(metrics.optDouble("cpuPercent"))).append('%');
+            appendUsage(line, "Bellek", metrics.optJSONObject("memory"));
+            appendUsage(line, "Disk", metrics.optJSONObject("disk"));
+            JSONObject network = metrics.optJSONObject("network");
+            if (network != null) line.append(String.format(Locale.getDefault(), "\n↓ %.1f KB/sn  ·  ↑ %.1f KB/sn",
+                    network.optDouble("receivedPerSecond") / 1024, network.optDouble("sentPerSecond") / 1024));
+        }
+        row.details.setText(line.toString());
+    }
+
+    private void appendUsage(StringBuilder line, String label, JSONObject usage) {
+        if (usage == null || usage.optLong("total") <= 0) return;
+        int percentage = (int) Math.round(100.0 * usage.optLong("used") / usage.optLong("total"));
+        line.append("  ·  ").append(label).append(' ').append(percentage).append('%');
+    }
+
+    private final Runnable refresh = this::pollComputers;
+
+    private void pollComputers() {
+        if (!monitoring || polling || rows.isEmpty()) return;
+        timer.removeCallbacks(refresh);
+        polling = true;
+        ArrayList<ComputerRow> batch = new ArrayList<>(rows);
+        monitor.execute(() -> {
+            try {
+                for (ComputerRow row : batch) {
+                    if (Thread.currentThread().isInterrupted()) return;
                     try {
-                        String pin = profile.optString("wifiPin", "");
-                        JSONObject data = null;
-                        String transport = "USB";
-                        InetSocketAddress endpoint = null;
-                        if (pin.matches("[a-f0-9]{64}")) {
-                            try {
-                                WifiAgent wifi = new WifiAgent(this);
-                                InetSocketAddress discovered = wifi.locate(id);
-                                data = request(WifiAgent.connect(discovered, "/v1/status", pin),
-                                        profile.getString("token"), null);
-                                endpoint = discovered;
-                                transport = "Wi-Fi";
-                            } catch (InterruptedException interrupted) {
-                                Thread.currentThread().interrupt();
-                                return;
-                            } catch (Exception unavailable) {
-                                // A user may move the tablet out of Wi-Fi range while it is docked.
-                            }
-                        }
-                        if (data == null) {
-                            JSONObject identity = request(usb("/v1/identify"), null, null);
-                            if (!id.equals(identity.getString("id"))) throw new IOException("Wrong USB agent");
-                            data = request(usb("/v1/status"), profile.getString("token"), null);
-                        }
-                        JSONObject agent = data.getJSONObject("agent");
-                        if (!id.equals(agent.getString("id"))) throw new IOException("Ajan kimliği değişti");
-                        String summary = agent.getString("name") + " · " + agent.getString("platform")
-                                + " · " + data.getInt("cpuCount") + " mantıksal işlemci · " + transport;
-                        String token = profile.getString("token");
-                        InetSocketAddress connection = endpoint;
-                        boolean desktopAudio = data.optBoolean("desktopAudio");
-                        JSONObject videos = request(open(connection, "/v1/videos", pin), token, null);
+                        ConnectionStatus connected = connect(row);
+                        runOnUiThread(() -> { if (monitoring) updateRow(row, connected); });
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    } catch (Exception offline) {
                         runOnUiThread(() -> {
-                            if (current != selection) return;
-                            status.setText(summary);
-                            String latestName = agent.optString("name", host.getText().toString());
-                            if (!latestName.contentEquals(host.getText())) {
-                                try {
-                                    profile.put("agent", agent);
-                                    getPreferences(MODE_PRIVATE).edit().putString("profiles", profiles.toString()).apply();
-                                    host.setText(latestName);
-                                } catch (JSONException ignored) {
-                                    // The profile remains usable with its previous label.
-                                }
-                            }
-                            showVideos(videos, connection, pin, token);
-                            updateQuickControls(connection, pin, token, desktopAudio);
-                        });
-                    } catch (Exception failed) {
-                        runOnUiThread(() -> {
-                            if (current == selection) status.setText("Bilgisayara erişilemedi.");
+                            if (monitoring && rows.contains(row)) row.details.setText("Çevrimdışı");
                         });
                     }
+                }
+            } finally {
+                runOnUiThread(() -> {
+                    polling = false;
+                    if (monitoring) timer.postDelayed(refresh, 8000);
                 });
-            });
-        }
+            }
+        });
     }
 
     private void updateQuickControls(InetSocketAddress address, String pin, String token, boolean desktopAudio) {
@@ -346,13 +491,22 @@ public final class MainActivity extends Activity {
         }
     }
 
+    @Override protected void onStart() {
+        super.onStart();
+        monitoring = true;
+        pollComputers();
+    }
+
     @Override protected void onStop() {
+        monitoring = false;
+        timer.removeCallbacks(refresh);
         super.onStop();
         if (player != null) player.pause();
     }
 
     @Override protected void onDestroy() {
         worker.shutdownNow();
+        monitor.shutdownNow();
         if (player != null) player.clear();
         super.onDestroy();
     }

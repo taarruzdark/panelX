@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 import audio
+from metrics import Metrics
 from videos import VideoLibrary, send_video
 
 GUI = Path(__file__).resolve().parents[1] / "gui"
@@ -52,6 +53,7 @@ class Agent:
         self.expires = 0
         self.attempts = 0
         self.wifi_pin = None
+        self.wifi_port = None
         if path.exists():
             self.data = json.loads(path.read_text(encoding="utf-8"))
         else:
@@ -141,7 +143,7 @@ class Agent:
             self.data = data
             self.attempts = 0
             return {"agent": self.identify(), "deviceId": key, "token": token,
-                    "wifiPin": self.wifi_pin}
+                    "wifiPin": self.wifi_pin, "wifiPort": self.wifi_port}
 
     def revoke(self, key):
         with self.lock:
@@ -201,7 +203,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/admin":
                 return self.respond({"agent": self.agent.identify(), "devices": self.agent.list_devices(),
                                      "transport": self.server.transport, "links": self.agent.links(),
-                                     "videos": self.agent.library.items()})
+                                     "videos": self.agent.library.items(), "metrics": self.agent.metrics.snapshot})
             assets = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"),
                       "/app.js": ("app.js", "text/javascript")}
             if self.path.startswith("/icons/") and self.path[7:] in ICONS:
@@ -217,7 +219,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.respond({"error": "Eşleşme gerekli."}, 401)
                 if self.path == "/v1/status":
                     return self.respond({"agent": self.agent.identify(), "cpuCount": os.cpu_count() or 1,
-                                         "desktopAudio": bool(audio.backend()[0])})
+                                         "desktopAudio": bool(audio.backend()[0]),
+                                         "metrics": self.agent.metrics.snapshot})
                 if self.path == "/v1/videos":
                     return self.respond({"files": self.agent.library.items(), "links": self.agent.links()})
                 path = self.agent.library.find(unquote(self.path[len("/v1/video/"):]))
@@ -297,6 +300,7 @@ def main():
     agent = Agent(args.state, args.name)
     agent.library = VideoLibrary(args.videos)
     with ExitStack() as stack:
+        agent.metrics = stack.enter_context(Metrics(agent.path.parent))
         usb = stack.enter_context(build_server(("127.0.0.1", args.port), agent, False))
         admin = stack.enter_context(build_server(("127.0.0.1", args.admin_port), agent, True))
         listeners = [usb]
@@ -310,6 +314,7 @@ def main():
             der = ssl.PEM_cert_to_DER_cert(args.cert.read_text(encoding="ascii"))
             agent.wifi_pin = hashlib.sha256(der).hexdigest()
             wifi = stack.enter_context(build_server(("0.0.0.0", args.wifi_port), agent, False, True))
+            agent.wifi_port = wifi.server_port
             wifi.socket = context.wrap_socket(wifi.socket, server_side=True, do_handshake_on_connect=False)
             stack.enter_context(Discovery(agent.identify()["id"], wifi.server_port))
             listeners.append(wifi)

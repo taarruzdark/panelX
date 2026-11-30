@@ -19,7 +19,7 @@ function updateCountdown() {
 
 async function refresh() {
   try {
-    const {agent, devices, links, videos, transport} = await request('/api/admin');
+    const {agent, devices, links, videos, transport, metrics} = await request('/api/admin');
     byId('host').textContent = agent.name;
     byId('platform').textContent = ({Darwin: 'macOS', Windows: 'Windows', Linux: 'Linux'})[agent.platform] || agent.platform;
     byId('wifi-name').hidden = !transport.wifiName;
@@ -56,9 +56,11 @@ async function refresh() {
       list.replaceChildren(...items);
       list.dataset.signature = serialized;
     }
+    renderMetrics(metrics);
     renderVideos(links, videos);
     byId('message').textContent = '';
   } catch (error) {
+    renderMetrics({});
     byId('connection').textContent = 'Ajan bağlantısı yok';
     byId('generate').disabled = true;
     byId('message').textContent = error.message;
@@ -79,6 +81,23 @@ byId('generate').addEventListener('click', async () => {
     button.disabled = false;
   }
 });
+function renderMetrics(metrics = {}) {
+  function percentage(item) { return item?.total > 0 ? 100 * item.used / item.total : null; }
+  for (const [key, value] of Object.entries({
+    cpu: metrics.cpuPercent, memory: percentage(metrics.memory), disk: percentage(metrics.disk)
+  })) {
+    const known = Number.isFinite(value);
+    byId('metric-' + key).textContent = known ? Math.round(value) + '%' : '—';
+    const meter = byId('meter-' + key);
+    meter.hidden = !known;
+    if (known) meter.value = value;
+  }
+  const speed = bytes => (bytes / 1024).toLocaleString('tr-TR', {maximumFractionDigits: 1}) + ' KB/sn';
+  byId('metric-network').textContent = metrics.network
+    ? '↓ ' + speed(metrics.network.receivedPerSecond) + ' · ↑ ' + speed(metrics.network.sentPerSecond)
+    : '—';
+}
+
 function renderVideos(links, videos) {
   byId('shared-videos').textContent = videos.length
     ? videos.length + ' bilgisayar videosu paylaşılıyor'

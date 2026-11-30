@@ -74,3 +74,9 @@ python3 agent/server.py --cert agent-cert.pem --key agent-key.pem
 Yönetim ekranındaki `yp-<ajan-kimliği>.local` adı ve DNS-SD hizmet kimliği sabittir. Tablet profili IP adresi saklamaz. Bir bilgisayarı seçtiğinde uygulama yeniden keşif yapar; ajan da ağ arayüzünün adresi değiştiğinde duyurusunu günceller. DHCP değişikliği yeni bağlantıda yeniden eşleştirme gerektirmez.
 
 Yönetim ve Android bilgisayar adını gösterir. Farklı bir görünen ad için ajanı `--name` ile başlat; eşleştirme kimliği aynı kalır.
+
+## Canlı bilgisayar kartları
+
+Tam ölçüm desteği için ajan ortamına `python3 -m pip install -r agent/requirements.txt` ile psutil kur. macOS, Windows ve Linux’ta işlemci, kullanılabilir bellek, ajan verisinin tutulduğu disk ve tüm ağ arayüzlerinin toplu aktarım hızı saniyede bir örneklenir. Yerel yönetim ekranı ve eşleştirilmiş tablet aynı örneği okur. psutil bulunamazsa disk ölçümü gösterilir.
+
+Android, uygulama öndeyken kayıtlı bilgisayarların kartlarını yeniler. Bir kartı seçtiğinde video kaynakları ve hızlı kontroller o bilgisayara geçer. DNS-SD hizmet keşfi sonuç vermezse uygulama eşleşmedeki portu kalıcı `.local` adıyla dener. Her iki ağ yolu da aynı kayıtlı sertifikayı doğrular.
