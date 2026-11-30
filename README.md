@@ -105,7 +105,13 @@ Zaman ve kişisel widget’lar tabletin uygulama alanına kaydedilir ve bilgisay
 
 Ajan bu Mac’teki açık Claude Code oturumlarını `~/.claude/sessions` altından, Codex oturumlarını `~/.codex/sessions` günlüklerinden okur ve her birini **çalışıyor** veya **cevap bekliyor** olarak gösterir. Bir oturum cevap beklemeye geçtiğinde tablette sesli bir bildirim bandı açılır ve saat satırında bekleyen oturum sayısı görünür. Uygulama açıldığında zaten bekleyen oturumlar için ses çalmaz.
 
-Codex kotası aynı günlüklerden okunur. Claude kotası için ajan beş dakikada bir Claude Code’a `get_usage` kontrol isteği gönderir. İstek bir mesaj içermediği için token harcanmaz; Claude Code kendi oturumuyla Anthropic’e sorar ve ajan bu oturum bilgisini okumaz. Claude Code bulunamazsa Claude masaüstü uygulamasının kaydettiği son yüzdeler gösterilir.
+Kotalar, tablet sorduğu sürece dakikada bir canlı okunur. Claude için ajan Claude Code’a `get_usage` kontrol isteği, Codex için `codex app-server`’a `account/rateLimits/read` isteği gönderir. İkisi de mesaj içermez ve token harcamaz; araçlar kendi oturumlarıyla sorar, ajan bu oturum bilgisini okumaz. Codex’i çalıştırmak kendi oturum dosyasını (`~/.codex/auth.json`) yenileyebilir. Araçlar bulunamazsa Claude masaüstü uygulamasının kaydettiği yüzdeler ve Codex oturum günlükleri kullanılır. Sıfırlanma zamanı geçen pencere %0 görünür, dolan limit kırmızı yazılır, birkaç dakikadan eski değerin yanında ne zaman okunduğu yazar.
+
+### Claude Code’a tabletten cevap
+
+Yönetim ekranındaki **Claude Code’a tabletten cevap › Kur** düğmesi `~/.claude/settings.json` dosyasına dört hook ekler (`PermissionRequest`, `Stop`, `UserPromptSubmit`, `PostToolUse`). Diğer ayarlara dokunmaz ve önce dosyanın yedeğini `settings.json.yerel-panel-yedek` adıyla alır. **Kaldır** yalnızca bu hook’ları çıkarır.
+
+Hook yalnızca Mac’in klavye ve faresi bir dakikadır kullanılmıyorsa devreye girer. O zaman izin soruları tablette **İzin ver / Reddet** kartı olarak, bitmiş turlar Claude’un son mesajıyla bir cevap kartı olarak görünür. Hazır cevaplardan birini seçebilir, kendi cevabını yazabilir veya **Bitir** diyebilirsin. Yazdığın cevap Claude’a sonraki talimat olarak verilir ve terminalde yazılmış gibi oturumun kendi izin moduyla uygulanır. Mac’e döndüğün anda bekleme bırakılır ve terminal devralır; izin kartı en fazla 5, cevap kartı en fazla 10 dakika açık kalır. Hook ajana yalnızca loopback üzerinden, ajan veri klasöründeki `claude-hook.json` dosyasında saklanan bir sırla bağlanır. Codex için tabletten cevap henüz yok.
 
 ## Touch Bar
 

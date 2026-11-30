@@ -53,6 +53,8 @@ final class Widgets {
         void openSettings();
         void touchbar(String bundle, String key, Runnable done);
         void volume(int level);
+        /** Answers an open Claude Code question; the callback gets an error message or null. */
+        void aiAnswer(JSONObject answer, java.util.function.Consumer<String> done);
         String pageName(View widget);
     }
 
@@ -78,7 +80,7 @@ final class Widgets {
             case VIDEO: return video(context, style, host);
             case WEBHOOKS: return webhooks(context, style);
             case HOME: return home(context, style, host);
-            case AI_SESSIONS: return aiSessions(context, style);
+            case AI_SESSIONS: return aiSessions(context, style, host);
             case TOUCHBAR: return new TouchStrip(context, style, host, host::touchbar);
             case WORLD: case COUNTDOWN: case TIMER: case WORD_CLOCK: case CALENDAR: case BREATHE:
             case TABLET_BATTERY: case PROCESSES: case VOLUME: case DISKS: case DOCKER: case DEVICES:
@@ -765,16 +767,22 @@ final class Widgets {
     }
 
     /** One row per session; waiting ones are lit amber and listed first by the agent. */
-    private static View aiSessions(Context context, WorkspaceStyle style) {
+    private static View aiSessions(Context context, WorkspaceStyle style, Host host) {
         Tile tile = new Tile(style, "Yapay zekâ", WorkspaceStyle.PINK);
+        LinearLayout content = style.column();
+        LinearLayout questions = style.column();
         LinearLayout list = style.column();
+        content.addView(questions);
+        content.addView(list);
         android.widget.ScrollView scroll = new android.widget.ScrollView(context);
         scroll.setVerticalScrollBarEnabled(false);
-        scroll.addView(list);
+        scroll.addView(content);
         tile.body.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         String[] shown = {null};
+        java.util.Map<String, View> cards = new java.util.LinkedHashMap<>();
         return wrap(tile, s -> {
             JSONObject ai = s.data == null ? null : s.data.optJSONObject("ai");
+            syncQuestions(context, style, host, questions, cards, ai == null ? null : ai.optJSONArray("requests"));
             JSONArray sessions = ai == null ? null : ai.optJSONArray("sessions");
             int waiting = waiting(s);
             tile.aside.setText(waiting > 0 ? waiting + " cevap bekliyor" : sessions != null && sessions.length() > 0 ? "" : "");
@@ -845,6 +853,115 @@ final class Widgets {
         });
     }
 
+    /** Keeps one card per open question; existing cards survive refreshes so typed replies are not lost. */
+    private static void syncQuestions(Context context, WorkspaceStyle style, Host host, LinearLayout box,
+                                      java.util.Map<String, View> cards, JSONArray requests) {
+        java.util.Set<String> open = new java.util.HashSet<>();
+        for (int i = 0; requests != null && i < requests.length(); i++) {
+            JSONObject request = requests.optJSONObject(i);
+            if (request == null) continue;
+            String id = request.optString("id");
+            open.add(id);
+            if (!cards.containsKey(id)) {
+                View card = questionCard(context, style, host, request);
+                cards.put(id, card);
+                LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+                gap.bottomMargin = style.dp(10);
+                box.addView(card, gap);
+            }
+        }
+        for (String id : new ArrayList<>(cards.keySet())) {
+            if (!open.contains(id)) box.removeView(cards.remove(id));
+        }
+    }
+
+    private static View questionCard(Context context, WorkspaceStyle style, Host host, JSONObject request) {
+        boolean permission = "permission".equals(request.optString("kind"));
+        String id = request.optString("id");
+        LinearLayout card = style.column();
+        card.setPadding(style.dp(14), style.dp(12), style.dp(14), style.dp(12));
+        card.setBackground(style.shape(0x26f5c878, 0x80f5c878, 16));
+        TextView heading = style.text((permission ? "İzin istiyor · " : "Cevabını bekliyor · ") + request.optString("project"),
+                16, WorkspaceStyle.ACCENT, true);
+        card.addView(heading);
+        if (permission) card.addView(style.text(request.optString("tool"), 14, WorkspaceStyle.INK, true));
+        TextView detail = style.text(request.optString("detail"), 14, WorkspaceStyle.INK, false);
+        detail.setMaxLines(permission ? 6 : 5);
+        detail.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        if (permission) detail.setTypeface(android.graphics.Typeface.MONOSPACE);
+        detail.setPadding(0, style.dp(4), 0, style.dp(8));
+        if (detail.getText().length() > 0) card.addView(detail);
+        TextView feedback = style.text("", 13, WorkspaceStyle.RED, false);
+        java.util.function.Consumer<JSONObject> send = body -> {
+            card.setAlpha(0.5f);
+            host.aiAnswer(body, error -> {
+                if (error != null) {
+                    card.setAlpha(1f);
+                    feedback.setText(error);
+                } else {
+                    feedback.setTextColor(WorkspaceStyle.LIME);
+                    feedback.setText("Gönderildi");
+                }
+            });
+        };
+        if (permission) {
+            LinearLayout row = new LinearLayout(context);
+            Button allow = style.pill("İzin ver", true);
+            Button deny = style.pill("Reddet", false);
+            deny.setTextColor(WorkspaceStyle.RED);
+            allow.setOnClickListener(v -> send.accept(answer(id, "allow", true)));
+            deny.setOnClickListener(v -> send.accept(answer(id, "allow", false)));
+            row.addView(allow, new LinearLayout.LayoutParams(0, style.dp(46), 1));
+            LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, style.dp(46), 1);
+            second.setMarginStart(style.dp(8));
+            row.addView(deny, second);
+            card.addView(row);
+        } else {
+            FlowRow quick = new FlowRow(context, style.dp(6));
+            for (String text : new String[]{"Devam et", "Evet", "Hayır"}) {
+                Button chip = style.pill(text, false);
+                chip.setOnClickListener(v -> send.accept(answer(id, "reply", text)));
+                quick.addView(chip, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, style.dp(40)));
+            }
+            card.addView(quick);
+            LinearLayout row = new LinearLayout(context);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            android.widget.EditText input = style.input("Cevabını yaz");
+            input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1000)});
+            input.setSingleLine(false);
+            input.setMaxLines(4);
+            row.addView(input, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            Button go = style.pill("Gönder", true);
+            go.setOnClickListener(v -> {
+                String text = input.getText().toString().trim();
+                if (!text.isEmpty()) send.accept(answer(id, "reply", text));
+            });
+            LinearLayout.LayoutParams goSize = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, style.dp(46));
+            goSize.setMarginStart(style.dp(8));
+            row.addView(go, goSize);
+            LinearLayout.LayoutParams top = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            top.topMargin = style.dp(8);
+            card.addView(row, top);
+            Button finish = style.pill("Bitir, cevap verme", false);
+            finish.setOnClickListener(v -> send.accept(answer(id, "dismiss", true)));
+            LinearLayout.LayoutParams under = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, style.dp(40));
+            under.topMargin = style.dp(6);
+            card.addView(finish, under);
+        }
+        card.addView(feedback);
+        return card;
+    }
+
+    private static JSONObject answer(String id, String key, Object value) {
+        try {
+            return new JSONObject().put("id", id).put(key, value);
+        } catch (org.json.JSONException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+    }
+
     private static View aiQuota(Context context, WorkspaceStyle style) {
         Tile tile = new Tile(style, "Kotalar", WorkspaceStyle.VIOLET);
         Charts.Bars bars = new Charts.Bars(context);
@@ -857,23 +974,24 @@ final class Widgets {
             ArrayList<String> labels = new ArrayList<>(), values = new ArrayList<>();
             ArrayList<Float> fractions = new ArrayList<>();
             ArrayList<Integer> colors = new ArrayList<>();
-            String plan = "", stale = "";
+            String plan = "", stale = "", reached = "";
             for (int i = 0; quotas != null && i < quotas.length(); i++) {
                 JSONObject quota = quotas.optJSONObject(i);
                 if (quota == null) continue;
                 JSONArray windows = quota.optJSONArray("windows");
                 if (!quota.optString("plan").isEmpty()) plan = quota.optString("tool") + " " + quota.optString("plan");
                 long updated = quota.optLong("updatedAt");
-                if (updated > 0 && System.currentTimeMillis() / 1000 - updated > 900) {
-                    stale = quota.optString("tool") + ": " + quota.optString("source") + ", " + ago(updated) + " önce";
+                if (updated > 0 && System.currentTimeMillis() / 1000 - updated > 180) {
+                    stale += (stale.isEmpty() ? "" : " · ") + quota.optString("tool") + " " + ago(updated) + " önce okundu";
                 }
+                if (quota.optBoolean("limitReached")) reached += (reached.isEmpty() ? "" : ", ") + quota.optString("tool");
                 for (int k = 0; windows != null && k < windows.length(); k++) {
                     JSONObject window = windows.optJSONObject(k);
                     if (window == null) continue;
                     double used = window.optDouble("usedPercent");
                     String reset = until(window.optLong("resetsAt"));
                     labels.add(quota.optString("tool") + " · " + window.optString("label"));
-                    values.add("%" + Math.round(used) + (reset.isEmpty() ? "" : " · " + reset));
+                    values.add("%" + Math.round(used) + (reset.isEmpty() ? "" : " · " + reset + " sonra"));
                     fractions.add((float) (used / 100));
                     colors.add(used >= 90 ? WorkspaceStyle.RED : used >= 70 ? WorkspaceStyle.ORANGE : WorkspaceStyle.VIOLET);
                 }
@@ -885,7 +1003,8 @@ final class Widgets {
                 c[i] = colors.get(i);
             }
             bars.set(labels.toArray(new String[0]), values.toArray(new String[0]), f, c);
-            tile.aside.setText(plan.isEmpty() ? "" : plan);
+            tile.aside.setText(!reached.isEmpty() ? reached + " limiti doldu" : plan);
+            tile.aside.setTextColor(!reached.isEmpty() ? WorkspaceStyle.RED : WorkspaceStyle.MUTED);
             note.setText(labels.isEmpty() ? (ai == null ? s.state : "Kota henüz okunmadı.") : stale);
             note.setVisibility(note.getText().length() == 0 ? View.GONE : View.VISIBLE);
         });

@@ -78,6 +78,8 @@ def claude_sessions(home):
             continue
         if not isinstance(data, dict) or not _alive(data.get("pid")):
             continue
+        if data.get("kind", "interactive") != "interactive":
+            continue  # print/SDK runs, such as this agent's own quota check, are not sessions anyone answers
         status = str(data.get("status") or "idle")
         working = status == "busy"
         title = str(data.get("name") or "").strip() or _label(data.get("cwd"))
@@ -100,7 +102,7 @@ def codex_scan(home, now):
     try:
         days = sorted((p for p in root.glob("*/*/*") if p.is_dir()), reverse=True)[:3]
     except OSError:
-        return sessions, None
+        return sessions, None, 0
     files = []
     for day in days:
         for path in day.glob("rollout-*.jsonl"):
@@ -119,8 +121,9 @@ def codex_scan(home, now):
                     last_event = kind
                 if kind == "token_count":
                     limits = payload.get("rate_limits") or {}
-                    if (limits.get("primary") or limits.get("secondary")) and mtime >= quota_time:
-                        quota, quota_time = limits, mtime
+                    stamp = _epoch(entry.get("timestamp")) or mtime
+                    if (limits.get("primary") or limits.get("secondary")) and stamp >= quota_time:
+                        quota, quota_time = limits, stamp
         except OSError:
             continue
         age = now - mtime
@@ -136,10 +139,13 @@ def codex_scan(home, now):
         seen.add(meta.get("cwd"))
         sessions.append({"tool": "Codex", "title": _label(meta.get("cwd"))[:80], "project": _label(meta.get("cwd"))[:60],
                          "state": state, "detail": last_event, "since": int(mtime)})
-    return sessions, quota
+    return sessions, quota, quota_time
 
 
-CLAUDE_INTERVAL = 300
+CLAUDE_INTERVAL = 60
+CODEX_INTERVAL = 60
+CLAUDE_KINDS = {"session": "5 saat", "weekly_all": "Haftalık", "weekly_sonnet": "Haftalık Sonnet",
+                "weekly_opus": "Haftalık Opus"}
 CLAUDE_ARGS = ["--print", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
                "--tools", "", "--mcp-config", '{"mcpServers":{}}', "--strict-mcp-config",
                "--settings", '{"disableAllHooks":true}', "--setting-sources", "", "--no-session-persistence"]
@@ -218,6 +224,114 @@ def ask_claude_code(binary, wait=12.0):
     return None
 
 
+def codex_binary(home):
+    for candidate in (shutil.which("codex"), "/opt/homebrew/bin/codex", "/usr/local/bin/codex",
+                      str(home / ".codex" / "bin" / "codex"),
+                      "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex",
+                      "/Applications/Codex.app/Contents/Resources/codex"):
+        if candidate and os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return candidate
+    return None
+
+
+def ask_codex(binary, wait=12.0):
+    """Asks `codex app-server` for the account's rate limits (account/rateLimits/read); sends no prompt."""
+    try:
+        process = subprocess.Popen([binary, "app-server"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                   stderr=subprocess.DEVNULL, cwd=str(Path.home()))
+    except OSError:
+        return None
+
+    def send(message):
+        process.stdin.write((json.dumps(message) + "\n").encode())
+        process.stdin.flush()
+
+    try:
+        send({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+              "params": {"clientInfo": {"name": "yerel-panel", "version": "1"}}})
+        deadline, buffer, asked = time.monotonic() + wait, b"", False
+        while time.monotonic() < deadline:
+            ready, _, _ = select.select([process.stdout], [], [], 0.25)
+            if not ready:
+                continue
+            chunk = os.read(process.stdout.fileno(), 65536)
+            if not chunk:
+                break
+            buffer += chunk
+            while b"\n" in buffer:
+                raw, buffer = buffer.split(b"\n", 1)
+                try:
+                    message = json.loads(raw)
+                except ValueError:
+                    continue
+                if message.get("id") == 1 and not asked:
+                    send({"jsonrpc": "2.0", "method": "initialized"})
+                    send({"jsonrpc": "2.0", "id": 2, "method": "account/rateLimits/read"})
+                    asked = True
+                elif message.get("id") == 2:
+                    return message.get("result")
+    except (OSError, ValueError, BrokenPipeError):
+        return None
+    finally:
+        try:
+            process.stdin.close()
+        except OSError:
+            pass
+        process.terminate()
+        try:
+            process.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            process.kill()
+    return None
+
+
+def codex_live(home):
+    binary = codex_binary(home)
+    result = ask_codex(binary) if binary else None
+    limits = (result or {}).get("rateLimits") if isinstance(result, dict) else None
+    if not isinstance(limits, dict):
+        return None
+    windows = []
+    for key in ("primary", "secondary"):
+        window = limits.get(key)
+        if isinstance(window, dict) and isinstance(window.get("usedPercent"), (int, float)):
+            minutes = window.get("windowDurationMins") or 0
+            label = "5 saat" if minutes == 300 else "Haftalık" if minutes == 10080 else f"{minutes // 60} saat"
+            windows.append({"label": label, "usedPercent": float(window["usedPercent"]),
+                            "resetsAt": int(window.get("resetsAt") or 0)})
+    if not windows:
+        return None
+    return {"tool": "Codex", "plan": limits.get("planType") or "", "windows": windows, "updatedAt": int(time.time()),
+            "source": "Codex", "limitReached": bool(limits.get("rateLimitReachedType"))}
+
+
+class Poller:
+    """Runs a slow fetch in the background at most once per interval while tablets keep asking."""
+
+    def __init__(self, fetch, interval):
+        self.fetch, self.interval = fetch, interval
+        self.value, self.checked, self.running = None, 0.0, False
+        self.lock = threading.Lock()
+
+    def get(self):
+        with self.lock:
+            if not self.running and time.time() - self.checked > self.interval:
+                self.running = True
+                threading.Thread(target=self._refresh, daemon=True).start()
+            return self.value
+
+    def _refresh(self):
+        try:
+            result = self.fetch()
+        except Exception:  # a broken CLI must never stop the status endpoint
+            result = None
+        with self.lock:
+            if result is not None:
+                self.value = result
+            self.checked = time.time()
+            self.running = False
+
+
 def claude_desktop_quota(home):
     """Last percentages the Claude desktop app saved; no reset times are stored there."""
     path = home / "Library" / "Application Support" / "Claude" / "plan-usage-history.json"
@@ -261,7 +375,12 @@ class ClaudeQuota:
         limits = ask_claude_code(binary) if binary else None
         if limits:
             windows = []
-            for key, label in CLAUDE_WINDOWS:
+            for entry in limits.get("limits") or []:
+                if isinstance(entry, dict) and isinstance(entry.get("percent"), (int, float)):
+                    kind = str(entry.get("kind") or "")
+                    windows.append({"label": CLAUDE_KINDS.get(kind, kind.replace("_", " ").capitalize()),
+                                    "usedPercent": float(entry["percent"]), "resetsAt": _epoch(entry.get("resets_at"))})
+            for key, label in ([] if windows else CLAUDE_WINDOWS):
                 window = limits.get(key)
                 if isinstance(window, dict) and isinstance(window.get("utilization"), (int, float)):
                     windows.append({"label": label, "usedPercent": float(window["utilization"]),
@@ -276,6 +395,21 @@ class ClaudeQuota:
                 self.value = result
             self.checked = time.time()
             self.running = False
+
+
+def _settle(quota, now):
+    """A window whose reset time has passed is empty again, whatever the last reading said."""
+    quota = dict(quota)
+    windows = []
+    for window in quota.get("windows", []):
+        window = dict(window)
+        if 0 < window.get("resetsAt", 0) <= now:
+            window["usedPercent"], window["resetsAt"] = 0.0, 0
+        windows.append(window)
+    quota["windows"] = windows
+    if quota.get("limitReached") and not any(w["usedPercent"] >= 100 for w in windows):
+        quota["limitReached"] = False
+    return quota
 
 
 def _window(limit, name):
@@ -295,6 +429,7 @@ class AiSessions:
         self.lock = threading.Lock()
         self.cached, self.at = None, 0.0
         self.claude = ClaudeQuota(self.home)
+        self.codex = Poller(lambda: codex_live(self.home), CODEX_INTERVAL)
 
     def snapshot(self):
         with self.lock:
@@ -302,17 +437,22 @@ class AiSessions:
             if self.cached is not None and now - self.at < self.ttl:
                 return self.cached
             sessions = claude_sessions(self.home)
-            codex, limits = codex_scan(self.home, now)
+            codex, limits, limits_time = codex_scan(self.home, now)
             sessions += codex
             sessions.sort(key=lambda s: (s["state"] != "waiting", -s["since"]))
             quotas = []
             claude = self.claude.get()
             if claude:
                 quotas.append(claude)
-            if limits:
+            codex_now = self.codex.get()
+            if codex_now:
+                quotas.append(codex_now)
+            elif limits:
                 windows = [w for w in (_window(limits.get("primary"), None), _window(limits.get("secondary"), None)) if w]
                 if windows:
-                    quotas.append({"tool": "Codex", "plan": limits.get("plan_type") or "", "windows": windows})
+                    quotas.append({"tool": "Codex", "plan": limits.get("plan_type") or "", "windows": windows,
+                                   "updatedAt": int(limits_time), "source": "Codex oturum günlüğü"})
+            quotas = [_settle(q, now) for q in quotas]
             self.cached = {"sessions": sessions[:MAX_SESSIONS], "quotas": quotas,
                            "waiting": sum(1 for s in sessions if s["state"] == "waiting")}
             self.at = now

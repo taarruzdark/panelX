@@ -17,6 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
 
+from ai_bridge import Bridge
 from ai_sessions import AiSessions
 import audio
 import desktop_actions
@@ -59,6 +60,7 @@ class Agent:
         self.ai = AiSessions()
         self.touchbar = TouchBar()
         self.extras = Extras()
+        self.bridge = None
         self.path = path
         self.lock = threading.Lock()
         self.code = ""
@@ -326,7 +328,8 @@ class Handler(BaseHTTPRequestHandler):
                                      "transport": self.server.transport, "links": self.agent.links(),
                                      "videos": self.agent.library.items(), "metrics": self.agent.metrics.snapshot,
                                      "shortcuts": self.agent.list_shortcuts(), "desktopAudio": bool(audio.backend()[0]),
-                                     "webhooks": self.agent.webhook_cards(), "home": self.agent.home_status()})
+                                     "webhooks": self.agent.webhook_cards(), "home": self.agent.home_status(),
+                                     "claudeHook": {"installed": self.agent.bridge.installed()}})
             assets = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"),
                       "/app.js": ("app.js", "text/javascript")}
             if self.path.startswith("/icons/") and self.path[7:] in ICONS:
@@ -346,7 +349,8 @@ class Handler(BaseHTTPRequestHandler):
                                          "metrics": self.agent.metrics.snapshot,
                                          "shortcuts": self.agent.list_shortcuts(enabled_only=True),
                                          "webhooks": self.agent.webhook_cards(), "home": self.agent.home_status(),
-                                         "ai": self.agent.ai.snapshot(), "touchbar": self.agent.touchbar.status(),
+                                         "ai": {**self.agent.ai.snapshot(), "requests": self.agent.bridge.public()},
+                                         "touchbar": self.agent.touchbar.status(),
                                          "extras": self.agent.extras.snapshot()})
                 if self.path == "/v1/videos":
                     return self.respond({"files": self.agent.library.items(), "links": self.agent.links()})
@@ -360,7 +364,37 @@ class Handler(BaseHTTPRequestHandler):
                         return
         self.respond({"error": "Bulunamadı."}, 404)
 
+    def hook(self):
+        """Loopback calls from the Claude Code hook script, authenticated with the hook secret."""
+        if not self.admin_host() or not self.agent.bridge.authorized(self.headers.get("X-Yerel-Hook")):
+            return self.respond({"error": "Yetkisiz."}, 403)
+        try:
+            size = int(self.headers["Content-Length"] or 0)
+            if not 0 < size <= 16384:
+                raise ValueError
+            body = json.loads(self.rfile.read(size))
+            if not isinstance(body, dict):
+                raise ValueError
+        except (ValueError, TypeError, UnicodeError):
+            return self.respond({"error": "Geçersiz istek."}, 400)
+        bridge = self.agent.bridge
+        if self.path == "/hook/request":
+            ident = bridge.create(body)
+            return self.respond({"id": ident} if ident else {"error": "Geçersiz istek."}, 200 if ident else 400)
+        if self.path == "/hook/wait" and isinstance(body.get("id"), str):
+            wait = body.get("wait", 4)
+            return self.respond(bridge.wait(body["id"], wait if isinstance(wait, (int, float)) else 4))
+        if self.path == "/hook/cancel":
+            ident, session, kind = body.get("id"), body.get("session"), body.get("kind")
+            if isinstance(ident, str) or (isinstance(session, str) and session):
+                bridge.cancel(ident if isinstance(ident, str) else None,
+                              session if isinstance(session, str) else None, kind if isinstance(kind, str) else None)
+                return self.respond({"cancelled": True})
+        return self.respond({"error": "Bulunamadı."}, 404)
+
     def do_POST(self):
+        if self.server.admin and self.path.startswith("/hook/"):
+            return self.hook()
         if self.server.admin and (not self.admin_host()
                                   or self.headers.get("Origin") != f"http://{self.headers.get('Host')}"):
             return self.respond({"error": "Yerel yönetim arayüzünü kullan."}, 403)
@@ -378,6 +412,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.server.admin:
             if self.path == "/api/code":
                 return self.respond(self.agent.create_code())
+            if self.path == "/api/claude-hook" and isinstance(body.get("enabled"), bool):
+                done, message = self.agent.bridge.install(body["enabled"])
+                return self.respond({"installed": self.agent.bridge.installed(), "message": message}, 200 if done else 500)
             if self.path == "/api/webhook":
                 created = self.agent.create_webhook(body.get("title"), body.get("unit", ""))
                 return self.respond(created or {"error": "Kart oluşturulamadı."}, 201 if created else 400)
@@ -412,6 +449,13 @@ class Handler(BaseHTTPRequestHandler):
             if done is None:
                 return self.respond({"error": "Bu cihaz için işlem etkin değil."}, 404)
             return self.respond({"applied": done}, 200 if done else 503)
+        elif self.path == "/v1/ai/answer":
+            if not self.agent.authorized(self.headers.get("Authorization", "")):
+                return self.respond({"error": "Eşleşme gerekli."}, 401)
+            ident = body.get("id")
+            if not isinstance(ident, str) or not self.agent.bridge.answer(ident, body):
+                return self.respond({"error": "Bu soru artık açık değil.", "message": "Bu soru artık açık değil."}, 409)
+            return self.respond({"answered": True})
         elif self.path == "/v1/touchbar":
             if not self.agent.authorized(self.headers.get("Authorization", "")):
                 return self.respond({"error": "Eşleşme gerekli."}, 401)
@@ -492,6 +536,9 @@ def main():
             stack.enter_context(agent.home)
         usb = stack.enter_context(build_server(("127.0.0.1", args.port), agent, False))
         admin = stack.enter_context(build_server(("127.0.0.1", args.admin_port), agent, True))
+        agent.bridge = Bridge(agent.path.parent, admin.server_port)
+        if agent.bridge.installed():
+            agent.bridge.write_config()  # keep the hook pointed at this run's port
         listeners = [usb]
         admin.transport = {"usbPort": usb.server_port, "wifiPort": None}
         if args.cert:

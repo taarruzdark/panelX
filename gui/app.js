@@ -26,9 +26,38 @@ function updateCountdown() {
   byId('expiry').textContent = seconds ? seconds + ' saniye kaldı' : '';
 }
 
+function renderHook(state = {}) {
+  const button = byId('hook-toggle');
+  button.disabled = false;
+  button.dataset.installed = state.installed ? '1' : '';
+  button.textContent = state.installed ? 'Kaldır' : 'Kur';
+  if (!byId('hook-status').dataset.busy) {
+    byId('hook-status').textContent = state.installed ? 'Kurulu. Claude Code oturumları yeni hook’ları bir sonraki istekte kullanır.' : 'Kurulu değil.';
+  }
+}
+
+byId('hook-toggle').addEventListener('click', async () => {
+  const button = byId('hook-toggle');
+  const enable = !button.dataset.installed;
+  if (enable && !confirm('Claude Code ayar dosyasına (~/.claude/settings.json) Yerel Panel hook’ları eklensin mi? Önce yedek alınır.')) return;
+  button.disabled = true;
+  byId('hook-status').dataset.busy = '1';
+  try {
+    const result = await request('/api/claude-hook', {enabled: enable});
+    byId('hook-status').textContent = result.message;
+    renderHook(result);
+  } catch (error) {
+    byId('hook-status').textContent = error.message || 'İşlem tamamlanamadı.';
+    button.disabled = false;
+  } finally {
+    delete byId('hook-status').dataset.busy;
+  }
+});
+
 async function refresh() {
   try {
-    const {agent, devices, links, videos, transport, metrics, shortcuts, desktopAudio, webhooks, home} = await request('/api/admin');
+    const {agent, devices, links, videos, transport, metrics, shortcuts, desktopAudio, webhooks, home, claudeHook} = await request('/api/admin');
+    renderHook(claudeHook);
     byId('host').textContent = agent.name;
     byId('platform').textContent = ({Darwin: 'macOS', Windows: 'Windows', Linux: 'Linux'})[agent.platform] || agent.platform;
     byId('wifi-name').hidden = !transport.wifiName;

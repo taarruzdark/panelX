@@ -78,6 +78,13 @@
       <ul id="webhook-list"></ul>
       <p id="webhook-message" role="status"></p>
     </section>
+    <section class="library" id="tabletten-cevap" aria-labelledby="hook-title">
+      <h2 id="hook-title">Claude Code’a tabletten cevap</h2>
+      <p>Mac’in başında değilken Claude Code’un izin sorularını tablette onaylar veya reddedersin, turu bitince tabletten yazdığın cevapla devam ettirirsin. Klavye ve fare bir dakikadır kullanılmıyorsa soru tablete gider; Mac’e döndüğün anda terminal devralır.</p>
+      <p>Kurulum <code>~/.claude/settings.json</code> dosyasına dört hook ekler, diğer ayarlara dokunmaz ve önce dosyanın yedeğini <code>settings.json.yerel-panel-yedek</code> adıyla alır. Tabletten verilen izin ve cevaplar, terminalde verilmiş gibi uygulanır.</p>
+      <button id="hook-toggle" type="button" disabled>Kur</button>
+      <p id="hook-status" role="status"></p>
+    </section>
     <section class="library" id="home-assistant" aria-labelledby="home-title">
       <h2 id="home-title">Home Assistant</h2>
       <p id="home-status" role="status"></p>

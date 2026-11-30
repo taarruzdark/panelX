@@ -76,6 +76,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
     private String selectedId = "";
     private TextView banner;
     private java.util.Set<String> waitingSessions;
+    private final java.util.Set<String> knownQuestions = new java.util.HashSet<>();
 
     private static final class ComputerRow {
         final String id, pin, token;
@@ -190,7 +191,10 @@ public final class MainActivity extends Activity implements Widgets.Host {
         banner.setElevation(style.dp(8));
         banner.setVisibility(View.GONE);
         banner.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE);
-        banner.setOnClickListener(view -> banner.setVisibility(View.GONE));
+        banner.setOnClickListener(view -> {
+            banner.setVisibility(View.GONE);
+            showAiPage();
+        });
         FrameLayout.LayoutParams top = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         top.topMargin = style.dp(14);
@@ -572,8 +576,24 @@ public final class MainActivity extends Activity implements Widgets.Host {
             }
         }
         waitingSessions = now;
+        // Open questions from the Claude Code hook are actionable, so each new one is announced.
+        JSONArray requests = ai == null ? null : ai.optJSONArray("requests");
+        java.util.Set<String> open = new java.util.HashSet<>();
+        for (int i = 0; requests != null && i < requests.length(); i++) {
+            JSONObject request = requests.optJSONObject(i);
+            if (request == null) continue;
+            open.add(request.optString("id"));
+            if (knownQuestions.add(request.optString("id"))) {
+                fresh.add(0, ("permission".equals(request.optString("kind")) ? "İzin istiyor: " + request.optString("tool")
+                        : "Cevabını bekliyor") + " · " + request.optString("project"));
+            }
+        }
+        knownQuestions.retainAll(open);
         if (fresh.isEmpty()) return;
-        banner.setText("●  " + (fresh.size() == 1 ? fresh.get(0) + " cevap bekliyor" : fresh.size() + " oturum cevap bekliyor"));
+        String first = fresh.get(0);
+        boolean question = first.startsWith("İzin istiyor") || first.startsWith("Cevabını bekliyor");
+        banner.setText("●  " + (fresh.size() == 1 ? (question ? first : first + " cevap bekliyor")
+                : fresh.size() + " yapay zekâ bildirimi") + "  ›");
         banner.setVisibility(View.VISIBLE);
         banner.bringToFront();
         banner.removeCallbacks(hideBanner);
@@ -588,6 +608,19 @@ public final class MainActivity extends Activity implements Widgets.Host {
     }
 
     private final Runnable hideBanner = () -> banner.setVisibility(View.GONE);
+
+    /** Jumps to the first page that holds the AI sessions widget, where questions can be answered. */
+    private void showAiPage() {
+        if (settings.getVisibility() == View.VISIBLE) closeSettings();
+        for (int i = 0; i < boards.size(); i++) {
+            for (Board.Widget widget : boards.get(i).widgets) {
+                if (widget.kind == Board.Kind.AI_SESSIONS) {
+                    pager.show(i, true);
+                    return;
+                }
+            }
+        }
+    }
 
     @Override public void selectComputer(String id) {
         selectedId = id;
@@ -778,6 +811,13 @@ public final class MainActivity extends Activity implements Widgets.Host {
         try {
             command("/v1/audio", new JSONObject().put("action", action), "Bilgisayarın sesi değiştirilemedi.", null, null);
         } catch (JSONException ignored) {}
+    }
+
+    @Override public void aiAnswer(JSONObject answer, Consumer<String> done) {
+        command("/v1/ai/answer", answer, "Cevap gönderilemedi.", message -> {
+            done.accept(message);
+            timer.postDelayed(this::refreshSelected, 400);
+        }, null);
     }
 
     @Override public void volume(int level) {
