@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 import audio
+import pairing_qr
 from metrics import Metrics
 from videos import VideoLibrary, send_video
 
@@ -127,10 +128,26 @@ class Agent:
             self.wifi_code = ""
             if self.wifi_pin and self.wifi_port:
                 self.wifi_code = secrets.token_urlsafe(18)
-                result["wifiKey"] = (
-                    f"yp1.{self.data['id']}.{self.wifi_port}.{self.wifi_pin}.{self.wifi_code}"
-                )
+                result["wifiKey"] = self.wifi_key()
+                if pairing_qr.qrcode is not None:
+                    result["qrId"] = self.qr_id()
             return result
+
+    def wifi_key(self):
+        return f"yp1.{self.data['id']}.{self.wifi_port}.{self.wifi_pin}.{self.wifi_code}"
+
+    def qr_id(self):
+        return hashlib.sha256(self.wifi_code.encode()).hexdigest()[:24]
+
+    def pairing_image(self, identifier):
+        if pairing_qr.qrcode is None or not identifier.isascii():
+            return None
+        with self.lock:
+            if (not self.wifi_code or self.attempts == 0 or time.monotonic() >= self.expires
+                    or not hmac.compare_digest(identifier, self.qr_id())):
+                return None
+            payload = self.wifi_key()
+        return pairing_qr.render(payload)
 
     def pair(self, body, wireless=False):
         code, name = body.get("code"), body.get("name")
@@ -209,6 +226,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.server.admin:
             if not self.admin_host():
                 return self.respond({"error": "Geçersiz yönetim adresi."}, 403)
+            if self.path.startswith("/api/pair-qr/"):
+                image = self.agent.pairing_image(self.path.removeprefix("/api/pair-qr/"))
+                if image:
+                    return self.send_bytes(image, "image/svg+xml")
+                return self.respond({"error": "QR kodunun süresi doldu."}, 404)
             if self.path == "/api/admin":
                 return self.respond({"agent": self.agent.identify(), "devices": self.agent.list_devices(),
                                      "transport": self.server.transport, "links": self.agent.links(),

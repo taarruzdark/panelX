@@ -32,3 +32,5 @@ ul{padding:0;margin:14px 0 0;list-style:none}li{padding:12px 0;border-top:1px so
 
 #wifi-pair{margin-top:16px}#wifi-pair label{display:block;font-size:.85rem;color:var(--muted)}
 #wifi-key{width:100%;min-height:40px;padding:8px;margin-top:6px;border-radius:8px;border:1px solid var(--stroke);background:var(--canvas);color:var(--ink);font:.8rem ui-monospace,monospace}
+
+#pair-qr{max-width:100%;height:auto;border-radius:8px;margin:0 0 12px;display:block}#pair-qr[hidden]{display:none}

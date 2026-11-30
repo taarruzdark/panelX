@@ -28,10 +28,11 @@
       </section>
       <section class="pair" aria-labelledby="pair-title">
         <h2 id="pair-title">Cihaz eşleştir</h2>
-        <p>USB kodunu gir veya Wi-Fi anahtarını tablet uygulamasına yapıştır.</p>
+        <p>QR kodunu tabletle okut veya USB kodunu gir.</p>
         <button id="generate" type="button" disabled>Kod oluştur</button>
         <p id="code" aria-live="polite" hidden></p>
         <div id="wifi-pair" hidden>
+          <img id="pair-qr" alt="Wi-Fi eşleştirme QR kodu" width="220" height="220" hidden>
           <label for="wifi-key">Wi-Fi eşleştirme anahtarı</label>
           <input id="wifi-key" readonly autocomplete="off" spellcheck="false">
           <button id="copy-wifi" type="button">Anahtarı kopyala</button>

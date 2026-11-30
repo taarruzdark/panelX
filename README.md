@@ -46,7 +46,7 @@ Ajan kimliği ve eşleşmeler kullanıcı dizinindeki `.yerel-panel/agent.json` 
 
 ## Android geliştirme APK’sı
 
-`android/build.sh` için JDK, Android 35 platformu ve Build Tools 35 gerekir. JDK dizinini `JAVA_HOME`, platformun `android.jar` dosyasını `ANDROID_JAR` ve derleme araçları dizinini `ANDROID_BUILD_TOOLS` ile belirt. Komut debug imzalı `android/build/Yerel-Panel.apk` dosyasını üretir.
+`android/build.sh` için JDK, Android 35 platformu, Build Tools 35 ve [ZXing Core 3.5.3](https://repo.maven.apache.org/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar) gerekir. JDK dizinini `JAVA_HOME`, platformun `android.jar` dosyasını `ANDROID_JAR` ve derleme araçları dizinini `ANDROID_BUILD_TOOLS`, ZXing dosyasını `ZXING_JAR` ile belirt. Komut debug imzalı `android/build/Yerel-Panel.apk` dosyasını üretir.
 
 Tableti bağla, `adb reverse tcp:8767 tcp:8767` komutunu çalıştır ve yönetim ekranında bir kod üret. Android uygulamasında kodu girerek ajanı kaydet. **Tabletten video seç** düğmesi Android’in dosya seçicisinden video açar. İlk eşleştirme USB koduyla veya Wi-Fi anahtarıyla yapılabilir.
 
@@ -60,7 +60,7 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
 python3 agent/server.py --cert agent-cert.pem --key agent-key.pem
 ```
 
-Yönetim ekranından **Kod oluştur** seç. USB üzerinden sekiz haneli kodu yazabilirsin. Kablo kullanmadan eşleştirmek için aynı ekrandaki **Wi-Fi eşleştirme anahtarını** tablet uygulamasındaki alana yapıştır. Anahtar iki dakika geçerlidir ve tek kullanımlıktır. Tablet ajanın kimliğini ve sertifika parmak izini kaydeder. Android’de bilgisayar adına dokunduğunda uygulama güncel ağ adresini DNS-SD üzerinden bulur ve HTTPS bağlantısını kayıtlı sertifikayla doğrular. Wi-Fi erişilemezse aynı bilgisayara takılı USB bağlantısını dener. Wi-Fi etkinleştirmeden önce eşleşen tabletler veya sertifika değişen bilgisayarlar için yeni bir eşleşme oluştur. Önceki eşleşmeyi yönetim arayüzünden kaldırabilirsin.
+Yönetim ekranından **Kod oluştur** seç. USB üzerinden sekiz haneli kodu yazabilirsin. Kablo kullanmadan eşleştirmek için tablette **Eşleştirme QR kodunu tara** seçeneğini aç, yönetimdeki QR kodunu okut ve **Bilgisayarı eşleştir** düğmesine dokun. Kamerayı kullanamıyorsan aynı ekrandaki **Wi-Fi eşleştirme anahtarını** tablet uygulamasındaki alana yapıştır. QR kodu ajan üzerinde üretilir ve kamera görüntüsü tablette işlenir. Anahtar iki dakika geçerlidir ve tek kullanımlıktır. Tablet ajanın kimliğini ve sertifika parmak izini kaydeder. Android’de bilgisayar adına dokunduğunda uygulama güncel ağ adresini DNS-SD üzerinden bulur ve HTTPS bağlantısını kayıtlı sertifikayla doğrular. Wi-Fi erişilemezse aynı bilgisayara takılı USB bağlantısını dener. Wi-Fi etkinleştirmeden önce eşleşen tabletler veya sertifika değişen bilgisayarlar için yeni bir eşleşme oluştur. Önceki eşleşmeyi yönetim arayüzünden kaldırabilirsin.
 
 ## Video ve Hızlı Kontroller
 

@@ -17,6 +17,8 @@ function updateCountdown() {
   const key = byId('wifi-key');
   if (!seconds) {
     key.value = '';
+    byId('pair-qr').removeAttribute('src');
+    byId('pair-qr').hidden = true;
     byId('copy-status').textContent = '';
   }
   byId('wifi-pair').hidden = !seconds || !key.value;
@@ -77,9 +79,13 @@ byId('generate').addEventListener('click', async () => {
   const button = byId('generate');
   button.disabled = true;
   try {
-    const {code, seconds, wifiKey} = await request('/api/code', {});
+    const {code, seconds, wifiKey, qrId} = await request('/api/code', {});
     byId('code').textContent = code;
     byId('wifi-key').value = wifiKey || '';
+    const qr = byId('pair-qr');
+    qr.hidden = !qrId;
+    if (qrId) qr.src = '/api/pair-qr/' + encodeURIComponent(qrId);
+    else qr.removeAttribute('src');
     byId('copy-status').textContent = '';
     expires = performance.now() + seconds * 1000;
     updateCountdown();
@@ -89,6 +95,8 @@ byId('generate').addEventListener('click', async () => {
     button.disabled = false;
   }
 });
+byId('pair-qr').addEventListener('error', event => { event.currentTarget.hidden = true; });
+
 byId('copy-wifi').addEventListener('click', async () => {
   const key = byId('wifi-key');
   if (!key.value) return;

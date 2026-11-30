@@ -38,6 +38,7 @@ import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
     private static final int PICK_VIDEO = 2;
+    private static final int SCAN_PAIRING = 3;
     private static final int INK = Color.rgb(237, 240, 247);
     private static final int ACCENT = Color.rgb(245, 200, 120);
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -83,6 +84,7 @@ public final class MainActivity extends Activity {
     private TextView status;
     private PanelPlayer player;
     private DeskTools deskTools;
+    private EditText pairingInput;
     private LinearLayout videoSources;
     private int selection;
     private LinearLayout quickControls;
@@ -125,6 +127,7 @@ public final class MainActivity extends Activity {
         name.setText(android.os.Build.MODEL);
         page.addView(name);
         EditText code = new EditText(this);
+        pairingInput = code;
         code.setHint("USB kodu veya Wi-Fi anahtarı");
         code.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(150)});
@@ -132,6 +135,11 @@ public final class MainActivity extends Activity {
         page.addView(code);
         Button pair = button("Bilgisayarı eşleştir");
         page.addView(pair);
+        if (getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) {
+            Button scan = button("Eşleştirme QR kodunu tara");
+            page.addView(scan);
+            scan.setOnClickListener(view -> startActivityForResult(new Intent(this, QrActivity.class), SCAN_PAIRING));
+        }
         status = text("", 16);
         page.addView(status);
         pair.setOnClickListener(view -> {
@@ -503,7 +511,13 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request == PICK_VIDEO && result == RESULT_OK && data != null && data.getData() != null) {
+        if (request == SCAN_PAIRING && result == RESULT_OK && data != null) {
+            String key = data.getStringExtra(QrActivity.RESULT_KEY);
+            if (key != null) {
+                pairingInput.setText(key);
+                status.setText("Anahtar okundu. Bilgisayarı eşleştir düğmesine dokun.");
+            }
+        } else if (request == PICK_VIDEO && result == RESULT_OK && data != null && data.getData() != null) {
             player.play(data.getData());
         }
     }
