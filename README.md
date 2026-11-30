@@ -105,3 +105,22 @@ curl -fsS "$YEREL_PANEL_WEBHOOK_URL" \
 ```
 
 Değer sayı, doğru/yanlış veya en fazla 160 karakterlik metin olabilir. Tablet seçili bilgisayarın kartlarını son değer ve zamanıyla gösterir. Yönetimden kaynağı kaldırmak yayımlama anahtarını iptal eder. Kaynak başına saniyede bir değer kabul edilir. Başka bir bilgisayardan gönderim için yönetimdeki HTTPS adresini ve istemcinin güvendiği, o ada uygun TLS sertifikasını kullan.
+
+## Home Assistant
+
+Yerel entegrasyonu açmak için özel bir `home-assistant.json` dosyası oluştur. Dosyada [Home Assistant REST API](https://developers.home-assistant.io/docs/api/rest/) erişim anahtarını ve tablette göstermek istediğin varlıkları belirt:
+
+```json
+{
+  "url": "http://homeassistant.local:8123",
+  "token": "BURAYA_HOME_ASSISTANT_ERISIM_ANAHTARI",
+  "entities": {
+    "light.desk": {"title": "Masa lambası", "control": true},
+    "sensor.room_temperature": {"title": "Oda sıcaklığı"}
+  }
+}
+```
+
+Ajanı `--home-assistant /ayarlar/home-assistant.json` ile başlat. Yönetim ekranı erişilebilir varlıkları gösterir. Tablette ilgili bilgisayarı seçince kontrol izni verilen ışık ve anahtarlar için **Aç** veya **Kapat** görünür. Sensörler salt okunurdur. Ev otomasyonu anahtarı ajan bilgisayarındaki dosyada kalır.
+
+Ajan yalnızca yerel adreslere bağlanır. HTTPS kullanıldığında işletim sisteminin güvendiği, adla eşleşen bir sertifika gerekir. Yerel HTTP kullanımı şifresizdir. Yapılandırma dosyasını yalnızca ajan hesabının okuyabildiği bir yerde sakla.

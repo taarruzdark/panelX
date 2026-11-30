@@ -20,3 +20,6 @@ __pycache__/
 *.aab
 
 *.crt
+
+# Local Home Assistant credentials
+home-assistant.json

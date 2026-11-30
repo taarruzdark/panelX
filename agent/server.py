@@ -21,6 +21,7 @@ import audio
 import desktop_actions
 import pairing_qr
 import webhooks
+from home_assistant import HomeAssistant
 from metrics import Metrics
 from tls_identity import first_certificate, persistent_identity
 from videos import VideoLibrary, send_video, valid_link
@@ -190,6 +191,9 @@ class Agent:
             self.last_webhook_post[ident] = now
             return 200
 
+    def home_status(self):
+        return self.home.snapshot if self.home is not None else []
+
     def identify(self):
         return {"id": self.data["id"], "name": self.name,
                 "platform": platform.system(), "version": 1}
@@ -316,7 +320,7 @@ class Handler(BaseHTTPRequestHandler):
                                      "transport": self.server.transport, "links": self.agent.links(),
                                      "videos": self.agent.library.items(), "metrics": self.agent.metrics.snapshot,
                                      "shortcuts": self.agent.list_shortcuts(), "desktopAudio": bool(audio.backend()[0]),
-                                     "webhooks": self.agent.webhook_cards()})
+                                     "webhooks": self.agent.webhook_cards(), "home": self.agent.home_status()})
             assets = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"),
                       "/app.js": ("app.js", "text/javascript")}
             if self.path.startswith("/icons/") and self.path[7:] in ICONS:
@@ -335,7 +339,7 @@ class Handler(BaseHTTPRequestHandler):
                                          "desktopAudio": bool(audio.backend()[0]),
                                          "metrics": self.agent.metrics.snapshot,
                                          "shortcuts": self.agent.list_shortcuts(enabled_only=True),
-                                         "webhooks": self.agent.webhook_cards()})
+                                         "webhooks": self.agent.webhook_cards(), "home": self.agent.home_status()})
                 if self.path == "/v1/videos":
                     return self.respond({"files": self.agent.library.items(), "links": self.agent.links()})
                 path = self.agent.library.find(unquote(self.path[len("/v1/video/"):]))
@@ -392,6 +396,14 @@ class Handler(BaseHTTPRequestHandler):
             if launched is None:
                 return self.respond({"error": "Kısayol etkin değil."}, 404)
             return self.respond({"launched": launched}, 200 if launched else 503)
+        elif self.path == "/v1/home":
+            if not self.agent.authorized(self.headers.get("Authorization", "")):
+                return self.respond({"error": "Eşleşme gerekli."}, 401)
+            done = (self.agent.home.control(body.get("id"), body.get("enabled"))
+                    if self.agent.home is not None else None)
+            if done is None:
+                return self.respond({"error": "Bu cihaz için işlem etkin değil."}, 404)
+            return self.respond({"applied": done}, 200 if done else 503)
         elif self.path == "/v1/audio":
             if not self.agent.authorized(self.headers.get("Authorization", "")):
                 return self.respond({"error": "Eşleşme gerekli."}, 401)
@@ -426,6 +438,7 @@ def main():
     parser.add_argument("--key", type=Path, help="Wi-Fi TLS özel anahtarı (PEM)")
     parser.add_argument("--state", type=Path, default=Path.home() / ".yerel-panel" / "agent.json")
     parser.add_argument("--name", help="Panelde gösterilecek bilgisayar adı")
+    parser.add_argument("--home-assistant", type=Path, help="İsteğe bağlı yerel Home Assistant JSON ayarı")
     parser.add_argument("--videos", type=Path, help="Tabletlere açılacak video dizini")
     args = parser.parse_args()
     if args.videos and not args.videos.is_dir():
@@ -445,8 +458,19 @@ def main():
         except ImportError:
             parser.error("TLS kimliği için: python -m pip install -r agent/requirements-wifi.txt")
     agent.library = VideoLibrary(args.videos)
+    agent.home = None
+    if args.home_assistant:
+        try:
+            config = json.loads(args.home_assistant.read_text(encoding="utf-8"))
+            if not isinstance(config, dict):
+                raise ValueError("Home Assistant ayarı bir JSON nesnesi olmalı.")
+            agent.home = HomeAssistant(config)
+        except (OSError, ValueError) as error:
+            parser.error(f"Home Assistant ayarı okunamadı: {error}")
     with ExitStack() as stack:
         agent.metrics = stack.enter_context(Metrics(agent.path.parent))
+        if agent.home is not None:
+            stack.enter_context(agent.home)
         usb = stack.enter_context(build_server(("127.0.0.1", args.port), agent, False))
         admin = stack.enter_context(build_server(("127.0.0.1", args.admin_port), agent, True))
         listeners = [usb]

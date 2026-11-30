@@ -51,6 +51,7 @@ public final class MainActivity extends Activity {
     private String selectedId;
     private String visibleControls = "";
     private String visibleWebhooks = "";
+    private String visibleHome = "";
 
     private static final class ComputerRow {
         final String id, pin, token;
@@ -90,6 +91,8 @@ public final class MainActivity extends Activity {
     private LinearLayout videoSources;
     private LinearLayout webhookSection;
     private GridLayout webhookList;
+    private LinearLayout homeSection;
+    private GridLayout homeDevices;
     private int selection;
     private LinearLayout quickControls;
 
@@ -219,6 +222,13 @@ public final class MainActivity extends Activity {
         webhookSection.addView(webhookList);
         webhookSection.setVisibility(android.view.View.GONE);
         page.addView(webhookSection);
+        homeSection = column();
+        homeSection.addView(text("Home Assistant", 22));
+        homeDevices = new GridLayout(this);
+        homeDevices.setColumnCount(webhookList.getColumnCount());
+        homeSection.addView(homeDevices);
+        homeSection.setVisibility(android.view.View.GONE);
+        page.addView(homeSection);
         deskTools = new DeskTools(this);
         page.addView(deskTools);
         showProfiles();
@@ -279,6 +289,7 @@ public final class MainActivity extends Activity {
         visibleControls = "";
         visibleWebhooks = "";
         showWebhooks(null);
+        showHome(null, null, null);
         for (ComputerRow candidate : rows) styleRow(candidate);
         status.setText("Bilgisayara bağlanıyor…");
         int current = ++selection;
@@ -362,6 +373,7 @@ public final class MainActivity extends Activity {
         row.details.setText(line.toString());
         if (row.id.equals(selectedId)) {
             showWebhooks(connected.data.optJSONArray("webhooks"));
+            showHome(connected.data.optJSONArray("home"), row, connected.endpoint);
             boolean desktopAudio = connected.data.optBoolean("desktopAudio");
             JSONArray shortcuts = connected.data.optJSONArray("shortcuts");
             String version = connected.endpoint + "|" + desktopAudio + "|" + shortcuts;
@@ -382,14 +394,7 @@ public final class MainActivity extends Activity {
         for (int i = 0; cards != null && i < cards.length(); i++) {
             JSONObject source = cards.optJSONObject(i);
             if (source == null) continue;
-            LinearLayout panel = column();
-            panel.setPadding(dp(12), dp(8), dp(12), dp(8));
-            GradientDrawable background = new GradientDrawable();
-            background.setColor(Color.rgb(25, 31, 41));
-            background.setCornerRadius(dp(12));
-            background.setStroke(dp(1), Color.rgb(48, 59, 74));
-            panel.setBackground(background);
-            panel.addView(text(source.optString("title"), 16));
+            LinearLayout panel = dataTile(source.optString("title"));
             Object data = source.opt("value");
             String value = data == null || data == JSONObject.NULL ? "Veri bekleniyor"
                     : data instanceof Boolean ? ((Boolean) data ? "Evet" : "Hayır") : data.toString();
@@ -406,14 +411,85 @@ public final class MainActivity extends Activity {
                 timestamp.setTextColor(Color.rgb(174, 186, 205));
                 panel.addView(timestamp);
             }
-            int cols = webhookList.getColumnCount();
-            GridLayout.LayoutParams position = new GridLayout.LayoutParams(
-                    GridLayout.spec(i / cols, GridLayout.TOP), GridLayout.spec(i % cols, GridLayout.FILL, 1f));
-            position.width = 0;
-            position.height = ViewGroup.LayoutParams.WRAP_CONTENT;
-            position.setMargins(dp(4), dp(4), dp(4), dp(4));
-            webhookList.addView(panel, position);
+            addTile(webhookList, panel, i);
         }
+    }
+
+    private void showHome(JSONArray devices, ComputerRow row, InetSocketAddress endpoint) {
+        String signature = (devices == null ? "[]" : devices.toString()) + "|" + endpoint;
+        if (visibleHome.equals(signature)) return;
+        visibleHome = signature;
+        homeDevices.removeAllViews();
+        homeSection.setVisibility(devices == null || devices.length() == 0
+                ? android.view.View.GONE : android.view.View.VISIBLE);
+        for (int i = 0; devices != null && i < devices.length(); i++) {
+            JSONObject device = devices.optJSONObject(i);
+            if (device == null) continue;
+            String title = device.optString("title");
+            String state = device.isNull("state") ? null : device.optString("state");
+            String unit = device.optString("unit");
+            String label = "on".equals(state) ? "Açık" : "off".equals(state) ? "Kapalı" : state;
+            LinearLayout panel = dataTile(title);
+            TextView reading = text(label == null ? "Kullanılamıyor" :
+                    label + (unit.isEmpty() ? "" : " " + unit), 22);
+            reading.setTextColor(label == null ? Color.rgb(174, 186, 205) : ACCENT);
+            panel.addView(reading);
+            if (device.optBoolean("control")) {
+                boolean canChange = "on".equals(state) || "off".equals(state);
+                boolean turnOn = !"on".equals(state);
+                Button power = button(turnOn ? "Aç" : "Kapat");
+                power.setEnabled(canChange && row != null);
+                power.setContentDescription(title + (turnOn ? " aç" : " kapat"));
+                panel.addView(power);
+                TextView feedback = text("", 14);
+                feedback.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
+                panel.addView(feedback);
+                if (row != null) power.setOnClickListener(view -> {
+                    power.setEnabled(false);
+                    worker.execute(() -> {
+                        String message;
+                        try {
+                            JSONObject body = new JSONObject().put("id", device.optString("id")).put("enabled", turnOn);
+                            request(open(endpoint, "/v1/home", row.pin), row.token, body);
+                            message = "İstek gönderildi";
+                        } catch (Exception failure) {
+                            message = "Cihaz değiştirilemedi";
+                        }
+                        String result = message;
+                        runOnUiThread(() -> {
+                            power.setEnabled(true);
+                            feedback.setText(result);
+                        });
+                    });
+                });
+            } else {
+                panel.addView(text("Salt okunur", 14));
+            }
+            addTile(homeDevices, panel, i);
+        }
+    }
+
+    private LinearLayout dataTile(String title) {
+        LinearLayout panel = column();
+        panel.setPadding(dp(12), dp(8), dp(12), dp(8));
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(Color.rgb(25, 31, 41));
+        background.setCornerRadius(dp(12));
+        background.setStroke(dp(1), Color.rgb(48, 59, 74));
+        panel.setBackground(background);
+        panel.addView(text(title, 16));
+        return panel;
+    }
+
+    private void addTile(GridLayout list, LinearLayout panel, int index) {
+        int columns = list.getColumnCount();
+        GridLayout.LayoutParams placement = new GridLayout.LayoutParams(
+                GridLayout.spec(index / columns, GridLayout.TOP),
+                GridLayout.spec(index % columns, GridLayout.FILL, 1f));
+        placement.width = 0;
+        placement.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        placement.setMargins(dp(4), dp(4), dp(4), dp(4));
+        list.addView(panel, placement);
     }
 
     private void appendUsage(StringBuilder line, String label, JSONObject usage) {

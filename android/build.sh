@@ -9,7 +9,7 @@ mkdir -p build/classes build/dex build/generated
 
 "$ANDROID_BUILD_TOOLS/aapt2" compile --dir res -o build/resources.zip
 "$ANDROID_BUILD_TOOLS/aapt2" link -I "$ANDROID_JAR" --manifest AndroidManifest.xml -A assets \
-  --java build/generated --version-code 10 --version-name 0.10.0 -o build/base.apk build/resources.zip
+  --java build/generated --version-code 11 --version-name 0.11.0 -o build/base.apk build/resources.zip
 
 "$JAVA_HOME/bin/javac" -encoding UTF-8 --release 8 -classpath "$ANDROID_JAR:$ZXING_JAR" \
   -d build/classes build/generated/tr/yerelpanel/R.java src/tr/yerelpanel/*.java

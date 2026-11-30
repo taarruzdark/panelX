@@ -49,3 +49,5 @@ ul{padding:0;margin:14px 0 0;list-style:none}li{padding:12px 0;border-top:1px so
 #webhook-list li{display:grid;gap:6px;padding:12px;background:var(--canvas);border:1px solid var(--stroke);border-inline-start:3px solid var(--accent);border-radius:8px}
 #webhook-list strong{font-size:1.22rem;color:var(--accent)}#webhook-list button{justify-self:start}
 #webhook-list time{font-size:.85rem;color:var(--muted)}
+
+#home-devices span{color:var(--muted);text-align:end}

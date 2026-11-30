@@ -28,7 +28,7 @@ function updateCountdown() {
 
 async function refresh() {
   try {
-    const {agent, devices, links, videos, transport, metrics, shortcuts, desktopAudio, webhooks} = await request('/api/admin');
+    const {agent, devices, links, videos, transport, metrics, shortcuts, desktopAudio, webhooks, home} = await request('/api/admin');
     byId('host').textContent = agent.name;
     byId('platform').textContent = ({Darwin: 'macOS', Windows: 'Windows', Linux: 'Linux'})[agent.platform] || agent.platform;
     byId('wifi-name').hidden = !transport.wifiName;
@@ -70,6 +70,7 @@ async function refresh() {
     renderVideos(links, videos);
     agentTransport = transport;
     renderWebhooks(webhooks);
+    renderHome(home);
     byId('message').textContent = '';
   } catch (error) {
     renderMetrics({});
@@ -312,3 +313,23 @@ byId('copy-webhook').addEventListener('click', async () => {
     byId('webhook-message').textContent = 'Seçili anahtarı kopyala.';
   }
 });
+
+function renderHome(devices = []) {
+  byId('home-status').textContent = devices.length
+    ? devices.filter(device => device.state != null).length + ' / ' + devices.length + ' cihaz erişilebilir'
+    : 'Yerel bağlantı için ajanı --home-assistant ile başlat.';
+  const list = byId('home-devices');
+  const signature = JSON.stringify(devices);
+  if (list.dataset.signature === signature) return;
+  list.dataset.signature = signature;
+  list.replaceChildren(...devices.map(device => {
+    const item = document.createElement('li');
+    const name = document.createElement('strong');
+    const detail = document.createElement('span');
+    name.textContent = device.title;
+    const state = ({on: 'Açık', off: 'Kapalı'})[device.state] ?? device.state;
+    detail.textContent = state == null ? 'Kullanılamıyor' : state + (device.unit ? ' ' + device.unit : '');
+    item.append(name, detail);
+    return item;
+  }));
+}
