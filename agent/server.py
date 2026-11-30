@@ -20,6 +20,7 @@ from urllib.parse import unquote, urlsplit
 import audio
 import pairing_qr
 from metrics import Metrics
+from tls_identity import first_certificate, persistent_identity
 from videos import VideoLibrary, send_video
 
 GUI = Path(__file__).resolve().parents[1] / "gui"
@@ -317,6 +318,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--admin-port", type=int, default=8766)
     parser.add_argument("--port", type=int, default=8767)
+    parser.add_argument("--wifi", action="store_true", help="Yerel Wi-Fi ve kalıcı TLS kimliğini aç")
     parser.add_argument("--wifi-port", type=int, default=8768)
     parser.add_argument("--cert", type=Path, help="Wi-Fi TLS sertifikası (PEM)")
     parser.add_argument("--key", type=Path, help="Wi-Fi TLS özel anahtarı (PEM)")
@@ -328,7 +330,18 @@ def main():
         parser.error("--videos mevcut bir dizin olmalı")
     if bool(args.cert) != bool(args.key):
         parser.error("--cert ve --key birlikte verilmeli")
+    if args.wifi or args.cert:
+        try:
+            from discovery import Discovery, hostname
+        except ImportError:
+            parser.error("Wi-Fi için: python -m pip install -r agent/requirements-wifi.txt")
     agent = Agent(args.state, args.name)
+    if args.wifi and not args.cert:
+        identity = args.state.with_name(args.state.name + ".tls.pem")
+        try:
+            args.cert = args.key = persistent_identity(identity, hostname(agent.identify()["id"]))
+        except ImportError:
+            parser.error("TLS kimliği için: python -m pip install -r agent/requirements-wifi.txt")
     agent.library = VideoLibrary(args.videos)
     with ExitStack() as stack:
         agent.metrics = stack.enter_context(Metrics(agent.path.parent))
@@ -337,12 +350,10 @@ def main():
         listeners = [usb]
         admin.transport = {"usbPort": usb.server_port, "wifiPort": None}
         if args.cert:
-            from discovery import Discovery, hostname
-
             context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             context.minimum_version = ssl.TLSVersion.TLSv1_2
             context.load_cert_chain(args.cert, args.key)
-            der = ssl.PEM_cert_to_DER_cert(args.cert.read_text(encoding="ascii"))
+            der = ssl.PEM_cert_to_DER_cert(first_certificate(args.cert.read_text(encoding="ascii")))
             agent.wifi_pin = hashlib.sha256(der).hexdigest()
             wifi = stack.enter_context(build_server(("0.0.0.0", args.wifi_port), agent, False, True))
             agent.wifi_port = wifi.server_port

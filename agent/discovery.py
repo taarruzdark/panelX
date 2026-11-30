@@ -3,6 +3,9 @@ import ipaddress
 import socket
 import threading
 
+import ifaddr
+from zeroconf import IPVersion, ServiceInfo, Zeroconf
+
 SERVICE_TYPE = "_yerelpanel._tcp.local."
 
 
@@ -12,9 +15,6 @@ def hostname(agent_id):
 
 class Discovery:
     def __init__(self, agent_id, port):
-        import ifaddr
-        from zeroconf import IPVersion, ServiceInfo, Zeroconf
-
         self.ifaddr = ifaddr
         self.info_class = ServiceInfo
         self.name = f"YerelPanel-{agent_id}.{SERVICE_TYPE}"

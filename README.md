@@ -50,15 +50,18 @@ Ajan kimliği ve eşleşmeler kullanıcı dizinindeki `.yerel-panel/agent.json` 
 
 Tableti bağla, `adb reverse tcp:8767 tcp:8767` komutunu çalıştır ve yönetim ekranında bir kod üret. Android uygulamasında kodu girerek ajanı kaydet. **Tabletten video seç** düğmesi Android’in dosya seçicisinden video açar. İlk eşleştirme USB koduyla veya Wi-Fi anahtarıyla yapılabilir.
 
-### Şifreli yerel Wi-Fi
+### macOS, Windows ve Linux kurulumu
 
-Wi-Fi keşfi için geliştirme veya kurulum aşamasında `python3 -m pip install -r agent/requirements-wifi.txt` çalıştır. Çalışma sırasında DNS-SD paketleri yerel ağda duyurulur. Bir kez sertifika oluştur ve sonraki başlatmalarda aynı dosyaları kullan:
+Python 3.9 veya üzeriyle proje kökünde bir kez `python agent/setup.py` çalıştır. macOS ve Linux’ta komut adın `python3` olabilir. Kurulum yalıtılmış `.venv` dizinini hazırlar ve işletim sistemine uygun başlatma komutunu yazdırır.
 
-```sh
-openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
-  -subj '/CN=Yerel Panel' -keyout agent-key.pem -out agent-cert.pem
-python3 agent/server.py --cert agent-cert.pem --key agent-key.pem
-```
+| Sistem | Wi-Fi ajanını başlat |
+| --- | --- |
+| macOS ve Linux | `.venv/bin/python agent/server.py --wifi` |
+| Windows PowerShell | `.\.venv\Scripts\python.exe agent/server.py --wifi` |
+
+`--wifi` ilk açılışta ajan verisinin yanına bir TLS kimliği oluşturur ve sonraki açılışlarda aynı sertifikayı kullanır. Hazır sertifikan varsa `--cert` ve `--key` kullanabilirsin. Mevcut eşleşmeleri korumak için kullandıkları sertifikayı ve ajan veri dosyasını aynı tut. TLS dosyası özel anahtar içerir.
+
+Kurulum paketleri bir kez edinir. Hazır wheel diziniyle çevrimdışı kurulum için `python agent/setup.py --wheels /paket/dizini` kullan. Yalnızca USB kullanacaksan `--usb-only` ile kur ve ajanı `--wifi` olmadan başlat.
 
 Yönetim ekranından **Kod oluştur** seç. USB üzerinden sekiz haneli kodu yazabilirsin. Kablo kullanmadan eşleştirmek için tablette **Eşleştirme QR kodunu tara** seçeneğini aç, yönetimdeki QR kodunu okut ve **Bilgisayarı eşleştir** düğmesine dokun. Kamerayı kullanamıyorsan aynı ekrandaki **Wi-Fi eşleştirme anahtarını** tablet uygulamasındaki alana yapıştır. QR kodu ajan üzerinde üretilir ve kamera görüntüsü tablette işlenir. Anahtar iki dakika geçerlidir ve tek kullanımlıktır. Tablet ajanın kimliğini ve sertifika parmak izini kaydeder. Android’de bilgisayar adına dokunduğunda uygulama güncel ağ adresini DNS-SD üzerinden bulur ve HTTPS bağlantısını kayıtlı sertifikayla doğrular. Wi-Fi erişilemezse aynı bilgisayara takılı USB bağlantısını dener. Wi-Fi etkinleştirmeden önce eşleşen tabletler veya sertifika değişen bilgisayarlar için yeni bir eşleşme oluştur. Önceki eşleşmeyi yönetim arayüzünden kaldırabilirsin.
 
