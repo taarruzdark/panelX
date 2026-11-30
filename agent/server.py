@@ -50,6 +50,7 @@ class Agent:
         self.path = path
         self.lock = threading.Lock()
         self.code = ""
+        self.wifi_code = ""
         self.expires = 0
         self.attempts = 0
         self.wifi_pin = None
@@ -122,11 +123,18 @@ class Agent:
             self.code = f"{secrets.randbelow(100_000_000):08d}"
             self.expires = time.monotonic() + PAIR_SECONDS
             self.attempts = PAIR_ATTEMPTS
-            return {"code": self.code, "seconds": PAIR_SECONDS}
+            result = {"code": self.code, "seconds": PAIR_SECONDS}
+            self.wifi_code = ""
+            if self.wifi_pin and self.wifi_port:
+                self.wifi_code = secrets.token_urlsafe(18)
+                result["wifiKey"] = (
+                    f"yp1.{self.data['id']}.{self.wifi_port}.{self.wifi_pin}.{self.wifi_code}"
+                )
+            return result
 
-    def pair(self, body):
+    def pair(self, body, wireless=False):
         code, name = body.get("code"), body.get("name")
-        if not isinstance(code, str) or not code.isascii() or len(code) != 8:
+        if not isinstance(code, str) or not code.isascii() or len(code) != (24 if wireless else 8):
             return None
         if not isinstance(name, str) or not 1 <= len(name.strip()) <= 64:
             return None
@@ -134,7 +142,8 @@ class Agent:
             if self.attempts == 0 or time.monotonic() >= self.expires:
                 return None
             self.attempts -= 1
-            if not hmac.compare_digest(code, self.code):
+            expected = self.wifi_code if wireless else self.code
+            if not hmac.compare_digest(code, expected):
                 return None
             token, key = secrets.token_urlsafe(32), secrets.token_hex(16)
             entry = {"name": name.strip(), "hash": hashlib.sha256(token.encode()).hexdigest()}
@@ -266,8 +275,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond({"error": "Geçersiz ses işlemi."}, 400)
             done = audio.execute(action)
             return self.respond({"applied": done}, 200 if done else 503)
-        elif self.path == "/v1/pair" and not self.server.wireless:
-            result = self.agent.pair(body)
+        elif self.path == "/v1/pair":
+            result = self.agent.pair(body, self.server.wireless)
             if result:
                 return self.respond(result, 201)
             return self.respond({"error": "Kod geçersiz, kullanılmış veya süresi dolmuş."}, 403)

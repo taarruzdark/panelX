@@ -48,7 +48,7 @@ Ajan kimliği ve eşleşmeler kullanıcı dizinindeki `.yerel-panel/agent.json` 
 
 `android/build.sh` için JDK, Android 35 platformu ve Build Tools 35 gerekir. JDK dizinini `JAVA_HOME`, platformun `android.jar` dosyasını `ANDROID_JAR` ve derleme araçları dizinini `ANDROID_BUILD_TOOLS` ile belirt. Komut debug imzalı `android/build/Yerel-Panel.apk` dosyasını üretir.
 
-Tableti bağla, `adb reverse tcp:8767 tcp:8767` komutunu çalıştır ve yönetim ekranında bir kod üret. Android uygulamasında kodu girerek ajanı kaydet. **Tabletten video seç** düğmesi Android’in dosya seçicisinden video açar. İlk eşleştirme USB tüneli üzerinden yapılır; Wi-Fi kullanımı aşağıda açıklanır.
+Tableti bağla, `adb reverse tcp:8767 tcp:8767` komutunu çalıştır ve yönetim ekranında bir kod üret. Android uygulamasında kodu girerek ajanı kaydet. **Tabletten video seç** düğmesi Android’in dosya seçicisinden video açar. İlk eşleştirme USB koduyla veya Wi-Fi anahtarıyla yapılabilir.
 
 ### Şifreli yerel Wi-Fi
 
@@ -60,7 +60,7 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
 python3 agent/server.py --cert agent-cert.pem --key agent-key.pem
 ```
 
-İlk eşleştirmeyi USB üzerinden yap. Tablet bu işlemde ajanın kimliğini ve sertifika parmak izini kaydeder. Android’de bilgisayar adına dokunduğunda uygulama güncel ağ adresini DNS-SD üzerinden bulur ve HTTPS bağlantısını kayıtlı sertifikayla doğrular. Wi-Fi erişilemezse aynı bilgisayara takılı USB bağlantısını dener. Wi-Fi etkinleştirmeden önce eşleşen tabletleri veya sertifika değişen bilgisayarları USB üzerinden tekrar eşleştir. Önceki eşleşmeyi yönetim arayüzünden kaldırabilirsin.
+Yönetim ekranından **Kod oluştur** seç. USB üzerinden sekiz haneli kodu yazabilirsin. Kablo kullanmadan eşleştirmek için aynı ekrandaki **Wi-Fi eşleştirme anahtarını** tablet uygulamasındaki alana yapıştır. Anahtar iki dakika geçerlidir ve tek kullanımlıktır. Tablet ajanın kimliğini ve sertifika parmak izini kaydeder. Android’de bilgisayar adına dokunduğunda uygulama güncel ağ adresini DNS-SD üzerinden bulur ve HTTPS bağlantısını kayıtlı sertifikayla doğrular. Wi-Fi erişilemezse aynı bilgisayara takılı USB bağlantısını dener. Wi-Fi etkinleştirmeden önce eşleşen tabletler veya sertifika değişen bilgisayarlar için yeni bir eşleşme oluştur. Önceki eşleşmeyi yönetim arayüzünden kaldırabilirsin.
 
 ## Video ve Hızlı Kontroller
 
@@ -69,7 +69,7 @@ python3 agent/server.py --cert agent-cert.pem --key agent-key.pem
 - **YouTube veya web sayfası:** Yönetimde **Video kaynakları** bölümünden HTTPS adresini ekle. Tablette bağlantıya dokunduğunda Android onu uygun uygulamaya veya tarayıcıya açar. Sitenin oturum ve oynatma kuralları geçerlidir. Panel adresleri kendiliğinden açmaz.
 - **Hızlı Kontroller:** Yerel oynatıcı için oynat/duraklat. macOS’ta ve `wpctl` veya `pactl` bulunan Linux oturumlarında bilgisayarın ses kontrolleri de görünür.
 
-İlk Android sürümünün alt sınırı Android 7 (API 24). Bu geliştirme sürümünde ilk eşleşme USB ile yapılır; sonraki bağlantılar Wi-Fi üzerinden kurulabilir.
+İlk Android sürümünün alt sınırı Android 7 (API 24). İlk eşleşme ve sonraki bağlantılar Wi-Fi üzerinden kurulabilir.
 
 Yönetim ekranındaki `yp-<ajan-kimliği>.local` adı ve DNS-SD hizmet kimliği sabittir. Tablet profili IP adresi saklamaz. Bir bilgisayarı seçtiğinde uygulama yeniden keşif yapar; ajan da ağ arayüzünün adresi değiştiğinde duyurusunu günceller. DHCP değişikliği yeni bağlantıda yeniden eşleştirme gerektirmez.
 

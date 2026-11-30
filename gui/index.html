@@ -28,9 +28,15 @@
       </section>
       <section class="pair" aria-labelledby="pair-title">
         <h2 id="pair-title">Cihaz eşleştir</h2>
-        <p>Kodu tabletin bağlantı ekranına gir.</p>
+        <p>USB kodunu gir veya Wi-Fi anahtarını tablet uygulamasına yapıştır.</p>
         <button id="generate" type="button" disabled>Kod oluştur</button>
         <p id="code" aria-live="polite" hidden></p>
+        <div id="wifi-pair" hidden>
+          <label for="wifi-key">Wi-Fi eşleştirme anahtarı</label>
+          <input id="wifi-key" readonly autocomplete="off" spellcheck="false">
+          <button id="copy-wifi" type="button">Anahtarı kopyala</button>
+          <p id="copy-status" role="status"></p>
+        </div>
         <p id="expiry"></p>
       </section>
     </div>

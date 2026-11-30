@@ -29,3 +29,6 @@ ul{padding:0;margin:14px 0 0;list-style:none}li{padding:12px 0;border-top:1px so
 .metrics dt{font-size:.84rem;color:var(--muted)}.metrics dd{margin:5px 0 0;font-size:1.3rem;font-weight:700;font-variant-numeric:tabular-nums}
 .metrics dd.network{font-size:.9rem;line-height:1.5}.metrics meter{width:100%;height:7px;accent-color:var(--accent)}
 @media(max-width:760px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#wifi-pair{margin-top:16px}#wifi-pair label{display:block;font-size:.85rem;color:var(--muted)}
+#wifi-key{width:100%;min-height:40px;padding:8px;margin-top:6px;border-radius:8px;border:1px solid var(--stroke);background:var(--canvas);color:var(--ink);font:.8rem ui-monospace,monospace}

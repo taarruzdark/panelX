@@ -14,6 +14,12 @@ async function request(path, body) {
 function updateCountdown() {
   const seconds = Math.max(0, Math.ceil((expires - performance.now()) / 1000));
   byId('code').hidden = !seconds;
+  const key = byId('wifi-key');
+  if (!seconds) {
+    key.value = '';
+    byId('copy-status').textContent = '';
+  }
+  byId('wifi-pair').hidden = !seconds || !key.value;
   byId('expiry').textContent = seconds ? seconds + ' saniye kaldı' : '';
 }
 
@@ -71,8 +77,10 @@ byId('generate').addEventListener('click', async () => {
   const button = byId('generate');
   button.disabled = true;
   try {
-    const {code, seconds} = await request('/api/code', {});
+    const {code, seconds, wifiKey} = await request('/api/code', {});
     byId('code').textContent = code;
+    byId('wifi-key').value = wifiKey || '';
+    byId('copy-status').textContent = '';
     expires = performance.now() + seconds * 1000;
     updateCountdown();
   } catch (error) {
@@ -81,6 +89,18 @@ byId('generate').addEventListener('click', async () => {
     button.disabled = false;
   }
 });
+byId('copy-wifi').addEventListener('click', async () => {
+  const key = byId('wifi-key');
+  if (!key.value) return;
+  try {
+    await navigator.clipboard.writeText(key.value);
+    byId('copy-status').textContent = 'Anahtar kopyalandı.';
+  } catch {
+    key.select();
+    byId('copy-status').textContent = 'Seçili anahtarı kopyala.';
+  }
+});
+
 function renderMetrics(metrics = {}) {
   function percentage(item) { return item?.total > 0 ? 100 * item.used / item.total : null; }
   for (const [key, value] of Object.entries({

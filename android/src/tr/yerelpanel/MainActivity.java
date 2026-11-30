@@ -125,27 +125,36 @@ public final class MainActivity extends Activity {
         name.setText(android.os.Build.MODEL);
         page.addView(name);
         EditText code = new EditText(this);
-        code.setHint("8 haneli USB eşleşme kodu");
-        code.setInputType(InputType.TYPE_CLASS_NUMBER);
+        code.setHint("USB kodu veya Wi-Fi anahtarı");
+        code.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(150)});
         code.setSingleLine(true);
         page.addView(code);
-        Button pair = button("USB üzerinden eşleştir");
+        Button pair = button("Bilgisayarı eşleştir");
         page.addView(pair);
         status = text("", 16);
         page.addView(status);
         pair.setOnClickListener(view -> {
-            String pin = code.getText().toString().trim();
+            PairingKey key = PairingKey.parse(code.getText().toString().trim());
             String label = name.getText().toString().trim();
-            if (!pin.matches("[0-9]{8}") || label.isEmpty() || label.length() > 64) {
-                status.setText("Tablet adını ve 8 haneli kodu gir.");
+            if (key == null || label.isEmpty() || label.length() > 64) {
+                status.setText("Tablet adını ve geçerli USB kodunu veya Wi-Fi anahtarını gir.");
                 return;
             }
             pair.setEnabled(false);
             worker.execute(() -> {
                 try {
-                    JSONObject body = new JSONObject().put("name", label).put("code", pin);
-                    JSONObject result = request(usb("/v1/pair"), null, body);
+                    JSONObject body = new JSONObject().put("name", label).put("code", key.code);
+                    InetSocketAddress endpoint = null;
+                    if (key.isWireless()) {
+                        endpoint = new WifiAgent(this).locate(key.agentId, key.port);
+                        JSONObject peer = request(open(endpoint, "/v1/identify", key.pin), null, null);
+                        if (!key.agentId.equals(peer.getString("id"))) throw new IOException("Wrong agent");
+                    }
+                    JSONObject result = request(open(endpoint, "/v1/pair", key.pin), null, body);
                     String id = result.getJSONObject("agent").getString("id");
+                    if (key.isWireless() && (!key.agentId.equals(id) ||
+                            !key.pin.equals(result.optString("wifiPin")))) throw new IOException("Wrong agent");
                     runOnUiThread(() -> {
                         try {
                             profiles.put(id, result);
@@ -161,7 +170,9 @@ public final class MainActivity extends Activity {
                     });
                 } catch (Exception failed) {
                     runOnUiThread(() -> {
-                        status.setText("Eşleşme başarısız. USB bağlantısını ve kodu kontrol et.");
+                        status.setText(key.isWireless()
+                                ? "Wi-Fi eşleşmesi başarısız. Aynı ağda olduğunu ve anahtarın süresini kontrol et."
+                                : "Eşleşme başarısız. USB bağlantısını ve kodu kontrol et.");
                         pair.setEnabled(true);
                     });
                 }
