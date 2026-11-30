@@ -89,17 +89,17 @@ Android, uygulama öndeyken kayıtlı bilgisayarların kartlarını yeniler. Bir
 
 Tablet uygulaması tam ekran çalışır. Sayfalar arasında parmağınla yana kaydır; alttaki noktalar sayfayı gösterir. Sağ alttaki ayar düğmesi veya saate uzun basmak **Ayarlar**’ı açar.
 
-**Ayarlar › Sayfalar** her sayfayı 12 × 6 bir ızgara olarak gösterir. Bir widget’ı sürükleyerek taşı, sağ alt köşesinden çekerek boyutlandır, aşağıdaki katalogdan yenisini ekle. Widget’lar üst üste binemez ve değişiklikler hemen kaydedilir. Yeni sayfa bir şablonla (Ana ekran, Sistem, Masa, Medya, Ev, Yapay zekâ, Kontrol) veya boş başlar. Tablet dikey tutulduğunda widget’lar okuma sırasıyla altı sütuna dizilir.
+**Ayarlar › Sayfalar** her sayfayı 12 × 6 bir ızgara olarak gösterir. Bir widget’ı sürükleyerek taşı, sağ alt köşesinden çekerek boyutlandır, aşağıdaki katalogdan yenisini ekle. Widget’lar üst üste binemez ve değişiklikler hemen kaydedilir. Yeni sayfa bir şablonla (Ana ekran, Sistem, Masa, Medya, Ev, Yapay zekâ, Kontrol, Zaman, Mac) veya boş başlar. Dünya saatleri ve geri sayım gibi ayarı olan bir widget’ı seçince **Ayarlar** düğmesi şehirleri veya hedef tarihi değiştirir. Tablet dikey tutulduğunda widget’lar okuma sırasıyla altı sütuna dizilir.
 
 | Grup | Widget’lar |
 | --- | --- |
-| Zaman | Saat, analog saat, zaman ilerlemesi, Pomodoro, kronometre |
-| Bilgisayar | Halka göstergeler, işlemci ve ağ grafikleri, bellek ve diskler, donanım listesi, bilgisayarlar, kısayollar, medya tuşları, video, Touch Bar |
+| Zaman | Saat, analog saat, Türkçe kelime saati, dünya saatleri, takvim, zaman ilerlemesi, geri sayım, hızlı zamanlayıcı, Pomodoro, kronometre |
+| Bilgisayar | Halka göstergeler, işlemci ve ağ grafikleri, bellek ve diskler, donanım listesi, süreçler, diskler, ses düzeyi, Docker konteynerleri, cihaz pilleri, bilgisayarlar, kısayollar, medya tuşları, video, Touch Bar |
 | Yapay zekâ | Claude Code ve Codex oturumları, kotalar |
-| Kişisel | Not, kontrol listesi, sayaç, başlık |
+| Kişisel | Not, kontrol listesi, sayaç, nefes egzersizi, tablet pili, başlık |
 | Veri ve ev | Gelen webhook değerleri, Home Assistant |
 
-Not, kontrol listesi, sayaç, kronometre ve Pomodoro tabletin uygulama alanına kaydedilir ve bilgisayar olmadan çalışır. Odak süresi 25, mola 5 dakikadır. Panel açıkken ekran kapanmaz.
+Zaman ve kişisel widget’lar tabletin uygulama alanına kaydedilir ve bilgisayar olmadan çalışır. Süreçler, diskler, Docker ve cihaz pilleri yalnızca bu bilgisayarda okunur ve salt okunurdur; ajan bunları yalnızca son bir dakikada bir tablet sorduysa ölçer. Ses düzeyi kaydırıcısı Mac’in çıkış sesini 0–100 arasında ayarlar. Cihaz pilleri macOS’ta `ioreg` ve `system_profiler` ile Apple klavye, fare, trackpad ve AirPods türü kulaklıklardan okunur. Odak süresi 25, mola 5 dakikadır. Panel açıkken ekran kapanmaz.
 
 ## Yapay zekâ oturumları ve kotaları
 

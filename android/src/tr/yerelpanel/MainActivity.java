@@ -773,6 +773,13 @@ public final class MainActivity extends Activity implements Widgets.Host {
         } catch (JSONException ignored) {}
     }
 
+    @Override public void volume(int level) {
+        try {
+            command("/v1/audio", new JSONObject().put("action", "set").put("level", Math.max(0, Math.min(100, level))),
+                    "Bilgisayarın sesi değiştirilemedi.", null, null);
+        } catch (JSONException ignored) {}
+    }
+
     @Override public void launch(String id, String title) {
         try {
             command("/v1/shortcut", new JSONObject().put("id", id), "Kısayol çalıştırılamadı.", null, title + " açılıyor.");

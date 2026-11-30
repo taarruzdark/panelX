@@ -137,6 +137,14 @@ final class BoardEditor extends LinearLayout {
             TextView name = style.text(selected.kind.title + "   " + selected.width + " × " + selected.height
                     + "   ·   sütun " + (selected.column + 1) + ", satır " + (selected.row + 1), 16, WorkspaceStyle.INK, true);
             selection.addView(name, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            if (WidgetOptions.configurable(selected.kind)) {
+                Button settings = style.pill("Ayarlar", false);
+                Board.Widget target = selected;
+                settings.setOnClickListener(v -> WidgetOptions.configure(getContext(), style, target, this::commit));
+                LayoutParams p = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, style.dp(44));
+                p.setMarginEnd(style.dp(8));
+                selection.addView(settings, p);
+            }
             Button remove = style.pill("Kaldır", false);
             remove.setTextColor(WorkspaceStyle.RED);
             remove.setOnClickListener(v -> {

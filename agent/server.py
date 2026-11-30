@@ -25,6 +25,7 @@ import webhooks
 from home_assistant import HomeAssistant
 from metrics import Metrics
 from touchbar import TouchBar
+from extras import Extras
 from tls_identity import first_certificate, persistent_identity
 from videos import VideoLibrary, send_video, valid_link
 
@@ -57,6 +58,7 @@ class Agent:
         self.shortcuts = desktop_actions.commands()
         self.ai = AiSessions()
         self.touchbar = TouchBar()
+        self.extras = Extras()
         self.path = path
         self.lock = threading.Lock()
         self.code = ""
@@ -344,7 +346,8 @@ class Handler(BaseHTTPRequestHandler):
                                          "metrics": self.agent.metrics.snapshot,
                                          "shortcuts": self.agent.list_shortcuts(enabled_only=True),
                                          "webhooks": self.agent.webhook_cards(), "home": self.agent.home_status(),
-                                         "ai": self.agent.ai.snapshot(), "touchbar": self.agent.touchbar.status()})
+                                         "ai": self.agent.ai.snapshot(), "touchbar": self.agent.touchbar.status(),
+                                         "extras": self.agent.extras.snapshot()})
                 if self.path == "/v1/videos":
                     return self.respond({"files": self.agent.library.items(), "links": self.agent.links()})
                 path = self.agent.library.find(unquote(self.path[len("/v1/video/"):]))
@@ -421,6 +424,9 @@ class Handler(BaseHTTPRequestHandler):
             if not self.agent.authorized(self.headers.get("Authorization", "")):
                 return self.respond({"error": "Eşleşme gerekli."}, 401)
             action = body.get("action")
+            if action == "set":
+                done = audio.set_level(body.get("level"))
+                return self.respond({"applied": done}, 200 if done else 400)
             if not isinstance(action, str) or action not in audio.ACTIONS:
                 return self.respond({"error": "Geçersiz ses işlemi."}, 400)
             done = audio.execute(action)

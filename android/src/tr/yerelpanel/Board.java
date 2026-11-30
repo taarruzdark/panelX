@@ -20,6 +20,11 @@ final class Board {
         PROGRESS("Zaman ilerlemesi", TIME, "Gün, hafta, ay ve yıl", 4, 2, 3, 2),
         POMODORO("Pomodoro", TIME, "Odak ve mola sayacı", 4, 3, 3, 2),
         STOPWATCH("Kronometre", TIME, "Başlat, duraklat, sıfırla", 3, 2, 2, 2),
+        WORLD("Dünya saatleri", TIME, "Seçtiğin şehirlerde saat", 4, 3, 3, 2),
+        COUNTDOWN("Geri sayım", TIME, "Bir tarihe kalan süre", 3, 2, 2, 2),
+        TIMER("Hızlı zamanlayıcı", TIME, "Hazır sürelerle alarm", 3, 3, 3, 2),
+        WORD_CLOCK("Kelime saati", TIME, "Saati Türkçe cümleyle söyler", 4, 3, 3, 2),
+        CALENDAR("Takvim", TIME, "Bu ayın takvimi", 4, 4, 3, 3),
         CPU("İşlemci", COMPUTER, "Halka gösterge", 2, 3, 2, 2),
         MEMORY("Bellek", COMPUTER, "Halka gösterge", 2, 3, 2, 2),
         DISK("Disk", COMPUTER, "Halka gösterge", 2, 3, 2, 2),
@@ -27,6 +32,11 @@ final class Board {
         CPU_CHART("İşlemci grafiği", COMPUTER, "Son iki dakikanın yükü", 6, 3, 3, 2),
         SYSTEM("Bellek ve diskler", COMPUTER, "Kullanım çubukları", 4, 3, 3, 2),
         HARDWARE("Donanım", COMPUTER, "Kullanım çubukları, bellek baskısı, pil ve açık kalma süresi", 4, 4, 3, 3),
+        PROCESSES("Süreçler", COMPUTER, "En çok işlemci kullanan uygulamalar", 4, 4, 3, 3),
+        VOLUME("Ses düzeyi", COMPUTER, "Mac sesini kaydırarak ayarla", 4, 1, 3, 1),
+        DISKS("Diskler", COMPUTER, "Bağlı disklerin doluluğu", 4, 2, 3, 2),
+        DOCKER("Konteynerler", COMPUTER, "Docker konteynerlerinin durumu", 4, 3, 3, 2),
+        DEVICES("Cihaz pilleri", COMPUTER, "Klavye, fare, kulaklık pilleri", 4, 2, 3, 2),
         COMPUTERS("Bilgisayarlar", COMPUTER, "Eşleşmiş bilgisayarlar arasında geçiş", 4, 2, 3, 1),
         TOUCHBAR("Touch Bar", COMPUTER, "Öndeki Mac uygulamasına göre değişen tuşlar", 12, 1, 6, 1),
         SHORTCUTS("Kısayollar", COMPUTER, "Mac uygulamalarını aç", 6, 3, 2, 1),
@@ -37,6 +47,8 @@ final class Board {
         NOTE("Not", PERSONAL, "Tabletten düzenlenen not", 4, 3, 2, 2),
         CHECKLIST("Kontrol listesi", PERSONAL, "Yapılacaklar", 4, 3, 3, 2),
         COUNTER("Sayaç", PERSONAL, "Dokun, artır", 2, 2, 2, 2),
+        BREATHE("Nefes", PERSONAL, "Kutu nefesi: 4 al, 4 tut, 4 ver, 4 tut", 3, 3, 2, 2),
+        TABLET_BATTERY("Tablet pili", PERSONAL, "Bu tabletin şarjı", 2, 3, 2, 2),
         TITLE("Başlık", PERSONAL, "Sayfanın adı", 4, 1, 2, 1),
         WEBHOOKS("Gelen değerler", DATA, "Webhook ile gönderilen değerler", 6, 2, 2, 1),
         HOME("Home Assistant", DATA, "Sensörler ve anahtarlar", 6, 2, 2, 1);
@@ -59,6 +71,8 @@ final class Board {
         final String id;
         final Kind kind;
         int column, row, width, height;
+        /** Per-widget settings, such as the cities of a world clock. */
+        JSONObject options = new JSONObject();
 
         Widget(String id, Kind kind, int column, int row, int width, int height) {
             this.id = id;
@@ -124,8 +138,9 @@ final class Board {
         return sorted;
     }
 
-    static final String[] TEMPLATES = {"Ana ekran", "Sistem", "Masa", "Medya", "Ev", "Yapay zekâ", "Kontrol", "Boş sayfa"};
-    static final int AI_TEMPLATE = 5, CONTROL_TEMPLATE = 6, EMPTY_TEMPLATE = 7;
+    static final String[] TEMPLATES = {"Ana ekran", "Sistem", "Masa", "Medya", "Ev", "Yapay zekâ", "Kontrol", "Zaman", "Mac",
+            "Boş sayfa"};
+    static final int AI_TEMPLATE = 5, CONTROL_TEMPLATE = 6, TIME_TEMPLATE = 7, MAC_TEMPLATE = 8, EMPTY_TEMPLATE = 9;
 
     static Board template(int index, String name) {
         Board board = new Board(UUID.randomUUID().toString(), name);
@@ -154,6 +169,13 @@ final class Board {
             case 6:
                 return board.put(Kind.CLOCK, 0, 0, 4, 3).put(Kind.AI_SESSIONS, 4, 0, 8, 3)
                         .put(Kind.SHORTCUTS, 0, 3, 6, 2).put(Kind.MEDIA, 6, 3, 6, 2).put(Kind.TOUCHBAR, 0, 5, 12, 1);
+            case 7:
+                return board.put(Kind.WORD_CLOCK, 0, 0, 4, 3).put(Kind.WORLD, 4, 0, 4, 3).put(Kind.CALENDAR, 8, 0, 4, 4)
+                        .put(Kind.COUNTDOWN, 0, 3, 4, 3).put(Kind.TIMER, 4, 3, 4, 3).put(Kind.BREATHE, 8, 4, 4, 2);
+            case 8:
+                return board.put(Kind.HARDWARE, 0, 0, 4, 4).put(Kind.PROCESSES, 4, 0, 4, 4).put(Kind.DOCKER, 8, 0, 4, 3)
+                        .put(Kind.DEVICES, 8, 3, 4, 3).put(Kind.DISKS, 0, 4, 4, 2).put(Kind.VOLUME, 4, 4, 4, 1)
+                        .put(Kind.MEDIA, 4, 5, 4, 1);
             default:
                 return board;
         }
@@ -165,6 +187,8 @@ final class Board {
         boards.add(template(1, "Sistem"));
         boards.add(template(2, "Masa"));
         boards.add(template(AI_TEMPLATE, "Yapay zekâ"));
+        boards.add(template(TIME_TEMPLATE, "Zaman"));
+        boards.add(template(MAC_TEMPLATE, "Mac"));
         return boards;
     }
 
@@ -185,7 +209,10 @@ final class Board {
                         int c = item.getInt("c"), r = item.getInt("r");
                         int w = Math.max(kind.minWidth, item.getInt("w")), h = Math.max(kind.minHeight, item.getInt("h"));
                         if (board.fits(null, c, r, w, h)) {
-                            board.widgets.add(new Widget(item.optString("id", UUID.randomUUID().toString()), kind, c, r, w, h));
+                            Widget widget = new Widget(item.optString("id", UUID.randomUUID().toString()), kind, c, r, w, h);
+                            JSONObject options = item.optJSONObject("o");
+                            if (options != null) widget.options = options;
+                            board.widgets.add(widget);
                         }
                     } catch (IllegalArgumentException | JSONException unknown) {
                         // Widgets from a newer build are skipped instead of breaking the page.
@@ -217,6 +244,15 @@ final class Board {
             }
             preferences.edit().putBoolean("touchbarAdded", true).apply();
         }
+        // The local widget batch arrives as a "Zaman" and a "Mac" page, once.
+        if (!preferences.getBoolean("localBatchAdded", false)) {
+            if (boards.size() + 2 <= MAX_PAGES) {
+                boards.add(template(TIME_TEMPLATE, "Zaman"));
+                boards.add(template(MAC_TEMPLATE, "Mac"));
+                write(preferences, boards);
+            }
+            preferences.edit().putBoolean("localBatchAdded", true).apply();
+        }
         return boards;
     }
 
@@ -226,8 +262,10 @@ final class Board {
             for (Board board : boards) {
                 JSONArray items = new JSONArray();
                 for (Widget w : board.widgets) {
-                    items.put(new JSONObject().put("id", w.id).put("kind", w.kind.name())
-                            .put("c", w.column).put("r", w.row).put("w", w.width).put("h", w.height));
+                    JSONObject item = new JSONObject().put("id", w.id).put("kind", w.kind.name())
+                            .put("c", w.column).put("r", w.row).put("w", w.width).put("h", w.height);
+                    if (w.options.length() > 0) item.put("o", w.options);
+                    items.put(item);
                 }
                 saved.put(new JSONObject().put("id", board.id).put("name", board.name).put("widgets", items));
             }

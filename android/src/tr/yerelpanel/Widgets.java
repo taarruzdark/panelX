@@ -52,6 +52,7 @@ final class Widgets {
         void say(String message);
         void openSettings();
         void touchbar(String bundle, String key, Runnable done);
+        void volume(int level);
         String pageName(View widget);
     }
 
@@ -79,6 +80,9 @@ final class Widgets {
             case HOME: return home(context, style, host);
             case AI_SESSIONS: return aiSessions(context, style);
             case TOUCHBAR: return new TouchStrip(context, style, host, host::touchbar);
+            case WORLD: case COUNTDOWN: case TIMER: case WORD_CLOCK: case CALENDAR: case BREATHE:
+            case TABLET_BATTERY: case PROCESSES: case VOLUME: case DISKS: case DOCKER: case DEVICES:
+                return More.create(context, style, host, widget);
             case AI_QUOTA: return aiQuota(context, style);
             default: return Personal.create(context, style, host, widget);
         }

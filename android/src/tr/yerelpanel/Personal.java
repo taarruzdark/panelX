@@ -48,7 +48,7 @@ final class Personal {
     }
 
     /** Repeats an action every second while the view is on screen. */
-    private static void everySecond(View view, Runnable action) {
+    static void everySecond(View view, Runnable action) {
         Runnable[] loop = new Runnable[1];
         loop[0] = () -> {
             action.run();

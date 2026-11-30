@@ -22,6 +22,31 @@ def backend():
     return None, None
 
 
+def set_level(level):
+    """Sets the output volume to a whole percentage between 0 and 100."""
+    if not isinstance(level, int) or isinstance(level, bool) or not 0 <= level <= 100:
+        return False
+    executable, kind = backend()
+    if not executable:
+        return False
+    if kind == "mac":
+        args = ["-e", f"set volume output volume {level}"]
+    elif kind == "wpctl":
+        args = ["set-volume", "@DEFAULT_AUDIO_SINK@", f"{level}%"]
+    else:
+        args = ["set-sink-volume", "@DEFAULT_SINK@", f"{level}%"]
+    return _run(executable, args)
+
+
+def _run(executable, args):
+    try:
+        return subprocess.run([executable, *args], check=False, timeout=4,
+                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def execute(action):
     executable, kind = backend()
     if not executable or action not in ACTIONS:
