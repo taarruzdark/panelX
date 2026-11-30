@@ -80,3 +80,7 @@ Yönetim ve Android bilgisayar adını gösterir. Farklı bir görünen ad için
 Tam ölçüm desteği için ajan ortamına `python3 -m pip install -r agent/requirements.txt` ile psutil kur. macOS, Windows ve Linux’ta işlemci, kullanılabilir bellek, ajan verisinin tutulduğu disk ve tüm ağ arayüzlerinin toplu aktarım hızı saniyede bir örneklenir. Yerel yönetim ekranı ve eşleştirilmiş tablet aynı örneği okur. psutil bulunamazsa disk ölçümü gösterilir.
 
 Android, uygulama öndeyken kayıtlı bilgisayarların kartlarını yeniler. Bir kartı seçtiğinde video kaynakları ve hızlı kontroller o bilgisayara geçer. DNS-SD hizmet keşfi sonuç vermezse uygulama eşleşmedeki portu kalıcı `.local` adıyla dener. Her iki ağ yolu da aynı kayıtlı sertifikayı doğrular.
+
+## Çevrimdışı masa araçları
+
+Android’de **Masa araçlarına git** ile Pomodoro, kontrol listesi ve not defterine ulaş. Notlar ve liste tabletin uygulama alanına kaydedilir. Odak süresi 25 dakika, mola 5 dakikadır. Sayaç duraklatılabilir ve uygulama yeniden açıldığında kayıtlı süreye döner. Süre dolduğunda görünen düğmeyle sonraki aşamayı başlatabilirsin. Geniş ekranda araçlar iki sütuna yerleşir.

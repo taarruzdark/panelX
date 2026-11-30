@@ -82,6 +82,7 @@ public final class MainActivity extends Activity {
     private GridLayout profileList;
     private TextView status;
     private PanelPlayer player;
+    private DeskTools deskTools;
     private LinearLayout videoSources;
     private int selection;
     private LinearLayout quickControls;
@@ -111,6 +112,9 @@ public final class MainActivity extends Activity {
         title.setPadding(dp(10), dp(8), 0, dp(10));
         identity.addView(title);
         page.addView(identity);
+        Button tools = button("Masa araçlarına git");
+        page.addView(tools);
+        tools.setOnClickListener(view -> scroll.smoothScrollTo(0, deskTools.getTop()));
         page.addView(text("Bilgisayarlar", 22));
         profileList = new GridLayout(this);
         profileList.setColumnCount(getResources().getConfiguration().screenWidthDp >= 600 ? 2 : 1);
@@ -185,6 +189,8 @@ public final class MainActivity extends Activity {
         player = new PanelPlayer(this, () ->
                 status.setText("Video açılamadı. Bağlantıyı veya dosya biçimini kontrol et."));
         page.addView(player, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(280)));
+        deskTools = new DeskTools(this);
+        page.addView(deskTools);
         showProfiles();
     }
 
@@ -494,11 +500,13 @@ public final class MainActivity extends Activity {
     @Override protected void onStart() {
         super.onStart();
         monitoring = true;
+        deskTools.setActive(true);
         pollComputers();
     }
 
     @Override protected void onStop() {
         monitoring = false;
+        deskTools.setActive(false);
         timer.removeCallbacks(refresh);
         super.onStop();
         if (player != null) player.pause();
