@@ -56,7 +56,12 @@ final class PanelPlayer extends FrameLayout
         media = next;
         try {
             if (networkSource != null) next.setDataSource(networkSource);
-            else next.setDataSource(getContext(), localSource);
+            else if ("http".equals(localSource.getScheme())) {
+                next.setDataSource(getContext(), localSource,
+                        java.util.Collections.singletonMap("android-allow-cross-domain-redirect", "0"));
+            } else {
+                next.setDataSource(getContext(), localSource);
+            }
             Surface surface = new Surface(screen.getSurfaceTexture());
             try { next.setSurface(surface); }
             finally { surface.release(); }

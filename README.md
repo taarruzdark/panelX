@@ -69,7 +69,8 @@ Yönetim ekranından **Kod oluştur** seç. USB üzerinden sekiz haneli kodu yaz
 
 - **Tablet dosyası:** Android’de **Tabletten video seç** ile cihazdaki dosyayı aç.
 - **Bilgisayar dosyası:** Ajanı `--videos /video/klasoru` ile başlat. Bir bilgisayarı seçtiğinde Android video listesini gösterir ve seçtiğin dosyayı yetkilendirilmiş, kısmi isteklerle oynatır. Oynatıcı dosyanın tamamını tablete kaydetmez. Klasörün doğrudan içindeki desteklenen video dosyaları erişilebilir. Oynatma için Android’in ilgili biçimi desteklemesi gerekir.
-- **YouTube veya web sayfası:** Yönetimde **Video kaynakları** bölümünden HTTPS adresini ekle. Tablette bağlantıya dokunduğunda Android onu uygun uygulamaya veya tarayıcıya açar. Sitenin oturum ve oynatma kuralları geçerlidir. Panel adresleri kendiliğinden açmaz.
+- **YouTube veya web sayfası:** Yönetimde **Video kaynakları → YouTube veya web sayfası** ile HTTPS adresini ekle. Android bağlantıyı uygun uygulamaya veya tarayıcıya açar. Oynatma ve oturum koşullarını ilgili site belirler.
+- **Doğrudan video:** Kaynak türü olarak **Doğrudan video** seç. MP4 gibi bir medya dosyasına giden HTTPS adresi veya yerel ağdaki özel IPv4 / `.local` HTTP adresi, tablette gömülü oynatıcıda açılır. Panel, bağlantının seçilmesini bekler.
 - **Hızlı Kontroller:** Yerel oynatıcı için oynat/duraklat. macOS’ta ve `wpctl` veya `pactl` bulunan Linux oturumlarında bilgisayarın ses kontrolleri de görünür.
 
 İlk Android sürümünün alt sınırı Android 7 (API 24). İlk eşleşme ve sonraki bağlantılar Wi-Fi üzerinden kurulabilir.

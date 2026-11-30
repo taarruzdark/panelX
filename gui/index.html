@@ -53,7 +53,8 @@
       <p id="shared-videos"></p>
       <form id="video-form">
         <label>Başlık <input name="title" required maxlength="100"></label>
-        <label>YouTube veya web adresi <input name="url" type="url" required maxlength="2048" placeholder="https://"></label>
+        <label>Kaynak türü <select name="kind"><option value="web">YouTube veya web sayfası</option><option value="stream">Doğrudan video</option></select></label>
+        <label>Video adresi <input name="url" type="url" required maxlength="2048" placeholder="https://"></label>
         <button type="submit">Bağlantı ekle</button>
       </form>
       <ul id="video-links"></ul>

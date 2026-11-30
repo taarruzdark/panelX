@@ -492,11 +492,19 @@ public final class MainActivity extends Activity {
         for (int i = 0; links != null && i < links.length(); i++) {
             JSONObject link = links.optJSONObject(i);
             if (link == null) continue;
-            Uri uri = Uri.parse(link.optString("url"));
-            if (!"https".equals(uri.getScheme()) || uri.getHost() == null) continue;
-            Button openLink = button(link.optString("title", "Web videosu") + " · " + uri.getHost());
+            String raw = link.optString("url");
+            boolean direct = "stream".equals(link.optString("kind"));
+            if (!VideoLink.accepts(raw, direct)) continue;
+            Uri uri = Uri.parse(raw).normalizeScheme();
+            String title = link.optString("title", "Video");
+            Button openLink = button(title + " · " + (direct ? "Oynat" : uri.getHost()));
             videoSources.addView(openLink);
             openLink.setOnClickListener(view -> {
+                if (direct) {
+                    status.setText(title);
+                    player.play(uri);
+                    return;
+                }
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, uri));
                 } catch (android.content.ActivityNotFoundException missing) {

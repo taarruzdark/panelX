@@ -200,7 +200,7 @@ function renderVideos(links, videos) {
     const item = document.createElement('li');
     const title = document.createElement('span');
     const remove = document.createElement('button');
-    title.textContent = link.title;
+    title.textContent = link.title + (link.kind === 'stream' ? ' · Doğrudan video' : ' · Web');
     remove.type = 'button';
     remove.textContent = 'Kaldır';
     remove.addEventListener('click', async () => {

@@ -15,14 +15,14 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote
 
 import audio
 import desktop_actions
 import pairing_qr
 from metrics import Metrics
 from tls_identity import first_certificate, persistent_identity
-from videos import VideoLibrary, send_video
+from videos import VideoLibrary, send_video, valid_link
 
 GUI = Path(__file__).resolve().parents[1] / "gui"
 ICONS = frozenset(path.name for path in (GUI / "icons").glob("*.svg"))
@@ -79,25 +79,17 @@ class Agent:
         with self.lock:
             return self.data.get("links", [])
 
-    def save_link(self, title, url):
-        if not isinstance(title, str) or not isinstance(url, str):
+    def save_link(self, title, url, kind):
+        if not isinstance(title, str) or not 1 <= len(title.strip()) <= 100:
             return False
-        if not 1 <= len(title.strip()) <= 100 or len(url) > 2048:
-            return False
-        if any(ord(char) < 33 for char in url):
-            return False
-        try:
-            link = urlsplit(url)
-            if link.scheme != "https" or not link.hostname or link.username is not None:
-                return False
-        except ValueError:
+        if not valid_link(url, kind):
             return False
         with self.lock:
             links = self.data.get("links", [])
             if len(links) >= 30:
                 return False
             data = {**self.data, "links": [*links, {"id": secrets.token_hex(12),
-                    "title": title.strip(), "url": url}]}
+                    "title": title.strip(), "url": url, "kind": kind}]}
             self.save(data)
             self.data = data
             return True
@@ -318,7 +310,7 @@ class Handler(BaseHTTPRequestHandler):
                 updated = self.agent.set_shortcut(body.get("id"), body.get("enabled"))
                 return self.respond({"updated": updated}, 200 if updated else 400)
             if self.path == "/api/video-link":
-                saved = self.agent.save_link(body.get("title"), body.get("url"))
+                saved = self.agent.save_link(body.get("title"), body.get("url"), body.get("kind", "web"))
                 return self.respond({"saved": saved}, 201 if saved else 400)
             if self.path == "/api/delete-video-link" and isinstance(body.get("id"), str):
                 return self.respond({"deleted": self.agent.delete_link(body["id"])})

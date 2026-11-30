@@ -1,10 +1,46 @@
 """An explicitly configured directory of videos shared with paired tablets."""
+import ipaddress
 import mimetypes
 import re
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 VIDEO_TYPES = {".mp4", ".m4v", ".webm", ".mov", ".mkv", ".3gp"}
+
+
+LOCAL_V4 = tuple(ipaddress.ip_network(network) for network in (
+    "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"
+))
+
+
+def valid_link(url, kind):
+    if kind not in ("web", "stream") or not isinstance(url, str) or not 1 <= len(url) <= 2048:
+        return False
+    if not url.isascii() or any(ord(char) < 33 or ord(char) == 127 or char == "\\" for char in url):
+        return False
+    try:
+        parsed = urlsplit(url)
+        host = parsed.hostname
+        port = parsed.port
+    except ValueError:
+        return False
+    if not host or parsed.username is not None or port == 0:
+        return False
+    if parsed.scheme == "https":
+        try:
+            ipaddress.ip_address(host)
+        except ValueError:
+            return bool(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.?", host))
+        return True
+    if parsed.scheme != "http" or kind != "stream":
+        return False
+    if re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+local\.?", host):
+        return True
+    try:
+        address = ipaddress.IPv4Address(host)
+    except ipaddress.AddressValueError:
+        return False
+    return any(address in network for network in LOCAL_V4)
 
 
 class VideoLibrary:
