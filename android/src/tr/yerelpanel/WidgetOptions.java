@@ -57,10 +57,10 @@ final class WidgetOptions {
             names[i] = CITIES[i][0];
             for (int k = 0; k < current.length(); k++) if (CITIES[i][1].equals(current.optString(k))) checked[i] = true;
         }
-        new AlertDialog.Builder(context).setTitle("Şehirler (en fazla 6)")
+        new AlertDialog.Builder(context).setTitle(L.t("Şehirler (en fazla 6)"))
                 .setMultiChoiceItems(names, checked, (dialog, which, isChecked) -> checked[which] = isChecked)
-                .setNegativeButton("Vazgeç", null)
-                .setPositiveButton("Kaydet", (dialog, which) -> {
+                .setNegativeButton(L.t("Vazgeç"), null)
+                .setPositiveButton(L.t("Kaydet"), (dialog, which) -> {
                     JSONArray chosen = new JSONArray();
                     for (int i = 0; i < CITIES.length && chosen.length() < 6; i++) if (checked[i]) chosen.put(CITIES[i][1]);
                     if (chosen.length() == 0) return;
@@ -79,11 +79,11 @@ final class WidgetOptions {
     private static void countdown(Context context, WorkspaceStyle style, Board.Widget widget, Runnable saved) {
         EditText title = style.input("Başlık");
         title.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(40)});
-        title.setText(widget.options.optString("title", "Yılbaşı"));
+        title.setText(widget.options.optString("title", L.t("Yılbaşı")));
         Calendar when = Calendar.getInstance();
         when.setTimeInMillis(widget.options.optLong("target", defaultTarget()));
         Button date = style.pill("", false);
-        Runnable label = () -> date.setText(android.text.format.DateFormat.format("d MMMM yyyy, HH:mm", when));
+        Runnable label = () -> date.setText(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.LONG, java.text.DateFormat.SHORT, L.locale()).format(when.getTime()));
         label.run();
         date.setOnClickListener(v -> new DatePickerDialog(context, (picker, year, month, day) -> {
             when.set(year, month, day);
@@ -100,12 +100,12 @@ final class WidgetOptions {
         LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, style.dp(48));
         gap.topMargin = style.dp(12);
         body.addView(date, gap);
-        new AlertDialog.Builder(context).setTitle("Geri sayım").setView(body)
-                .setNegativeButton("Vazgeç", null)
-                .setPositiveButton("Kaydet", (dialog, which) -> {
+        new AlertDialog.Builder(context).setTitle(L.t("Geri sayım")).setView(body)
+                .setNegativeButton(L.t("Vazgeç"), null)
+                .setPositiveButton(L.t("Kaydet"), (dialog, which) -> {
                     try {
                         String name = title.getText().toString().trim();
-                        widget.options.put("title", name.isEmpty() ? "Geri sayım" : name);
+                        widget.options.put("title", name.isEmpty() ? L.t("Geri sayım") : name);
                         widget.options.put("target", when.getTimeInMillis());
                     } catch (JSONException ignored) {
                         return;

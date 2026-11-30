@@ -6,6 +6,9 @@ set -euo pipefail
 : "${ZXING_JAR:?ZXing Core 3.5.3 JAR dosyasını belirt.}"
 cd "$(dirname "$0")"
 mkdir -p build/classes build/dex build/generated
+# Translations live with the management page; the APK carries the same tables.
+mkdir -p assets/i18n
+cp ../gui/i18n/*.json assets/i18n/
 
 "$ANDROID_BUILD_TOOLS/aapt2" compile --dir res -o build/resources.zip
 "$ANDROID_BUILD_TOOLS/aapt2" link -I "$ANDROID_JAR" --manifest AndroidManifest.xml -A assets \

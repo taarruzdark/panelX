@@ -60,3 +60,5 @@ ul{padding:0;margin:14px 0 0;list-style:none}li{padding:12px 0;border-top:1px so
 #permission-list li.done .state{background:#8bd334;color:#11151c;border-color:transparent}
 #permission-list strong{display:block}#permission-list small{color:var(--muted)}
 .setup-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button.quiet{background:transparent;color:var(--muted);border-color:var(--stroke)}
+
+.language{display:grid;gap:6px;margin-top:14px;color:var(--muted);font-size:.85rem}.language select{min-height:40px;background:var(--canvas);color:var(--ink);border:1px solid var(--stroke);border-radius:8px;padding:6px 8px;font:inherit}

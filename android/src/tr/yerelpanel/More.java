@@ -106,7 +106,7 @@ final class More {
                 String shift = difference == 0 ? "Burada" : (difference > 0 ? "+" : "−") + Math.abs(difference) / 60
                         + (Math.abs(difference) % 60 == 0 ? "" : ":" + String.format(Locale.ROOT, "%02d", Math.abs(difference) % 60)) + " sa";
                 int dayShift = there.get(Calendar.DAY_OF_YEAR) - here.get(Calendar.DAY_OF_YEAR);
-                if (dayShift != 0 && Math.abs(dayShift) < 2) shift += dayShift > 0 ? " · yarın" : " · dün";
+                if (dayShift != 0 && Math.abs(dayShift) < 2) shift += " · " + L.t(dayShift > 0 ? "yarın" : "dün");
                 rows.get(i)[0].setText((hour >= 7 && hour < 20 ? "☀  " : "☾  ") + shift);
             }
         });
@@ -114,7 +114,7 @@ final class More {
     }
 
     private static View countdown(Context context, WorkspaceStyle style, Board.Widget widget) {
-        Widgets.Tile tile = new Widgets.Tile(style, widget.options.optString("title", "Yılbaşı"), WorkspaceStyle.ORANGE);
+        Widgets.Tile tile = new Widgets.Tile(style, widget.options.optString("title", L.t("Yılbaşı")), WorkspaceStyle.ORANGE);
         TextView days = style.text("", 64, WorkspaceStyle.INK, false);
         days.setTypeface(Charts.LIGHT);
         days.setGravity(Gravity.CENTER_VERTICAL);
@@ -126,18 +126,18 @@ final class More {
         TextView rest = style.text("", 16, WorkspaceStyle.MUTED, false);
         tile.body.addView(rest);
         long target = widget.options.optLong("target", WidgetOptions.defaultTarget());
-        tile.aside.setText(android.text.format.DateFormat.format("d MMM yyyy", target));
+        tile.aside.setText(java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, L.locale()).format(new java.util.Date(target)));
         Personal.everySecond(tile, () -> {
             long left = (target - System.currentTimeMillis()) / 1000;
             if (left <= 0) {
-                days.setText("Geldi");
+                days.setText(L.t("Geldi"));
                 rest.setText("");
                 return;
             }
             long d = left / 86400;
             SpannableStringBuilder text = new SpannableStringBuilder(String.valueOf(d));
             int unit = text.length();
-            text.append(" gün");
+            text.append(" ").append(L.t("gün"));
             text.setSpan(new android.text.style.RelativeSizeSpan(0.45f), unit, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             text.setSpan(new ForegroundColorSpan(WorkspaceStyle.MUTED), unit, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             days.setText(text);
@@ -163,7 +163,7 @@ final class More {
         int[] minutes = {1, 3, 5, 10, 15, 30};
         boolean[] ringing = {false};
         for (int m : minutes) {
-            Button preset = style.pill(m + " dk", false);
+            Button preset = style.pill(L.f("{0} dk", m), false);
             preset.setOnClickListener(v -> {
                 store.edit().putLong(deadlineKey, System.currentTimeMillis() + m * 60000L).putLong(lengthKey, m * 60000L).apply();
                 ringing[0] = false;
@@ -185,7 +185,7 @@ final class More {
             long left = Math.max(0, (deadline - System.currentTimeMillis() + 999) / 1000);
             clock.setText(String.format(Locale.ROOT, "%02d:%02d", left / 60, left % 60));
             clock.setTextColor(left == 0 ? WorkspaceStyle.LIME : WorkspaceStyle.INK);
-            tile.aside.setText(left == 0 ? "Süre doldu" : store.getLong(lengthKey, 0) / 60000 + " dk");
+            tile.aside.setText(left == 0 ? L.t("Süre doldu") : L.f("{0} dk", store.getLong(lengthKey, 0) / 60000));
             if (left == 0 && !ringing[0]) {
                 ringing[0] = true;
                 try {
@@ -218,7 +218,62 @@ final class More {
 
         WordClock(Context context) { super(context); }
 
+        private static final String[] EN = {"TWELVE", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT",
+                "NINE", "TEN", "ELEVEN", "TWELVE"};
+        private static final String[] EN_MIN = {"", "FIVE", "TEN", "QUARTER", "TWENTY", "TWENTY-FIVE"};
+        private static final String[] DE = {"ZWÖLF", "EINS", "ZWEI", "DREI", "VIER", "FÜNF", "SECHS", "SIEBEN", "ACHT",
+                "NEUN", "ZEHN", "ELF", "ZWÖLF"};
+        private static final String[] DE_MIN = {"", "FÜNF", "ZEHN", "VIERTEL", "ZWANZIG", "FÜNF VOR HALB"};
+        private static final String[] FR = {"DOUZE", "UNE", "DEUX", "TROIS", "QUATRE", "CINQ", "SIX", "SEPT", "HUIT",
+                "NEUF", "DIX", "ONZE", "DOUZE"};
+        private static final String[] FR_MIN = {"", "CINQ", "DIX", "ET QUART", "VINGT", "VINGT-CINQ"};
+        private static final String[] ES = {"DOCE", "UNA", "DOS", "TRES", "CUATRO", "CINCO", "SEIS", "SIETE", "OCHO",
+                "NUEVE", "DIEZ", "ONCE", "DOCE"};
+        private static final String[] ES_MIN = {"", "CINCO", "DIEZ", "CUARTO", "VEINTE", "VEINTICINCO"};
+
+        /** The phrase for the app language, rounded to five minutes, as lines. */
         static String[] phrase(int hour24, int minute) {
+            int rounded = Math.round(minute / 5f) * 5;
+            int hour = hour24 % 12;
+            if (rounded == 60) {
+                rounded = 0;
+                hour = (hour + 1) % 12;
+            }
+            int next = (hour + 1) % 12;
+            boolean past = rounded <= 30;
+            int step = past ? rounded / 5 : (60 - rounded) / 5;
+            switch (L.code()) {
+                case "en":
+                    if (rounded == 0) return new String[]{"IT IS", EN[hour], "O’CLOCK"};
+                    if (rounded == 30) return new String[]{"IT IS", "HALF PAST", EN[hour]};
+                    return new String[]{"IT IS", EN_MIN[step] + (past ? " PAST" : " TO"), past ? EN[hour] : EN[next]};
+                case "de":
+                    if (rounded == 0) return new String[]{"ES IST", hour == 1 ? "EIN" : DE[hour], "UHR"};
+                    if (rounded == 30) return new String[]{"ES IST", "HALB", DE[next]};
+                    if (rounded == 25) return new String[]{"ES IST", "FÜNF VOR HALB", DE[next]};
+                    if (rounded == 35) return new String[]{"ES IST", "FÜNF NACH HALB", DE[next]};
+                    return new String[]{"ES IST", DE_MIN[step] + (past ? " NACH" : " VOR"), past ? DE[hour] : DE[next]};
+                case "fr": {
+                    int shown = past ? hour : next;
+                    String hours = FR[shown] + (shown == 1 ? " HEURE" : " HEURES");
+                    if (rounded == 0) return new String[]{"IL EST", hours};
+                    if (rounded == 30) return new String[]{"IL EST", hours, "ET DEMIE"};
+                    if (!past && step == 3) return new String[]{"IL EST", hours, "MOINS LE QUART"};
+                    return new String[]{"IL EST", hours, (past ? "" : "MOINS ") + FR_MIN[step]};
+                }
+                case "es": {
+                    int shown = past ? hour : next;
+                    String start = shown == 1 ? "ES LA" : "SON LAS";
+                    if (rounded == 0) return new String[]{start, ES[shown], "EN PUNTO"};
+                    if (rounded == 30) return new String[]{start, ES[shown], "Y MEDIA"};
+                    return new String[]{start, ES[shown], (past ? "Y " : "MENOS ") + ES_MIN[step]};
+                }
+                default:
+                    return turkish(hour24, minute);
+            }
+        }
+
+        static String[] turkish(int hour24, int minute) {
             int rounded = Math.round(minute / 5f) * 5;
             int hour = hour24 % 12;
             if (rounded == 60) {
@@ -248,12 +303,13 @@ final class More {
             }
             float y = (h - words.length * size * 1.15f) / 2 + size;
             for (int i = 0; i < words.length; i++) {
-                boolean key = i > 0 && !words[i].equals("GEÇİYOR") && !words[i].equals("VAR") && !words[i].equals("TAM");
+                boolean key = i > 0 && !java.util.Arrays.asList("GEÇİYOR", "VAR", "TAM", "UHR", "O’CLOCK", "EN PUNTO")
+                        .contains(words[i]);
                 paint.setColor(i == 0 ? WorkspaceStyle.MUTED : key ? WorkspaceStyle.INK : WorkspaceStyle.ACCENT);
                 canvas.drawText(words[i], w * 0.05f, y, paint);
                 y += size * 1.15f;
             }
-            setContentDescription(String.join(" ", words).toLowerCase(WorkspaceStyle.TURKISH));
+            setContentDescription(String.join(" ", words).toLowerCase(L.locale()));
             if (isAttachedToWindow()) postDelayed(tick, 60000 - now.get(Calendar.SECOND) * 1000 - now.get(Calendar.MILLISECOND));
         }
 
@@ -279,9 +335,14 @@ final class More {
             paint.setTypeface(Charts.MEDIUM);
             paint.setColor(WorkspaceStyle.INK);
             paint.setTextSize(header * 0.6f);
-            String title = android.text.format.DateFormat.format("MMMM yyyy", now).toString();
-            canvas.drawText(title.substring(0, 1).toUpperCase(WorkspaceStyle.TURKISH) + title.substring(1), pad, header * 0.7f, paint);
-            String[] days = {"Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"};
+            String title = new java.text.SimpleDateFormat("LLLL yyyy", L.locale()).format(now.getTime());
+            canvas.drawText(title.substring(0, 1).toUpperCase(L.locale()) + title.substring(1), pad, header * 0.7f, paint);
+            String[] week = new java.text.DateFormatSymbols(L.locale()).getShortWeekdays();
+            String[] days = new String[7];
+            for (int i = 0; i < 7; i++) {
+                String day = week[i == 6 ? Calendar.SUNDAY : Calendar.MONDAY + i];
+                days[i] = day.length() > 2 ? day.substring(0, 2) : day;
+            }
             float cell = (w - pad * 2) / 7f;
             Calendar first = (Calendar) now.clone();
             first.set(Calendar.DAY_OF_MONTH, 1);
@@ -308,7 +369,7 @@ final class More {
                 paint.setColor(today ? WorkspaceStyle.CANVAS : index % 7 >= 5 ? WorkspaceStyle.MUTED : WorkspaceStyle.INK);
                 canvas.drawText(String.valueOf(day), cx, cy + text * 0.35f, paint);
             }
-            setContentDescription(title + ", bugün " + now.get(Calendar.DAY_OF_MONTH));
+            setContentDescription(L.f("{0}, bugün {1}", title, now.get(Calendar.DAY_OF_MONTH)));
             Calendar midnight = (Calendar) now.clone();
             midnight.add(Calendar.DAY_OF_MONTH, 1);
             midnight.set(Calendar.HOUR_OF_DAY, 0);
@@ -333,7 +394,7 @@ final class More {
         Breathe(Context context) {
             super(context);
             setClickable(true);
-            setContentDescription("Nefes egzersizi. Başlatmak için dokun.");
+            setContentDescription(L.t("Nefes egzersizi. Başlatmak için dokun."));
             setOnClickListener(v -> toggle());
         }
 
@@ -374,7 +435,7 @@ final class More {
             paint.setTextAlign(Paint.Align.CENTER);
             paint.setTypeface(Charts.LIGHT);
             paint.setTextSize(max * 0.2f);
-            String label = animator == null ? "Başla" : PHASES[phase];
+            String label = L.t(animator == null ? "Başla" : PHASES[phase]);
             canvas.drawText(label, cx, cy + max * 0.07f, paint);
             if (animator != null) {
                 paint.setTextSize(max * 0.13f);
@@ -402,7 +463,7 @@ final class More {
                 int percent = Math.round(100f * level / scale);
                 boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL;
                 gauge.set(percent / 100f, String.valueOf(percent), "%",
-                        status == BatteryManager.BATTERY_STATUS_FULL ? "Dolu" : charging ? "Şarj oluyor" : "Pilde");
+                        L.t(status == BatteryManager.BATTERY_STATUS_FULL ? "Dolu" : charging ? "Şarj oluyor" : "Pilde"));
             }
         };
         frame.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
@@ -429,7 +490,7 @@ final class More {
         return new LiveHolder(tile, s -> {
             JSONObject extras = extras(s);
             JSONArray rows = extras == null ? null : extras.optJSONArray("processes");
-            tile.aside.setText(s.online() ? "İşlemci · bellek" : s.state);
+            tile.aside.setText(s.online() ? L.t("İşlemci · bellek") : s.state);
             list.removeAllViews();
             if (rows == null) {
                 list.addView(style.text(s.online() ? "Ölçülüyor…" : s.state, 15, WorkspaceStyle.MUTED, false));
@@ -481,7 +542,7 @@ final class More {
         slider.setProgressTintList(android.content.res.ColorStateList.valueOf(WorkspaceStyle.PINK));
         slider.setThumbTintList(android.content.res.ColorStateList.valueOf(0xfff3f5f9));
         slider.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x40ffffff));
-        slider.setContentDescription("Mac ses düzeyi");
+        slider.setContentDescription(L.t("Mac ses düzeyi"));
         LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         middle.setMarginStart(style.dp(8));
         bar.addView(slider, middle);
@@ -521,7 +582,7 @@ final class More {
             }
             boolean muted = level.optBoolean("muted");
             slider.setProgress(level.optInt("level"));
-            value.setText(muted ? "Kapalı" : level.optInt("level") + "%");
+            value.setText(muted ? L.t("Kapalı") : level.optInt("level") + "%");
             value.setTextColor(muted ? WorkspaceStyle.MUTED : WorkspaceStyle.INK);
             mute.setAlpha(muted ? 1f : 0.6f);
         });
@@ -607,7 +668,7 @@ final class More {
             if (containers == null || containers.length() == 0) {
                 list.addView(style.text("Konteyner yok.", 15, WorkspaceStyle.MUTED, false));
             }
-            tile.aside.setText(up + " çalışıyor");
+            tile.aside.setText(L.f("{0} çalışıyor", up));
         });
     }
 
@@ -635,7 +696,7 @@ final class More {
             bars.set(labels, values, fractions, colors);
             bars.setVisibility(count == 0 ? View.GONE : View.VISIBLE);
             empty.setVisibility(count == 0 ? View.VISIBLE : View.GONE);
-            empty.setText(devices == null ? (extras == null ? s.state : "Okunuyor…") : "Pil bilgisi veren bağlı cihaz yok.");
+            empty.setText(devices == null ? (extras == null ? s.state : L.t("Okunuyor…")) : L.t("Pil bilgisi veren bağlı cihaz yok."));
         });
     }
 }

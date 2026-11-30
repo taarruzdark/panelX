@@ -76,8 +76,8 @@ final class BoardEditor extends LinearLayout {
             add(style.caption(group.getKey(), WorkspaceStyle.MUTED), 16);
             FlowRow row = new FlowRow(context, style.dp(8));
             for (Board.Kind kind : group.getValue()) {
-                Button chip = style.pill("+  " + kind.title, false);
-                chip.setContentDescription(kind.title + " ekle. " + kind.summary);
+                Button chip = style.pill("+  " + L.t(kind.title), false);
+                chip.setContentDescription(L.f("{0} ekle. {1}", L.t(kind.title), L.t(kind.summary)));
                 chip.setOnClickListener(v -> addWidget(kind));
                 row.addView(chip, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, style.dp(44)));
             }
@@ -134,8 +134,8 @@ final class BoardEditor extends LinearLayout {
             selection.addView(style.text(board.widgets.isEmpty() ? "Bu sayfa boş. Aşağıdan widget ekle."
                     : "Ayarlarını görmek için bir widget’a dokun.", 15, WorkspaceStyle.MUTED, false));
         } else {
-            TextView name = style.text(selected.kind.title + "   " + selected.width + " × " + selected.height
-                    + "   ·   sütun " + (selected.column + 1) + ", satır " + (selected.row + 1), 16, WorkspaceStyle.INK, true);
+            TextView name = style.text(L.f("{0}   {1} × {2}   ·   sütun {3}, satır {4}", L.t(selected.kind.title),
+                    selected.width, selected.height, selected.column + 1, selected.row + 1), 16, WorkspaceStyle.INK, true);
             selection.addView(name, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             if (WidgetOptions.configurable(selected.kind)) {
                 Button settings = style.pill("Ayarlar", false);
@@ -155,7 +155,7 @@ final class BoardEditor extends LinearLayout {
             selection.addView(remove, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, style.dp(44)));
         }
         canvas.invalidate();
-        canvas.setContentDescription(board.name + " sayfası, " + board.widgets.size() + " widget");
+        canvas.setContentDescription(L.f("{0} sayfası, {1} widget", L.t(board.name), board.widgets.size()));
     }
 
     private void commit() {
@@ -166,15 +166,15 @@ final class BoardEditor extends LinearLayout {
     private void addWidget(Board.Kind kind) {
         Board.Widget widget = board.add(kind);
         if (widget == null) {
-            new AlertDialog.Builder(getContext()).setTitle("Sayfada yer yok")
-                    .setMessage(kind.title + " için en az " + kind.minWidth + " × " + kind.minHeight
-                            + " boş alan gerekli. Bir widget’ı küçült veya kaldır.")
-                    .setPositiveButton("Tamam", null).show();
+            new AlertDialog.Builder(getContext()).setTitle(L.t("Sayfada yer yok"))
+                    .setMessage(L.f("{0} için en az {1} × {2} boş alan gerekli. Bir widget’ı küçült veya kaldır.",
+                            L.t(kind.title), kind.minWidth, kind.minHeight))
+                    .setPositiveButton(L.t("Tamam"), null).show();
             return;
         }
         selected = widget;
         commit();
-        canvas.announceForAccessibility(kind.title + " eklendi");
+        canvas.announceForAccessibility(L.f("{0} eklendi", L.t(kind.title)));
     }
 
     private void movePage(int offset) {
@@ -186,12 +186,12 @@ final class BoardEditor extends LinearLayout {
 
     private void deletePage() {
         if (boards.size() < 2) {
-            new AlertDialog.Builder(getContext()).setMessage("En az bir sayfa kalmalı.").setPositiveButton("Tamam", null).show();
+            new AlertDialog.Builder(getContext()).setMessage(L.t("En az bir sayfa kalmalı.")).setPositiveButton(L.t("Tamam"), null).show();
             return;
         }
-        new AlertDialog.Builder(getContext()).setTitle("Sayfayı sil?").setMessage(board.name)
-                .setNegativeButton("Vazgeç", null)
-                .setPositiveButton("Sil", (d, w) -> {
+        new AlertDialog.Builder(getContext()).setTitle(L.t("Sayfayı sil?")).setMessage(board.name)
+                .setNegativeButton(L.t("Vazgeç"), null)
+                .setPositiveButton(L.t("Sil"), (d, w) -> {
                     boards.remove(board);
                     board = boards.get(0);
                     selected = null;
@@ -200,18 +200,18 @@ final class BoardEditor extends LinearLayout {
     }
 
     private void templateDialog() {
-        new AlertDialog.Builder(getContext()).setTitle("Şablon uygula")
-                .setItems(Board.TEMPLATES, (dialog, index) -> new AlertDialog.Builder(getContext())
-                        .setTitle(Board.TEMPLATES[index] + " uygulansın mı?")
-                        .setMessage("“" + board.name + "” sayfasındaki widget’lar şablonla değiştirilir.")
-                        .setNegativeButton("Vazgeç", null)
-                        .setPositiveButton("Uygula", (d, w) -> {
+        new AlertDialog.Builder(getContext()).setTitle(L.t("Şablon uygula"))
+                .setItems(translated(Board.TEMPLATES), (dialog, index) -> new AlertDialog.Builder(getContext())
+                        .setTitle(L.f("{0} uygulansın mı?", L.t(Board.TEMPLATES[index])))
+                        .setMessage(L.f("“{0}” sayfasındaki widget’lar şablonla değiştirilir.", L.t(board.name)))
+                        .setNegativeButton(L.t("Vazgeç"), null)
+                        .setPositiveButton(L.t("Uygula"), (d, w) -> {
                             board.widgets.clear();
                             board.widgets.addAll(Board.template(index, board.name).widgets);
                             selected = null;
                             commit();
                         }).show())
-                .setNegativeButton("Kapat", null).show();
+                .setNegativeButton(L.t("Kapat"), null).show();
     }
 
     private void nameDialog(Board existing) {
@@ -245,12 +245,12 @@ final class BoardEditor extends LinearLayout {
             inset.addView(choices);
         }
         AlertDialog dialog = new AlertDialog.Builder(getContext())
-                .setTitle(existing == null ? "Yeni sayfa" : "Sayfa adı")
-                .setView(inset).setNegativeButton("Vazgeç", null).setPositiveButton("Kaydet", null).create();
+                .setTitle(L.t(existing == null ? "Yeni sayfa" : "Sayfa adı"))
+                .setView(inset).setNegativeButton(L.t("Vazgeç"), null).setPositiveButton(L.t("Kaydet"), null).create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
             String name = input.getText().toString().trim();
             if (name.isEmpty()) {
-                input.setError("Sayfa adı gerekli.");
+                input.setError(L.t("Sayfa adı gerekli."));
                 return;
             }
             if (existing == null) {
@@ -265,6 +265,12 @@ final class BoardEditor extends LinearLayout {
             commit();
         }));
         dialog.show();
+    }
+
+    private static String[] translated(String[] values) {
+        String[] out = new String[values.length];
+        for (int i = 0; i < values.length; i++) out[i] = L.t(values[i]);
+        return out;
     }
 
     static int color(Board.Kind kind) {
@@ -350,10 +356,10 @@ final class BoardEditor extends LinearLayout {
                 paint.setTypeface(Charts.MEDIUM);
                 float size = Math.min(style.dp(15), rect.width() / 7f);
                 paint.setTextSize(size);
-                String title = w.kind.title;
+                String full = L.t(w.kind.title), title = full;
                 int keep = title.length();
                 while (keep > 1 && paint.measureText(title) > rect.width() - style.dp(10)) {
-                    title = w.kind.title.substring(0, --keep) + "…";
+                    title = full.substring(0, --keep) + "…";
                 }
                 canvas.drawText(title, rect.centerX(), rect.centerY(), paint);
                 paint.setTypeface(android.graphics.Typeface.DEFAULT);
@@ -421,7 +427,7 @@ final class BoardEditor extends LinearLayout {
                 case MotionEvent.ACTION_CANCEL:
                     if (dragging != null && moved) {
                         changed.run();
-                        announceForAccessibility(dragging.kind.title + ", " + dragging.width + " × " + dragging.height);
+                        announceForAccessibility(L.t(dragging.kind.title) + ", " + dragging.width + " × " + dragging.height);
                     }
                     dragging = null;
                     getParent().requestDisallowInterceptTouchEvent(false);

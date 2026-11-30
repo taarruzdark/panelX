@@ -49,7 +49,7 @@ final class Charts {
             this.value = value;
             this.unit = unit;
             this.detail = detail;
-            setContentDescription(caption + " " + value + unit + (detail.isEmpty() ? "" : ", " + detail));
+            setContentDescription(L.t(caption) + " " + value + unit + (detail.isEmpty() ? "" : ", " + detail));
             invalidate();
         }
 
@@ -92,7 +92,7 @@ final class Charts {
             text.setTextSize(labelSize);
             text.setColor(color);
             float captionY = cy + size / 2 + labelSize * 1.7f;
-            canvas.drawText(caption.toUpperCase(java.util.Locale.forLanguageTag("tr")), cx, captionY, text);
+            canvas.drawText(L.upper(L.t(caption)), cx, captionY, text);
             text.setLetterSpacing(0);
             text.setTypeface(Typeface.DEFAULT);
             text.setColor(0xff98a3b3);
@@ -190,7 +190,7 @@ final class Charts {
             this.fractions = fractions;
             this.colors = colors;
             StringBuilder description = new StringBuilder();
-            for (int i = 0; i < labels.length; i++) description.append(labels[i]).append(' ').append(values[i]).append(". ");
+            for (int i = 0; i < labels.length; i++) description.append(L.t(labels[i])).append(' ').append(values[i]).append(". ");
             setContentDescription(description);
             invalidate();
         }
@@ -211,7 +211,7 @@ final class Charts {
                 float room = w - paint.measureText(values[i]) - textSize;
                 paint.setTextAlign(Paint.Align.LEFT);
                 paint.setColor(0xffd5dbe4);
-                String label = labels[i];
+                String label = L.t(labels[i]);
                 if (paint.measureText(label) > room) {
                     int keep = label.length();
                     while (keep > 1 && paint.measureText(label, 0, keep) + paint.measureText("…") > room) keep--;

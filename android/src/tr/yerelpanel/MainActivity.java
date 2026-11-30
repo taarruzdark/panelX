@@ -140,6 +140,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        L.init(this);
         style = new WorkspaceStyle(this);
         preferences = getPreferences(MODE_PRIVATE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -166,7 +167,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
         }
         setContentView(root);
 
-        player = new PanelPlayer(this, () -> say("Video açılamadı. Bağlantıyı veya dosya biçimini kontrol et."));
+        player = new PanelPlayer(this, () -> say(L.t("Video açılamadı. Bağlantıyı veya dosya biçimini kontrol et.")));
         pager = new Pager(this);
         root.addView(pager, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
@@ -209,7 +210,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
             selectComputer(row.id);
             break;
         }
-        if (rows.isEmpty()) snapshot.state = "Bilgisayar eşleştirilmedi";
+        if (rows.isEmpty()) snapshot.state = L.t("Bilgisayar eşleştirilmedi");
         dispatch();
     }
 
@@ -333,9 +334,14 @@ public final class MainActivity extends Activity implements Widgets.Host {
         computersSection.setVisibility(View.GONE);
         sections.addView(computersSection);
 
-        String[] names = {"Sayfalar", "Bilgisayarlar"};
-        int[] icons = {R.drawable.ic_panel, R.drawable.ic_link};
-        View[] targets = {pagesSection, computersSection};
+        LinearLayout languageSection = style.column();
+        buildLanguages(languageSection);
+        languageSection.setVisibility(View.GONE);
+        sections.addView(languageSection);
+
+        String[] names = {"Sayfalar", "Bilgisayarlar", "Dil"};
+        int[] icons = {R.drawable.ic_panel, R.drawable.ic_link, R.drawable.ic_settings};
+        View[] targets = {pagesSection, computersSection, languageSection};
         Button[] entries = new Button[names.length];
         for (int i = 0; i < names.length; i++) {
             int index = i;
@@ -358,6 +364,28 @@ public final class MainActivity extends Activity implements Widgets.Host {
         }
         root.addView(settings, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    /** Language choice; the activity is rebuilt so every text is drawn again in the new language. */
+    private void buildLanguages(LinearLayout section) {
+        section.addView(style.text("Dil", 30, WorkspaceStyle.INK, false));
+        section.addView(style.text("Panel, ayarlar ve bildirimler bu dilde gösterilir. Sistem dili seçiliyse tabletin dili kullanılır.",
+                15, WorkspaceStyle.MUTED, false));
+        FlowRow choices = new FlowRow(this, style.dp(8));
+        String current = L.settings(this).getString("code", "");
+        for (int i = 0; i < L.CODES.length; i++) {
+            String code = L.CODES[i];
+            Button choice = style.pill(L.NAMES[i], code.equals(current));
+            choice.setOnClickListener(view -> {
+                L.settings(this).edit().putString("code", code).apply();
+                recreate();
+            });
+            choices.addView(choice, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, style.dp(48)));
+        }
+        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        gap.topMargin = style.dp(20);
+        section.addView(choices, gap);
     }
 
     private void menuState(Button entry, int icon, boolean active) {
@@ -415,7 +443,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
         PairingKey key = PairingKey.parse(code.getText().toString().trim());
         String label = name.getText().toString().trim();
         if (key == null || label.isEmpty() || label.length() > 64) {
-            pairingStatus.setText("Tablet adını ve geçerli USB kodunu veya Wi‑Fi anahtarını gir.");
+            pairingStatus.setText(L.t("Tablet adını ve geçerli USB kodunu veya Wi‑Fi anahtarını gir."));
             return;
         }
         pair.setEnabled(false);
@@ -438,19 +466,19 @@ public final class MainActivity extends Activity implements Widgets.Host {
                         preferences.edit().putString("profiles", profiles.toString()).apply();
                         code.setText("");
                         loadComputers();
-                        pairingStatus.setText("Bilgisayar eşleşti.");
+                        pairingStatus.setText(L.t("Bilgisayar eşleşti."));
                         selectComputer(id);
                     } catch (JSONException invalid) {
-                        pairingStatus.setText("Bilgisayar profili kaydedilemedi.");
+                        pairingStatus.setText(L.t("Bilgisayar profili kaydedilemedi."));
                     } finally {
                         pair.setEnabled(true);
                     }
                 });
             } catch (Exception failed) {
                 runOnUiThread(() -> {
-                    pairingStatus.setText(key.isWireless()
+                    pairingStatus.setText(L.t(key.isWireless()
                             ? "Wi‑Fi eşleşmesi başarısız. Aynı ağda olduğunu ve anahtarın süresini kontrol et."
-                            : "Eşleşme başarısız. USB bağlantısını ve kodu kontrol et.");
+                            : "Eşleşme başarısız. USB bağlantısını ve kodu kontrol et."));
                     pair.setEnabled(true);
                 });
             }
@@ -479,16 +507,16 @@ public final class MainActivity extends Activity implements Widgets.Host {
             }
             Button forget = style.pill("Unut", false);
             forget.setTextColor(WorkspaceStyle.RED);
-            forget.setContentDescription(row.name + " kaydını bu tabletten sil");
-            forget.setOnClickListener(view -> new AlertDialog.Builder(this).setTitle(row.name + " unutulsun mu?")
-                    .setMessage("Kayıt yalnızca bu tabletten silinir. Mac’teki eşleşmeyi kaldırmak için yönetim ekranını kullan.")
-                    .setNegativeButton("Vazgeç", null)
-                    .setPositiveButton("Unut", (d, w) -> {
+            forget.setContentDescription(L.f("{0} kaydını bu tabletten sil", row.name));
+            forget.setOnClickListener(view -> new AlertDialog.Builder(this).setTitle(L.f("{0} unutulsun mu?", row.name))
+                    .setMessage(L.t("Kayıt yalnızca bu tabletten silinir. Mac’teki eşleşmeyi kaldırmak için yönetim ekranını kullan."))
+                    .setNegativeButton(L.t("Vazgeç"), null)
+                    .setPositiveButton(L.t("Unut"), (d, w) -> {
                         profiles.remove(row.id);
                         preferences.edit().putString("profiles", profiles.toString()).apply();
                         if (row.id.equals(selectedId)) {
                             selectedId = "";
-                            resetSnapshot("Bilgisayar seçilmedi");
+                            resetSnapshot(L.t("Bilgisayar seçilmedi"));
                         }
                         loadComputers();
                         dispatch();
@@ -581,21 +609,24 @@ public final class MainActivity extends Activity implements Widgets.Host {
         // Open questions from the Claude Code hook are actionable, so each new one is announced.
         JSONArray requests = ai == null ? null : ai.optJSONArray("requests");
         java.util.Set<String> open = new java.util.HashSet<>();
+        int questions = 0;
         for (int i = 0; requests != null && i < requests.length(); i++) {
             JSONObject request = requests.optJSONObject(i);
             if (request == null) continue;
             open.add(request.optString("id"));
             if (knownQuestions.add(request.optString("id"))) {
-                fresh.add(0, ("permission".equals(request.optString("kind")) ? "İzin istiyor: " + request.optString("tool")
-                        : "Cevabını bekliyor") + " · " + request.optString("project"));
+                fresh.add(0, ("permission".equals(request.optString("kind"))
+                        ? L.f("İzin istiyor: {0}", L.t(request.optString("tool"))) : L.t("Cevabını bekliyor"))
+                        + " · " + request.optString("project"));
+                questions++;
             }
         }
         knownQuestions.retainAll(open);
         if (fresh.isEmpty()) return;
         String first = fresh.get(0);
-        boolean question = first.startsWith("İzin istiyor") || first.startsWith("Cevabını bekliyor");
-        banner.setText("●  " + (fresh.size() == 1 ? (question ? first : first + " cevap bekliyor")
-                : fresh.size() + " yapay zekâ bildirimi") + "  ›");
+        boolean question = questions > 0;
+        banner.setText("●  " + (fresh.size() == 1 ? (question ? first : L.f("{0} cevap bekliyor", first))
+                : L.f("{0} yapay zekâ bildirimi", fresh.size())) + "  ›");
         banner.setVisibility(View.VISIBLE);
         banner.bringToFront();
         banner.removeCallbacks(hideBanner);
@@ -627,7 +658,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
     @Override public void selectComputer(String id) {
         selectedId = id;
         preferences.edit().putString("selectedComputer", id).apply();
-        resetSnapshot("Bağlanıyor…");
+        resetSnapshot(L.t("Bağlanıyor…"));
         int current = ++selection;
         if (savedComputers != null) renderSavedComputers();
         dispatch();
@@ -645,7 +676,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
             } catch (Exception failed) {
                 runOnUiThread(() -> {
                     if (current != selection || isDestroyed()) return;
-                    snapshot.state = "Bilgisayara erişilemedi";
+                    snapshot.state = L.t("Bilgisayara erişilemedi");
                     dispatch();
                 });
             }
@@ -678,7 +709,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
         JSONObject metrics = connected.data.optJSONObject("metrics");
         StringBuilder line = new StringBuilder(connected.transport());
         if (metrics != null && metrics.has("cpuPercent")) {
-            line.append(" · İşlemci %").append(Math.round(metrics.optDouble("cpuPercent")));
+            line.append(" · ").append(L.f("İşlemci %{0}", Math.round(metrics.optDouble("cpuPercent"))));
         }
         row.line = line.toString();
         if (!row.id.equals(selectedId)) {
@@ -687,7 +718,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
         }
         snapshot.computerName = row.name;
         snapshot.transport = connected.transport();
-        snapshot.state = "Bağlı";
+        snapshot.state = L.t("Bağlı");
         snapshot.data = connected.data;
         announceWaiting(connected.data);
         if (metrics != null) {
@@ -761,10 +792,10 @@ public final class MainActivity extends Activity implements Widgets.Host {
                     } catch (Exception offline) {
                         runOnUiThread(() -> {
                             if (!monitoring || !rows.contains(row)) return;
-                            row.line = "Çevrimdışı";
+                            row.line = L.t("Çevrimdışı");
                             if (row.id.equals(selectedId)) {
                                 snapshot.transport = "";
-                                snapshot.state = "Çevrimdışı";
+                                snapshot.state = L.t("Çevrimdışı");
                             }
                             dispatch();
                         });
@@ -785,7 +816,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
     private void command(String path, JSONObject body, String failure, Consumer<String> done, String success) {
         ComputerRow row = selectedRow();
         if (row == null || !snapshot.online()) {
-            say("Bilgisayar bağlı değil.");
+            say(L.t("Bilgisayar bağlı değil."));
             return;
         }
         InetSocketAddress address = "USB".equals(snapshot.transport) ? null : selectedEndpoint();
@@ -793,11 +824,11 @@ public final class MainActivity extends Activity implements Widgets.Host {
             String message;
             try {
                 request(open(address, path, row.pin), row.token, body);
-                message = success;
+                message = L.t(success);
             } catch (AgentRefusal refusal) {
-                message = refusal.reason != null && !refusal.reason.isEmpty() ? refusal.reason : failure;
+                message = L.t(refusal.reason != null && !refusal.reason.isEmpty() ? refusal.reason : failure);
             } catch (Exception error) {
-                message = failure;
+                message = L.t(failure);
             }
             String result = message;
             runOnUiThread(() -> {
@@ -831,7 +862,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
 
     @Override public void launch(String id, String title) {
         try {
-            command("/v1/shortcut", new JSONObject().put("id", id), "Kısayol çalıştırılamadı.", null, title + " açılıyor.");
+            command("/v1/shortcut", new JSONObject().put("id", id), "Kısayol çalıştırılamadı.", null, L.f("{0} açılıyor.", title));
         } catch (JSONException ignored) {}
     }
 
@@ -894,7 +925,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, uri));
         } catch (android.content.ActivityNotFoundException missing) {
-            say("Bu bağlantıyı açacak tarayıcı bulunamadı.");
+            say(L.t("Bu bağlantıyı açacak tarayıcı bulunamadı."));
         }
     }
 
@@ -908,7 +939,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
     @Override public PanelPlayer player() { return player; }
 
     @Override public void say(String message) {
-        if (message != null && !isDestroyed()) Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+        if (message != null && !isDestroyed()) Toast.makeText(this, L.t(message), Toast.LENGTH_SHORT).show();
     }
 
     @Override public String pageName(View widget) {
@@ -982,7 +1013,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
             if (key != null) {
                 pairingInput.setText(key);
                 openSettings();
-                pairingStatus.setText("Anahtar okundu. Eşleştir düğmesine dokun.");
+                pairingStatus.setText(L.t("Anahtar okundu. Eşleştir düğmesine dokun."));
             }
         } else if (request == PICK_VIDEO && result == RESULT_OK && data != null && data.getData() != null) {
             player.play(data.getData());

@@ -170,8 +170,8 @@ final class Widgets {
     }
 
     static String rate(double bytesPerSecond) {
-        if (bytesPerSecond >= 1048576) return String.format(Locale.getDefault(), "%.1f MB/sn", bytesPerSecond / 1048576);
-        return String.format(Locale.getDefault(), "%.0f KB/sn", bytesPerSecond / 1024);
+        if (bytesPerSecond >= 1048576) return L.f("{0} MB/sn", String.format(L.locale(), "%.1f", bytesPerSecond / 1048576));
+        return L.f("{0} KB/sn", String.format(L.locale(), "%.0f", bytesPerSecond / 1024));
     }
 
     private static LiveTile wrap(Tile tile, Live live) {
@@ -355,12 +355,12 @@ final class Widgets {
             String level = m.optString("memoryPressure");
             pressureRow.setVisibility(level.isEmpty() ? View.GONE : View.VISIBLE);
             int color = "critical".equals(level) ? WorkspaceStyle.RED : "warning".equals(level) ? WorkspaceStyle.ORANGE : WorkspaceStyle.LIME;
-            pressure.setText("●  " + ("critical".equals(level) ? "Kritik" : "warning".equals(level) ? "Uyarı" : "Normal"));
+            pressure.setText("●  " + L.t("critical".equals(level) ? "Kritik" : "warning".equals(level) ? "Uyarı" : "Normal"));
             pressure.setTextColor(color);
             pressure.setBackground(style.shape(Charts.alpha(color, 40), android.graphics.Color.TRANSPARENT, 99));
             long up = m.optLong("uptime");
             uptime.setVisibility(up > 0 ? View.VISIBLE : View.GONE);
-            uptime.setText("Açık: " + (up >= 86400 ? up / 86400 + " gün " : "") + up / 3600 % 24 + " sa " + up / 60 % 60 + " dk");
+            uptime.setText(L.f("Açık: {0}", until(System.currentTimeMillis() / 1000 + up)));
         });
     }
 
@@ -453,7 +453,7 @@ final class Widgets {
         Monogram(Context context, String title, int color) {
             super(context);
             String trimmed = title.trim();
-            letter = trimmed.isEmpty() ? "•" : trimmed.substring(0, trimmed.offsetByCodePoints(0, 1)).toUpperCase(WorkspaceStyle.TURKISH);
+            letter = trimmed.isEmpty() ? "•" : trimmed.substring(0, trimmed.offsetByCodePoints(0, 1)).toUpperCase(L.locale());
             this.color = color;
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
@@ -516,7 +516,7 @@ final class Widgets {
                         v -> host.launch(id, title)));
             }
             empty.setVisibility(grid.getChildCount() == 0 ? View.VISIBLE : View.GONE);
-            empty.setText(s.online() ? "Mac yönetim ekranından uygulama kısayolu ekle." : s.state);
+            empty.setText(s.online() ? L.t("Mac yönetim ekranından uygulama kısayolu ekle.") : s.state);
             tile.aside.setText(s.online() ? s.computerName : "");
         });
     }
@@ -560,7 +560,7 @@ final class Widgets {
         Button play = roundKey(style, R.drawable.ic_play, "Tablet videosunu oynat veya duraklat", true);
         play.setOnClickListener(v -> {
             PanelPlayer player = host.player();
-            if (player.getVisibility() != View.VISIBLE) host.say("Önce bir video seç.");
+            if (player.getVisibility() != View.VISIBLE) host.say(L.t("Önce bir video seç."));
             else if (player.isPlaying()) player.pause();
             else player.start();
         });
@@ -626,7 +626,7 @@ final class Widgets {
                 JSONObject link = links.optJSONObject(i);
                 if (link == null) continue;
                 boolean direct = "stream".equals(link.optString("kind"));
-                addSource(style, sources, (direct ? "▶  " : "↗  ") + link.optString("title", "Bağlantı"), direct,
+                addSource(style, sources, (direct ? "▶  " : "↗  ") + link.optString("title", L.t("Bağlantı")), direct,
                         v -> host.play(link, false));
             }
             tile.aside.setText(s.online() ? s.computerName + " · " + s.transport : "");
@@ -686,7 +686,7 @@ final class Widgets {
                 if (card == null) continue;
                 Object data = card.opt("value");
                 String value = data == null || data == JSONObject.NULL ? "—"
-                        : data instanceof Boolean ? ((Boolean) data ? "Evet" : "Hayır") : data.toString();
+                        : data instanceof Boolean ? L.t((Boolean) data ? "Evet" : "Hayır") : data.toString();
                 String unit = card.optString("unit");
                 if (data != null && data != JSONObject.NULL && !unit.isEmpty()) value += " " + unit;
                 long updated = card.optLong("updatedAt");
@@ -695,7 +695,7 @@ final class Widgets {
                         WorkspaceStyle.KEYS[i % WorkspaceStyle.KEYS.length]));
             }
             empty.setVisibility(grid.getChildCount() == 0 ? View.VISIBLE : View.GONE);
-            empty.setText(s.online() ? "Henüz webhook kartı yok. Mac yönetim ekranından ekle." : s.state);
+            empty.setText(s.online() ? L.t("Henüz webhook kartı yok. Mac yönetim ekranından ekle.") : s.state);
         });
     }
 
@@ -719,7 +719,7 @@ final class Widgets {
                 String state = device.isNull("state") ? null : device.optString("state");
                 String unit = device.optString("unit");
                 boolean on = "on".equals(state);
-                String label = on ? "Açık" : "off".equals(state) ? "Kapalı" : state == null ? "—" : state;
+                String label = on ? L.t("Açık") : "off".equals(state) ? L.t("Kapalı") : state == null ? "—" : state;
                 if (device.optBoolean("control") && (on || "off".equals(state))) {
                     int color = on ? WorkspaceStyle.ACCENT : WorkspaceStyle.MUTED;
                     View key = deckKey(context, style, title + " · " + label, color, null);
@@ -730,7 +730,7 @@ final class Widgets {
                             host.say(message);
                         });
                     });
-                    key.setContentDescription(title + ", " + label + ". " + (on ? "Kapat" : "Aç"));
+                    key.setContentDescription(title + ", " + label + ". " + L.t(on ? "Kapat" : "Aç"));
                     grid.addView(key);
                 } else {
                     grid.addView(valueCell(style, title, label + (unit.isEmpty() || state == null ? "" : " " + unit), "",
@@ -738,7 +738,7 @@ final class Widgets {
                 }
             }
             empty.setVisibility(grid.getChildCount() == 0 ? View.VISIBLE : View.GONE);
-            empty.setText(s.online() ? "Mac’te Home Assistant bağlantısı kurulmadı." : s.state);
+            empty.setText(s.online() ? L.t("Mac’te Home Assistant bağlantısı kurulmadı.") : s.state);
         });
     }
 
@@ -752,18 +752,18 @@ final class Widgets {
     static String ago(long epochSeconds) {
         if (epochSeconds <= 0) return "";
         long minutes = Math.max(0, (System.currentTimeMillis() / 1000 - epochSeconds) / 60);
-        if (minutes < 1) return "şimdi";
-        if (minutes < 60) return minutes + " dk";
+        if (minutes < 1) return L.t("şimdi");
+        if (minutes < 60) return L.f("{0} dk", minutes);
         if (minutes < 1440) return minutes / 60 + " sa";
-        return minutes / 1440 + " gün";
+        return L.f("{0} gün", minutes / 1440);
     }
 
     static String until(long epochSeconds) {
         long minutes = (epochSeconds - System.currentTimeMillis() / 1000) / 60;
         if (epochSeconds <= 0 || minutes <= 0) return "";
-        if (minutes < 60) return minutes + " dk";
-        if (minutes < 1440) return minutes / 60 + " sa " + minutes % 60 + " dk";
-        return minutes / 1440 + " gün " + minutes % 1440 / 60 + " sa";
+        if (minutes < 60) return L.f("{0} dk", minutes);
+        if (minutes < 1440) return L.f("{0} sa {1} dk", minutes / 60, minutes % 60);
+        return L.f("{0} gün {1} sa", minutes / 1440, minutes % 1440 / 60);
     }
 
     /** One row per session; waiting ones are lit amber and listed first by the agent. */
@@ -785,7 +785,7 @@ final class Widgets {
             syncQuestions(context, style, host, questions, cards, ai == null ? null : ai.optJSONArray("requests"));
             JSONArray sessions = ai == null ? null : ai.optJSONArray("sessions");
             int waiting = waiting(s);
-            tile.aside.setText(waiting > 0 ? waiting + " cevap bekliyor" : sessions != null && sessions.length() > 0 ? "" : "");
+            tile.aside.setText(waiting > 0 ? L.f("{0} cevap bekliyor", waiting) : "");
             tile.aside.setTextColor(WorkspaceStyle.ACCENT);
             String signature = String.valueOf(sessions) + "|" + System.currentTimeMillis() / 60000 + "|" + s.state;
             if (signature.equals(shown[0])) return;
@@ -844,7 +844,7 @@ final class Widgets {
                 badge.setSingleLine(true);
                 row.addView(badge);
                 row.setContentDescription(session.optString("tool") + ", " + session.optString("title") + ", "
-                        + (wait ? "cevap bekliyor" : "çalışıyor"));
+                        + L.t(wait ? "cevap bekliyor" : "çalışıyor"));
                 LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT);
                 gap.bottomMargin = style.dp(6);
@@ -882,7 +882,7 @@ final class Widgets {
         LinearLayout card = style.column();
         card.setPadding(style.dp(14), style.dp(12), style.dp(14), style.dp(12));
         card.setBackground(style.shape(0x26f5c878, 0x80f5c878, 16));
-        TextView heading = style.text((permission ? "İzin istiyor · " : "Cevabını bekliyor · ") + request.optString("project"),
+        TextView heading = style.text(L.t(permission ? "İzin istiyor" : "Cevabını bekliyor") + " · " + request.optString("project"),
                 16, WorkspaceStyle.ACCENT, true);
         card.addView(heading);
         if (permission) card.addView(style.text(request.optString("tool"), 14, WorkspaceStyle.INK, true));
@@ -901,7 +901,7 @@ final class Widgets {
                     feedback.setText(error);
                 } else {
                     feedback.setTextColor(WorkspaceStyle.LIME);
-                    feedback.setText("Gönderildi");
+                    feedback.setText(L.t("Gönderildi"));
                 }
             });
         };
@@ -983,8 +983,8 @@ final class Widgets {
                 long updated = quota.optLong("updatedAt");
                 if (updated > 0) {
                     stale += (stale.isEmpty() ? "" : "   ·   ") + quota.optString("tool") + " "
-                            + android.text.format.DateFormat.format("HH:mm", updated * 1000L) + " itibarıyla";
-                    if (System.currentTimeMillis() / 1000 - updated > 300) stale += " (" + ago(updated) + " önce)";
+                            + L.f("{0} itibarıyla", android.text.format.DateFormat.format("HH:mm", updated * 1000L));
+                    if (System.currentTimeMillis() / 1000 - updated > 300) stale += " (" + L.f("{0} önce", ago(updated)) + ")";
                 }
                 if (quota.optBoolean("limitReached")) reached += (reached.isEmpty() ? "" : ", ") + quota.optString("tool");
                 for (int k = 0; windows != null && k < windows.length(); k++) {
@@ -992,8 +992,8 @@ final class Widgets {
                     if (window == null) continue;
                     // Shown as what is left, like a fuel gauge: the bar shrinks as the limit is used.
                     double left = Math.max(0, Math.min(100, 100 - window.optDouble("usedPercent")));
-                    labels.add(quota.optString("tool") + " · " + window.optString("label"));
-                    values.add("%" + Math.round(left) + " kaldı");
+                    labels.add(quota.optString("tool") + " · " + L.t(window.optString("label")));
+                    values.add(L.f("%{0} kaldı", Math.round(left)));
                     String reset = until(window.optLong("resetsAt"));
                     resets.add(reset.isEmpty() ? "" : "↻ " + reset);
                     fractions.add((float) (left / 100));
@@ -1008,9 +1008,9 @@ final class Widgets {
             }
             bars.set(labels.toArray(new String[0]), values.toArray(new String[0]), f, c);
             bars.setNotes(resets.toArray(new String[0]));
-            tile.aside.setText(!reached.isEmpty() ? reached + " limiti doldu" : plan);
+            tile.aside.setText(!reached.isEmpty() ? L.f("{0} limiti doldu", reached) : plan);
             tile.aside.setTextColor(!reached.isEmpty() ? WorkspaceStyle.RED : WorkspaceStyle.MUTED);
-            note.setText(labels.isEmpty() ? (ai == null ? s.state : "Kota henüz okunmadı.") : stale);
+            note.setText(labels.isEmpty() ? (ai == null ? s.state : L.t("Kota henüz okunmadı.")) : stale);
             note.setVisibility(note.getText().length() == 0 ? View.GONE : View.VISIBLE);
         });
     }
@@ -1036,7 +1036,7 @@ final class Widgets {
             online = snapshot.online();
             status = online ? snapshot.computerName + " · " + snapshot.transport : snapshot.state;
             int waiting = waiting(snapshot);
-            alert = waiting > 0 ? "  ·  " + waiting + " cevap bekliyor" : "";
+            alert = waiting > 0 ? "  ·  " + L.f("{0} cevap bekliyor", waiting) : "";
             invalidate();
         }
 
@@ -1045,7 +1045,7 @@ final class Widgets {
             Calendar now = Calendar.getInstance();
             String time = String.format(Locale.getDefault(), "%02d:%02d", now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE));
             String seconds = String.format(Locale.getDefault(), "%02d", now.get(Calendar.SECOND));
-            String date = android.text.format.DateFormat.format("d MMMM EEEE", now).toString();
+            String date = new java.text.SimpleDateFormat(L.code().equals("en") ? "EEEE, MMMM d" : "d MMMM EEEE", L.locale()).format(now.getTime());
             float small = Math.max(12 * getResources().getDisplayMetrics().density, Math.min(h * 0.075f, w * 0.05f));
             float x = w * 0.03f;
             paint.setTypeface(android.graphics.Typeface.DEFAULT);

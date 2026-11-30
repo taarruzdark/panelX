@@ -114,8 +114,8 @@ final class TouchStrip extends LinearLayout implements Widgets.Live {
         JSONObject front = bar.optJSONObject("app");
         bundle = front == null ? "" : front.optString("bundle");
         String name = front == null ? "" : front.optString("name");
-        app.setText((name.isEmpty() ? bar.optString("profile") : name).toUpperCase(WorkspaceStyle.TURKISH));
-        app.setContentDescription("Öndeki uygulama: " + name);
+        app.setText((name.isEmpty() ? bar.optString("profile") : name).toUpperCase(L.locale()));
+        app.setContentDescription(L.t("Öndeki uygulama: ") + name);
         JSONArray list = bar.optJSONArray("keys");
         String target = bundle;
         for (int i = 0; list != null && i < list.length(); i++) {

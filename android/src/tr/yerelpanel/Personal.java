@@ -153,10 +153,10 @@ final class Personal {
             clock.setText(String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60));
             bar.setProgress((int) (1000 - remaining * 1000 / session.duration()));
             boolean complete = remaining == 0;
-            tile.aside.setText((session.rest ? "Mola" : "Odak") + (complete ? " tamamlandı" : ""));
-            toggle.setText(complete ? (session.rest ? "Odağa geç" : "Molaya geç")
-                    : session.deadline != 0 ? "Duraklat" : remaining < session.duration() ? "Sürdür" : "Başlat");
-            mode.setText(session.rest ? "Odak" : "Mola");
+            tile.aside.setText(L.t(session.rest ? (complete ? "Mola tamamlandı" : "Mola") : (complete ? "Odak tamamlandı" : "Odak")));
+            toggle.setText(L.t(complete ? (session.rest ? "Odağa geç" : "Molaya geç")
+                    : session.deadline != 0 ? "Duraklat" : remaining < session.duration() ? "Sürdür" : "Başlat"));
+            mode.setText(L.t(session.rest ? "Odak" : "Mola"));
         };
         toggle.setOnClickListener(v -> save.accept(read.get().toggle(System.currentTimeMillis())));
         reset.setOnClickListener(v -> save.accept(FocusSession.fresh(read.get().rest)));
@@ -181,7 +181,7 @@ final class Personal {
             long s = total / 1000;
             time.setText(s >= 3600 ? String.format(Locale.ROOT, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
                     : String.format(Locale.ROOT, "%02d:%02d", s / 60, s % 60));
-            toggle.setText(started != 0 ? "Duraklat" : total > 0 ? "Sürdür" : "Başlat");
+            toggle.setText(L.t(started != 0 ? "Duraklat" : total > 0 ? "Sürdür" : "Başlat"));
         };
         toggle.setOnClickListener(v -> {
             long started = store.getLong("stopwatchStart", 0), kept = store.getLong("stopwatchKept", 0);
@@ -206,7 +206,7 @@ final class Personal {
         note.setPadding(0, 0, 0, 0);
         note.setTextColor(WorkspaceStyle.INK);
         note.setHintTextColor(WorkspaceStyle.MUTED);
-        note.setHint("Bir not yaz…");
+        note.setHint(L.t("Bir not yaz…"));
         note.setTextSize(17);
         note.setGravity(Gravity.TOP | Gravity.START);
         note.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
@@ -245,10 +245,10 @@ final class Personal {
         Button plus = addPill(style, row, "+", true);
         Runnable render = () -> {
             value.setText(String.valueOf(store.getInt(key, 0)));
-            value.setContentDescription("Sayaç " + store.getInt(key, 0));
+            value.setContentDescription(L.t("Sayaç ") + store.getInt(key, 0));
         };
-        minus.setContentDescription("Bir azalt");
-        plus.setContentDescription("Bir artır");
+        minus.setContentDescription(L.t("Bir azalt"));
+        plus.setContentDescription(L.t("Bir artır"));
         minus.setOnClickListener(v -> { store.edit().putInt(key, store.getInt(key, 0) - 1).apply(); render.run(); });
         plus.setOnClickListener(v -> { store.edit().putInt(key, store.getInt(key, 0) + 1).apply(); render.run(); });
         value.setOnLongClickListener(v -> { store.edit().putInt(key, 0).apply(); render.run(); return true; });
@@ -266,7 +266,7 @@ final class Personal {
         }
         title.setPadding(style.dp(8), 0, style.dp(8), 0);
         title.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            @Override public void onViewAttachedToWindow(View v) { title.setText(host.pageName(title)); }
+            @Override public void onViewAttachedToWindow(View v) { title.setText(L.t(host.pageName(title))); }
             @Override public void onViewDetachedFromWindow(View v) {}
         });
         return title;
@@ -297,7 +297,7 @@ final class Personal {
             input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
             entry.addView(input, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             Button add = style.pill("+", true);
-            add.setContentDescription("Madde ekle");
+            add.setContentDescription(L.t("Madde ekle"));
             LayoutParams addSize = new LayoutParams(style.dp(48), style.dp(48));
             addSize.setMarginStart(style.dp(8));
             entry.addView(add, addSize);
@@ -326,7 +326,7 @@ final class Personal {
             if (value.isEmpty()) return;
             JSONArray tasks = tasks();
             if (tasks.length() >= 50) {
-                input.setError("Liste en fazla 50 madde içerebilir.");
+                input.setError(L.t("Liste en fazla 50 madde içerebilir."));
                 return;
             }
             try { tasks.put(new JSONObject().put("label", value).put("done", false)); }

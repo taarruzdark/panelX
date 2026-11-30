@@ -40,7 +40,7 @@ final class WorkspaceStyle {
 
     TextView text(String value, int size, int color, boolean emphasized) {
         TextView view = new TextView(context);
-        view.setText(value);
+        view.setText(L.t(value));
         view.setTextSize(size);
         view.setTextColor(color);
         view.setTypeface(Typeface.create(emphasized ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
@@ -50,7 +50,7 @@ final class WorkspaceStyle {
 
     /** Widget caption in PhoneBox style: small, bold, letter-spaced capitals in the widget's colour. */
     TextView caption(String value, int color) {
-        TextView view = text(value.toUpperCase(TURKISH), 13, color, false);
+        TextView view = text(L.upper(L.t(value)), 13, color, false);
         view.setTypeface(Charts.BOLD);
         view.setLetterSpacing(0.12f);
         view.setSingleLine(true);
@@ -84,7 +84,7 @@ final class WorkspaceStyle {
 
     Button button(String value, boolean primary) {
         Button button = new Button(context);
-        button.setText(value);
+        button.setText(L.t(value));
         button.setAllCaps(false);
         button.setMinWidth(0);
         button.setMinimumWidth(0);
@@ -143,7 +143,7 @@ final class WorkspaceStyle {
 
     EditText input(String hint) {
         EditText input = new EditText(context);
-        input.setHint(hint);
+        input.setHint(L.t(hint));
         input.setHintTextColor(MUTED);
         input.setTextColor(INK);
         input.setSingleLine(true);

@@ -1,4 +1,81 @@
 const byId = id => document.getElementById(id);
+
+// ---- translations ------------------------------------------------------------------------
+// Keys are the Turkish source text. Static markup, text written by this script and messages from the agent all pass
+// through the same table: a MutationObserver translates every text node and label attribute as it appears.
+// Keys with {0}, {1}… become patterns whose captured parts are translated again.
+const LANGUAGES = [['', 'Sistem dili'], ['tr', 'Türkçe'], ['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['es', 'Español']];
+let dictionary = {};
+let patterns = [];
+
+function translateOne(text) {
+  if (Object.prototype.hasOwnProperty.call(dictionary, text)) return dictionary[text];
+  for (const [expression, target] of patterns) {
+    const match = text.match(expression);
+    if (match) return target.replace(/\{(\d)\}/g, (_, index) => translateOne(match[Number(index) + 1]));
+  }
+  return text;
+}
+
+function translateValue(value) {
+  const trimmed = value.trim();
+  if (!trimmed || !patterns.length && !Object.keys(dictionary).length) return value;
+  const translated = translateOne(trimmed);
+  return translated === trimmed ? value : value.replace(trimmed, translated);
+}
+
+const LABEL_ATTRIBUTES = ['placeholder', 'aria-label', 'title', 'alt'];
+function translateTree(node) {
+  if (node.nodeType === Node.TEXT_NODE) {
+    const value = translateValue(node.nodeValue);
+    if (value !== node.nodeValue) node.nodeValue = value;
+    return;
+  }
+  if (node.nodeType !== Node.ELEMENT_NODE || node.tagName === 'SCRIPT' || node.tagName === 'STYLE') return;
+  for (const name of LABEL_ATTRIBUTES) {
+    if (node.hasAttribute(name)) {
+      const value = translateValue(node.getAttribute(name));
+      if (value !== node.getAttribute(name)) node.setAttribute(name, value);
+    }
+  }
+  node.childNodes.forEach(translateTree);
+}
+
+const ask = message => ask(translateOne(message));
+
+async function loadLanguage() {
+  const saved = localStorage.getItem('language') || '';
+  let code = saved || (navigator.language || 'en').slice(0, 2).toLowerCase();
+  if (!LANGUAGES.some(([value]) => value && value === code)) code = 'en';
+  document.documentElement.lang = code;
+  if (code !== 'tr') {
+    try {
+      dictionary = await (await fetch('/i18n/' + code + '.json')).json();
+    } catch (error) {
+      dictionary = {};
+    }
+    patterns = Object.entries(dictionary).filter(([key]) => /\{\d\}/.test(key)).map(([key, value]) => {
+      const escaped = key.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\\?\{(\d)\\?\}/g, '(.+?)');
+      return [new RegExp('^' + escaped + '$'), value];
+    });
+  }
+  const select = byId('language');
+  select.replaceChildren(...LANGUAGES.map(([value, name]) => new Option(name, value, false, value === saved)));
+  select.addEventListener('change', () => {
+    localStorage.setItem('language', select.value);
+    location.reload();
+  });
+  translateTree(document.body);
+  new MutationObserver(records => {
+    for (const record of records) {
+      if (record.type === 'characterData') translateTree(record.target);
+      else if (record.type === 'attributes') translateTree(record.target);
+      else record.addedNodes.forEach(translateTree);
+    }
+  }).observe(document.body, {subtree: true, childList: true, characterData: true, attributes: true,
+    attributeFilter: LABEL_ATTRIBUTES});
+}
+loadLanguage();
 let expires = 0;
 let agentTransport;
 
@@ -89,7 +166,7 @@ async function refresh() {
       name.textContent = device.name;
       remove.textContent = 'Eşleşmeyi kaldır';
       remove.addEventListener('click', async () => {
-        if (!window.confirm(device.name + ' cihazının erişimini kaldır?')) return;
+        if (!ask(device.name + ' cihazının erişimini kaldır?')) return;
         try {
           await request('/api/revoke', {deviceId: device.id});
           await refresh();
@@ -312,7 +389,7 @@ function renderWebhooks(cards = []) {
     remove.textContent = 'Kaynağı kaldır';
     remove.setAttribute('aria-label', card.title + ' kaynağını kaldır');
     remove.addEventListener('click', async () => {
-      if (!window.confirm(card.title + ' kaynağını kaldır?')) return;
+      if (!ask(card.title + ' kaynağını kaldır?')) return;
       try {
         await request('/api/delete-webhook', {id: card.id});
         if (byId('webhook-credential').dataset.id === card.id) hideWebhookKey();

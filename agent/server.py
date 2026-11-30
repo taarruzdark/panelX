@@ -33,6 +33,7 @@ from videos import VideoLibrary, send_video, valid_link
 
 GUI = Path(__file__).resolve().parents[1] / "gui"
 ICONS = frozenset(path.name for path in (GUI / "icons").glob("*.svg"))
+TRANSLATIONS = {f"/i18n/{path.name}": path for path in (GUI / "i18n").glob("*.json")}
 PAIR_SECONDS = 120
 PAIR_ATTEMPTS = 8
 
@@ -337,6 +338,8 @@ class Handler(BaseHTTPRequestHandler):
                                                     "current": self.agent.bridge.current()}})
             assets = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"),
                       "/app.js": ("app.js", "text/javascript")}
+            if self.path in TRANSLATIONS:
+                return self.send_bytes(TRANSLATIONS[self.path].read_bytes(), "application/json; charset=utf-8")
             if self.path.startswith("/icons/") and self.path[7:] in ICONS:
                 return self.send_bytes((GUI / "icons" / self.path[7:]).read_bytes(), "image/svg+xml")
             if self.path in assets:

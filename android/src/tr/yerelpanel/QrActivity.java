@@ -33,7 +33,7 @@ public final class QrActivity extends Activity implements SurfaceHolder.Callback
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         message = new TextView(this);
-        message.setText("Merkeze yönetim ekranındaki eşleştirme QR kodunu getir.");
+        message.setText(L.t("Merkeze yönetim ekranındaki eşleştirme QR kodunu getir."));
         float density = getResources().getDisplayMetrics().density;
         int padding = Math.round(16 * density);
         message.setPadding(padding, padding, padding, padding);
@@ -43,7 +43,7 @@ public final class QrActivity extends Activity implements SurfaceHolder.Callback
         preview.getHolder().addCallback(this);
         layout.addView(preview, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         Button manual = new Button(this);
-        manual.setText("Anahtarı elle gir");
+        manual.setText(L.t("Anahtarı elle gir"));
         manual.setOnClickListener(view -> finish());
         layout.addView(manual);
         setContentView(layout);
@@ -56,7 +56,7 @@ public final class QrActivity extends Activity implements SurfaceHolder.Callback
         super.onRequestPermissionsResult(code, permissions, grantResults);
         if (code != REQUEST_CAMERA) return;
         if (grantResults.length != 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) startCamera();
-        else message.setText("QR taramak için kamera izni gerekiyor. Anahtarı elle girebilirsin.");
+        else message.setText(L.t("QR taramak için kamera izni gerekiyor. Anahtarı elle girebilirsin."));
     }
 
     @Override protected void onResume() {
@@ -109,7 +109,7 @@ public final class QrActivity extends Activity implements SurfaceHolder.Callback
             next(camera, size.width, size.height);
         } catch (IOException | RuntimeException unavailable) {
             stopCamera();
-            message.setText("Kamera açılamadı. Eşleştirme anahtarını elle girebilirsin.");
+            message.setText(L.t("Kamera açılamadı. Eşleştirme anahtarını elle girebilirsin."));
         }
     }
 
