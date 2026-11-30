@@ -1,0 +1,39 @@
+# Yerel Panel
+
+Eski bir Android tableti, aynı ağdaki bilgisayarlar için dokunmatik kontrol ve video paneline dönüştüren proje. İlk test cihazı Android 13 / LineageOS çalıştıran Samsung Galaxy Tab S 10.5 LTE (SM‑T805).
+
+## Proje yapısı
+
+| Klasör | Planlanan bileşen |
+| --- | --- |
+| `agent/` | macOS, Windows ve Linux ajanı. Cihaz keşfi, eşleştirme ve platforma göre modül desteği. |
+| `android/` | Android APK. Eşleştirilmiş bilgisayarlar arasında geçiş, tam ekran panel ve video oynatma. |
+| `gui/` | Yerel yönetim arayüzü. Bilgisayarlar, eşleşmeler, modüller ve panel düzeni. |
+
+## Yerel bağlantı
+
+- Wi-Fi bağlantısında bilgisayarları mDNS/DNS-SD ile bulma. Eşleşmeyi IP adresi yerine kalıcı ajan kimliğiyle saklama.
+- USB üzerinden isteğe bağlı bağlantı. Yerel ağda keşif çalışmıyorsa elle adres girme.
+- Her bilgisayar için ayrı, iptal edilebilir eşleşme. Yönetim arayüzünü varsayılan olarak ilgili bilgisayarın yerel erişimine açma.
+- Çalışma sırasında internet bağlantısı gerektirmeme. Arayüz dosyalarını, yazı tiplerini ve simgeleri yerel paketleme. Harici entegrasyon ve güncelleme kontrolü ancak kullanıcı etkinleştirirse ağ isteği yapabilir.
+
+## Modül hedefleri
+
+| Alan | Hedef |
+| --- | --- |
+| Sistem | İşlemci, bellek, depolama, GPU ve ağ ölçümleri. Kartlar yalnızca ajanın desteklediği işlevleri sunar. |
+| Masaüstü ve medya | Ses, oynat/duraklat, uygulama kısayolları ve izin verilen yerel otomasyonlar. |
+| Masa paneli | Saat, notlar, kontrol listesi, sayaç ve Pomodoro. |
+| Geliştirici ve otomasyon | Yerel kodlama oturumu durumu, yerel webhook verileri ve isteğe bağlı yerel Home Assistant bağlantısı. |
+| Video | Tabletteki dosyaları ve eşleşmiş bilgisayarın seçili klasöründeki videoları oynatma. |
+
+[PhoneBox](https://github.com/ersinkoc/phonebox) özellik kapsamı için referans. Modül adlarının ve yeteneklerinin eşleştirilmesi geliştirme sırasında yapılacak.
+
+## Başlangıç sırası
+
+1. Ajan kimliği, yerel keşif ve eşleşme.
+2. Android APK ve birden fazla ajan arasında geçiş.
+3. Yönetim arayüzü, sistem kartları, ses kontrolleri ve video.
+4. İlk modüllerin üç masaüstü platformunda doğrulanması, ardından kalan modüllerin eklenmesi.
+
+Bu depo ilk aşamada proje klasörlerini ve geliştirme hedeflerini içerir.
