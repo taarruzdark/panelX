@@ -42,3 +42,10 @@ ul{padding:0;margin:14px 0 0;list-style:none}li{padding:12px 0;border-top:1px so
 #shortcut-preview{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.shortcut-chip{background:#293449;color:var(--ink);border-radius:9px;padding:7px 10px;font-size:.85rem}
 .shortcut-chip.enabled{background:#49371d;color:#ffdc9c}
 @media(max-width:720px){.shortcut-layout{grid-template-columns:1fr}nav{flex-wrap:wrap;justify-content:flex-end}}
+
+#webhook-credential{margin-top:16px;padding:12px;background:var(--canvas);border:1px solid var(--stroke);border-radius:10px}
+#webhook-credential label{margin:8px 0}#webhook-credential label[hidden]{display:none}
+#webhook-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+#webhook-list li{display:grid;gap:6px;padding:12px;background:var(--canvas);border:1px solid var(--stroke);border-inline-start:3px solid var(--accent);border-radius:8px}
+#webhook-list strong{font-size:1.22rem;color:var(--accent)}#webhook-list button{justify-self:start}
+#webhook-list time{font-size:.85rem;color:var(--muted)}

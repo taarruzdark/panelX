@@ -92,3 +92,16 @@ Android’de **Masa araçlarına git** ile Pomodoro, kontrol listesi ve not deft
 ## Uygulama kısayolları
 
 Yönetimde **Hızlı Kontroller** bölümünden Dosyalar, Hesap makinesi ve Metin düzenleyici kısayollarını ayrı ayrı etkinleştir. Önizleme tabletteki şeridi gösterir. Android’de ilgili bilgisayarı seçince açık olan kısayollar ses ve video düğmelerinin yanında görünür. Seçim bilgisayar başına saklanır. Linux’ta gösterilen seçenekler kurulu masaüstü uygulamalarına göre değişir.
+
+## Yerel webhook kartları
+
+Yönetimde **Webhook kartları → Kaynak ekle** ile kart başlığını ve isteğe bağlı birimi belirle. Form, gönderim adresini ve yalnızca oluşturulduğunda görünen kaynak anahtarını verir. Aynı bilgisayardaki bir betik yerel adrese şu şekilde değer gönderebilir:
+
+```sh
+curl -fsS "$YEREL_PANEL_WEBHOOK_URL" \
+  -H "Authorization: Bearer $YEREL_PANEL_WEBHOOK_KEY" \
+  -H "Content-Type: application/json" \
+  --data '{"value":28.5}'
+```
+
+Değer sayı, doğru/yanlış veya en fazla 160 karakterlik metin olabilir. Tablet seçili bilgisayarın kartlarını son değer ve zamanıyla gösterir. Yönetimden kaynağı kaldırmak yayımlama anahtarını iptal eder. Kaynak başına saniyede bir değer kabul edilir. Başka bir bilgisayardan gönderim için yönetimdeki HTTPS adresini ve istemcinin güvendiği, o ada uygun TLS sertifikasını kullan.

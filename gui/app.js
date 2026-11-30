@@ -1,5 +1,6 @@
 const byId = id => document.getElementById(id);
 let expires = 0;
+let agentTransport;
 
 async function request(path, body) {
   const response = await fetch(path, body === undefined ? {} : {
@@ -27,7 +28,7 @@ function updateCountdown() {
 
 async function refresh() {
   try {
-    const {agent, devices, links, videos, transport, metrics, shortcuts, desktopAudio} = await request('/api/admin');
+    const {agent, devices, links, videos, transport, metrics, shortcuts, desktopAudio, webhooks} = await request('/api/admin');
     byId('host').textContent = agent.name;
     byId('platform').textContent = ({Darwin: 'macOS', Windows: 'Windows', Linux: 'Linux'})[agent.platform] || agent.platform;
     byId('wifi-name').hidden = !transport.wifiName;
@@ -67,6 +68,8 @@ async function refresh() {
     renderMetrics(metrics);
     renderShortcuts(shortcuts, desktopAudio);
     renderVideos(links, videos);
+    agentTransport = transport;
+    renderWebhooks(webhooks);
     byId('message').textContent = '';
   } catch (error) {
     renderMetrics({});
@@ -230,3 +233,82 @@ byId('video-form').addEventListener('submit', async event => {
 refresh();
 setInterval(refresh, 4000);
 setInterval(updateCountdown, 250);
+
+function hideWebhookKey() {
+  byId('webhook-credential').hidden = true;
+  byId('webhook-key').value = '';
+  byId('webhook-url').value = '';
+  byId('webhook-lan').value = '';
+  delete byId('webhook-credential').dataset.id;
+}
+
+function renderWebhooks(cards = []) {
+  const list = byId('webhook-list');
+  const signature = JSON.stringify(cards);
+  if (list.dataset.signature === signature) return;
+  list.dataset.signature = signature;
+  list.replaceChildren(...cards.map(card => {
+    const item = document.createElement('li');
+    const title = document.createElement('span');
+    const value = document.createElement('strong');
+    const time = document.createElement('time');
+    const remove = document.createElement('button');
+    title.textContent = card.title;
+    const formatted = typeof card.value === 'boolean' ? (card.value ? 'Evet' : 'Hayır') : card.value;
+    value.textContent = formatted == null ? 'Veri bekleniyor' : formatted + (card.unit ? ' ' + card.unit : '');
+    if (card.updatedAt) {
+      const at = new Date(card.updatedAt);
+      time.dateTime = at.toISOString();
+      time.textContent = at.toLocaleString('tr-TR');
+    }
+    remove.type = 'button';
+    remove.textContent = 'Kaynağı kaldır';
+    remove.setAttribute('aria-label', card.title + ' kaynağını kaldır');
+    remove.addEventListener('click', async () => {
+      if (!window.confirm(card.title + ' kaynağını kaldır?')) return;
+      try {
+        await request('/api/delete-webhook', {id: card.id});
+        if (byId('webhook-credential').dataset.id === card.id) hideWebhookKey();
+        await refresh();
+      } catch (error) { byId('webhook-message').textContent = error.message; }
+    });
+    item.append(title, value, time, remove);
+    return item;
+  }));
+}
+
+byId('webhook-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button');
+  button.disabled = true;
+  try {
+    if (!agentTransport) throw Error('Ajan bağlantısı yok.');
+    const {id, path, key} = await request('/api/webhook', Object.fromEntries(new FormData(form)));
+    const credential = byId('webhook-credential');
+    const {usbPort, wifiName, wifiPort} = agentTransport;
+    credential.dataset.id = id;
+    byId('webhook-url').value = 'http://127.0.0.1:' + usbPort + path;
+    byId('webhook-lan-row').hidden = !wifiName || !wifiPort;
+    byId('webhook-lan').value = wifiName && wifiPort ? 'https://' + wifiName + ':' + wifiPort + path : '';
+    byId('webhook-key').value = key;
+    credential.hidden = false;
+    byId('webhook-message').textContent = 'Kaynak oluşturuldu.';
+    form.reset();
+    await refresh();
+  } catch (error) { byId('webhook-message').textContent = error.message; }
+  finally { button.disabled = false; }
+});
+
+byId('hide-webhook').addEventListener('click', hideWebhookKey);
+byId('copy-webhook').addEventListener('click', async () => {
+  const key = byId('webhook-key');
+  if (!key.value) return;
+  try {
+    await navigator.clipboard.writeText(key.value);
+    byId('webhook-message').textContent = 'Anahtar kopyalandı.';
+  } catch {
+    key.select();
+    byId('webhook-message').textContent = 'Seçili anahtarı kopyala.';
+  }
+});

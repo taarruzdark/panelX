@@ -60,6 +60,24 @@
       <ul id="video-links"></ul>
       <p id="video-message" role="status"></p>
     </section>
+    <section class="library" id="webhook-kartlari" aria-labelledby="webhook-title">
+      <h2 id="webhook-title">Webhook kartları</h2>
+      <form id="webhook-form">
+        <label>Kart adı <input name="title" required maxlength="64"></label>
+        <label>Birim <input name="unit" maxlength="16" placeholder="Örneğin °C"></label>
+        <button type="submit">Kaynak ekle</button>
+      </form>
+      <div id="webhook-credential" hidden>
+        <p>Anahtarı şimdi kopyala. Bir daha gösterilmez.</p>
+        <label>Bu bilgisayardaki gönderim adresi <input id="webhook-url" readonly></label>
+        <label id="webhook-lan-row" hidden>Yerel ağdaki HTTPS adresi <input id="webhook-lan" readonly></label>
+        <label>Bearer anahtarı <input id="webhook-key" readonly autocomplete="off" spellcheck="false"></label>
+        <button id="copy-webhook" type="button">Anahtarı kopyala</button>
+        <button id="hide-webhook" type="button">Anahtarı kapat</button>
+      </div>
+      <ul id="webhook-list"></ul>
+      <p id="webhook-message" role="status"></p>
+    </section>
     <p id="message" role="status"></p>
   </main>
 </body>

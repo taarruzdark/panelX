@@ -20,6 +20,7 @@ from urllib.parse import unquote
 import audio
 import desktop_actions
 import pairing_qr
+import webhooks
 from metrics import Metrics
 from tls_identity import first_certificate, persistent_identity
 from videos import VideoLibrary, send_video, valid_link
@@ -59,6 +60,7 @@ class Agent:
         self.attempts = 0
         self.wifi_pin = None
         self.wifi_port = None
+        self.last_webhook_post = {}
         if path.exists():
             self.data = json.loads(path.read_text(encoding="utf-8"))
         else:
@@ -131,6 +133,62 @@ class Agent:
                 return None
             command = self.shortcuts.get(key)
         return desktop_actions.launch(command) if command else None
+
+    def webhook_cards(self):
+        with self.lock:
+            return webhooks.public_cards(self.data.get("webhooks", {}))
+
+    def create_webhook(self, title, unit):
+        title = webhooks.text(title, 64, required=True)
+        unit = webhooks.text(unit, 16)
+        if title is None or unit is None:
+            return None
+        with self.lock:
+            cards = self.data.get("webhooks", {})
+            if len(cards) >= webhooks.MAX_SOURCES:
+                return None
+            ident = secrets.token_hex(12)
+            secret = secrets.token_urlsafe(32)
+            item = {"title": title, "unit": unit, "value": None, "updatedAt": None,
+                    "hash": hashlib.sha256(secret.encode()).hexdigest()}
+            data = {**self.data, "webhooks": {**cards, ident: item}}
+            self.save(data)
+            self.data = data
+            return {"id": ident, "path": f"/v1/webhook/{ident}", "key": secret}
+
+    def delete_webhook(self, ident):
+        with self.lock:
+            cards = self.data.get("webhooks", {})
+            if ident not in cards:
+                return False
+            data = {**self.data, "webhooks": {key: item for key, item in cards.items() if key != ident}}
+            self.save(data)
+            self.data = data
+            self.last_webhook_post.pop(ident, None)
+            return True
+
+    def receive_webhook(self, ident, authorization, payload):
+        with self.lock:
+            cards = self.data.get("webhooks", {})
+            entry = cards.get(ident)
+            if entry is None or not authorization.startswith("Bearer "):
+                return 401
+            digest = hashlib.sha256(authorization[7:].encode()).hexdigest()
+            if not hmac.compare_digest(digest, entry["hash"]):
+                return 401
+            value = webhooks.card_value(payload.get("value"))
+            if value is None:
+                return 400
+            now = time.monotonic()
+            previous = self.last_webhook_post.get(ident)
+            if previous is not None and now - previous < webhooks.MIN_POST_INTERVAL:
+                return 429
+            updated = {**entry, "value": value, "updatedAt": round(time.time() * 1000)}
+            data = {**self.data, "webhooks": {**cards, ident: updated}}
+            self.save(data)
+            self.data = data
+            self.last_webhook_post[ident] = now
+            return 200
 
     def identify(self):
         return {"id": self.data["id"], "name": self.name,
@@ -257,7 +315,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond({"agent": self.agent.identify(), "devices": self.agent.list_devices(),
                                      "transport": self.server.transport, "links": self.agent.links(),
                                      "videos": self.agent.library.items(), "metrics": self.agent.metrics.snapshot,
-                                     "shortcuts": self.agent.list_shortcuts(), "desktopAudio": bool(audio.backend()[0])})
+                                     "shortcuts": self.agent.list_shortcuts(), "desktopAudio": bool(audio.backend()[0]),
+                                     "webhooks": self.agent.webhook_cards()})
             assets = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"),
                       "/app.js": ("app.js", "text/javascript")}
             if self.path.startswith("/icons/") and self.path[7:] in ICONS:
@@ -275,7 +334,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.respond({"agent": self.agent.identify(), "cpuCount": os.cpu_count() or 1,
                                          "desktopAudio": bool(audio.backend()[0]),
                                          "metrics": self.agent.metrics.snapshot,
-                                         "shortcuts": self.agent.list_shortcuts(enabled_only=True)})
+                                         "shortcuts": self.agent.list_shortcuts(enabled_only=True),
+                                         "webhooks": self.agent.webhook_cards()})
                 if self.path == "/v1/videos":
                     return self.respond({"files": self.agent.library.items(), "links": self.agent.links()})
                 path = self.agent.library.find(unquote(self.path[len("/v1/video/"):]))
@@ -306,6 +366,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.server.admin:
             if self.path == "/api/code":
                 return self.respond(self.agent.create_code())
+            if self.path == "/api/webhook":
+                created = self.agent.create_webhook(body.get("title"), body.get("unit", ""))
+                return self.respond(created or {"error": "Kart oluşturulamadı."}, 201 if created else 400)
+            if self.path == "/api/delete-webhook" and isinstance(body.get("id"), str):
+                return self.respond({"deleted": self.agent.delete_webhook(body["id"])})
             if self.path == "/api/shortcut":
                 updated = self.agent.set_shortcut(body.get("id"), body.get("enabled"))
                 return self.respond({"updated": updated}, 200 if updated else 400)
@@ -316,6 +381,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond({"deleted": self.agent.delete_link(body["id"])})
             if self.path == "/api/revoke" and isinstance(body.get("deviceId"), str):
                 return self.respond({"revoked": self.agent.revoke(body["deviceId"])})
+        elif self.path.startswith("/v1/webhook/"):
+            ident = self.path.removeprefix("/v1/webhook/")
+            status = self.agent.receive_webhook(ident, self.headers.get("Authorization", ""), body)
+            return self.respond({"accepted": status == 200}, status)
         elif self.path == "/v1/shortcut":
             if not self.agent.authorized(self.headers.get("Authorization", "")):
                 return self.respond({"error": "Eşleşme gerekli."}, 401)

@@ -50,6 +50,7 @@ public final class MainActivity extends Activity {
     private boolean polling;
     private String selectedId;
     private String visibleControls = "";
+    private String visibleWebhooks = "";
 
     private static final class ComputerRow {
         final String id, pin, token;
@@ -87,6 +88,8 @@ public final class MainActivity extends Activity {
     private DeskTools deskTools;
     private EditText pairingInput;
     private LinearLayout videoSources;
+    private LinearLayout webhookSection;
+    private GridLayout webhookList;
     private int selection;
     private LinearLayout quickControls;
 
@@ -209,6 +212,13 @@ public final class MainActivity extends Activity {
         player = new PanelPlayer(this, () ->
                 status.setText("Video açılamadı. Bağlantıyı veya dosya biçimini kontrol et."));
         page.addView(player, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(280)));
+        webhookSection = column();
+        webhookSection.addView(text("Webhook kartları", 22));
+        webhookList = new GridLayout(this);
+        webhookList.setColumnCount(getResources().getConfiguration().screenWidthDp >= 600 ? 2 : 1);
+        webhookSection.addView(webhookList);
+        webhookSection.setVisibility(android.view.View.GONE);
+        page.addView(webhookSection);
         deskTools = new DeskTools(this);
         page.addView(deskTools);
         showProfiles();
@@ -267,6 +277,8 @@ public final class MainActivity extends Activity {
     private void select(ComputerRow row) {
         selectedId = row.id;
         visibleControls = "";
+        visibleWebhooks = "";
+        showWebhooks(null);
         for (ComputerRow candidate : rows) styleRow(candidate);
         status.setText("Bilgisayara bağlanıyor…");
         int current = ++selection;
@@ -349,6 +361,7 @@ public final class MainActivity extends Activity {
         }
         row.details.setText(line.toString());
         if (row.id.equals(selectedId)) {
+            showWebhooks(connected.data.optJSONArray("webhooks"));
             boolean desktopAudio = connected.data.optBoolean("desktopAudio");
             JSONArray shortcuts = connected.data.optJSONArray("shortcuts");
             String version = connected.endpoint + "|" + desktopAudio + "|" + shortcuts;
@@ -356,6 +369,50 @@ public final class MainActivity extends Activity {
                 visibleControls = version;
                 updateQuickControls(connected.endpoint, row.pin, row.token, desktopAudio, shortcuts);
             }
+        }
+    }
+
+    private void showWebhooks(JSONArray cards) {
+        String signature = cards == null ? "[]" : cards.toString();
+        if (visibleWebhooks.equals(signature)) return;
+        visibleWebhooks = signature;
+        webhookList.removeAllViews();
+        webhookSection.setVisibility(cards == null || cards.length() == 0
+                ? android.view.View.GONE : android.view.View.VISIBLE);
+        for (int i = 0; cards != null && i < cards.length(); i++) {
+            JSONObject source = cards.optJSONObject(i);
+            if (source == null) continue;
+            LinearLayout panel = column();
+            panel.setPadding(dp(12), dp(8), dp(12), dp(8));
+            GradientDrawable background = new GradientDrawable();
+            background.setColor(Color.rgb(25, 31, 41));
+            background.setCornerRadius(dp(12));
+            background.setStroke(dp(1), Color.rgb(48, 59, 74));
+            panel.setBackground(background);
+            panel.addView(text(source.optString("title"), 16));
+            Object data = source.opt("value");
+            String value = data == null || data == JSONObject.NULL ? "Veri bekleniyor"
+                    : data instanceof Boolean ? ((Boolean) data ? "Evet" : "Hayır") : data.toString();
+            String unit = source.optString("unit");
+            if (data != null && data != JSONObject.NULL && !unit.isEmpty()) value += " " + unit;
+            TextView reading = text(value, 24);
+            reading.setTextColor(ACCENT);
+            panel.addView(reading);
+            long updated = source.optLong("updatedAt");
+            if (updated > 0) {
+                String at = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,
+                        java.text.DateFormat.SHORT).format(new java.util.Date(updated));
+                TextView timestamp = text(at, 13);
+                timestamp.setTextColor(Color.rgb(174, 186, 205));
+                panel.addView(timestamp);
+            }
+            int cols = webhookList.getColumnCount();
+            GridLayout.LayoutParams position = new GridLayout.LayoutParams(
+                    GridLayout.spec(i / cols, GridLayout.TOP), GridLayout.spec(i % cols, GridLayout.FILL, 1f));
+            position.width = 0;
+            position.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            position.setMargins(dp(4), dp(4), dp(4), dp(4));
+            webhookList.addView(panel, position);
         }
     }
 
