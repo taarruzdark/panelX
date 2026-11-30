@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 import audio
+import desktop_actions
 import pairing_qr
 from metrics import Metrics
 from tls_identity import first_certificate, persistent_identity
@@ -49,6 +50,7 @@ def computer_name():
 class Agent:
     def __init__(self, path, name=None):
         self.name = name or computer_name()
+        self.shortcuts = desktop_actions.commands()
         self.path = path
         self.lock = threading.Lock()
         self.code = ""
@@ -110,6 +112,33 @@ class Agent:
             self.save(data)
             self.data = data
             return True
+
+    def list_shortcuts(self, enabled_only=False):
+        with self.lock:
+            enabled = self.data.get("shortcuts", [])
+            return [{"id": key, "title": desktop_actions.LABELS[key], "enabled": key in enabled}
+                    for key in self.shortcuts if not enabled_only or key in enabled]
+
+    def set_shortcut(self, key, enabled):
+        if not isinstance(key, str) or key not in self.shortcuts or type(enabled) is not bool:
+            return False
+        with self.lock:
+            selected = set(self.data.get("shortcuts", []))
+            if enabled:
+                selected.add(key)
+            else:
+                selected.discard(key)
+            data = {**self.data, "shortcuts": sorted(selected)}
+            self.save(data)
+            self.data = data
+        return True
+
+    def run_shortcut(self, key):
+        with self.lock:
+            if not isinstance(key, str) or key not in self.data.get("shortcuts", []):
+                return None
+            command = self.shortcuts.get(key)
+        return desktop_actions.launch(command) if command else None
 
     def identify(self):
         return {"id": self.data["id"], "name": self.name,
@@ -235,7 +264,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/admin":
                 return self.respond({"agent": self.agent.identify(), "devices": self.agent.list_devices(),
                                      "transport": self.server.transport, "links": self.agent.links(),
-                                     "videos": self.agent.library.items(), "metrics": self.agent.metrics.snapshot})
+                                     "videos": self.agent.library.items(), "metrics": self.agent.metrics.snapshot,
+                                     "shortcuts": self.agent.list_shortcuts(), "desktopAudio": bool(audio.backend()[0])})
             assets = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"),
                       "/app.js": ("app.js", "text/javascript")}
             if self.path.startswith("/icons/") and self.path[7:] in ICONS:
@@ -252,7 +282,8 @@ class Handler(BaseHTTPRequestHandler):
                 if self.path == "/v1/status":
                     return self.respond({"agent": self.agent.identify(), "cpuCount": os.cpu_count() or 1,
                                          "desktopAudio": bool(audio.backend()[0]),
-                                         "metrics": self.agent.metrics.snapshot})
+                                         "metrics": self.agent.metrics.snapshot,
+                                         "shortcuts": self.agent.list_shortcuts(enabled_only=True)})
                 if self.path == "/v1/videos":
                     return self.respond({"files": self.agent.library.items(), "links": self.agent.links()})
                 path = self.agent.library.find(unquote(self.path[len("/v1/video/"):]))
@@ -283,6 +314,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.server.admin:
             if self.path == "/api/code":
                 return self.respond(self.agent.create_code())
+            if self.path == "/api/shortcut":
+                updated = self.agent.set_shortcut(body.get("id"), body.get("enabled"))
+                return self.respond({"updated": updated}, 200 if updated else 400)
             if self.path == "/api/video-link":
                 saved = self.agent.save_link(body.get("title"), body.get("url"))
                 return self.respond({"saved": saved}, 201 if saved else 400)
@@ -290,6 +324,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond({"deleted": self.agent.delete_link(body["id"])})
             if self.path == "/api/revoke" and isinstance(body.get("deviceId"), str):
                 return self.respond({"revoked": self.agent.revoke(body["deviceId"])})
+        elif self.path == "/v1/shortcut":
+            if not self.agent.authorized(self.headers.get("Authorization", "")):
+                return self.respond({"error": "Eşleşme gerekli."}, 401)
+            launched = self.agent.run_shortcut(body.get("id"))
+            if launched is None:
+                return self.respond({"error": "Kısayol etkin değil."}, 404)
+            return self.respond({"launched": launched}, 200 if launched else 503)
         elif self.path == "/v1/audio":
             if not self.agent.authorized(self.headers.get("Authorization", "")):
                 return self.respond({"error": "Eşleşme gerekli."}, 401)

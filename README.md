@@ -87,3 +87,7 @@ Android, uygulama öndeyken kayıtlı bilgisayarların kartlarını yeniler. Bir
 ## Çevrimdışı masa araçları
 
 Android’de **Masa araçlarına git** ile Pomodoro, kontrol listesi ve not defterine ulaş. Notlar ve liste tabletin uygulama alanına kaydedilir. Odak süresi 25 dakika, mola 5 dakikadır. Sayaç duraklatılabilir ve uygulama yeniden açıldığında kayıtlı süreye döner. Süre dolduğunda görünen düğmeyle sonraki aşamayı başlatabilirsin. Geniş ekranda araçlar iki sütuna yerleşir.
+
+## Uygulama kısayolları
+
+Yönetimde **Hızlı Kontroller** bölümünden Dosyalar, Hesap makinesi ve Metin düzenleyici kısayollarını ayrı ayrı etkinleştir. Önizleme tabletteki şeridi gösterir. Android’de ilgili bilgisayarı seçince açık olan kısayollar ses ve video düğmelerinin yanında görünür. Seçim bilgisayar başına saklanır. Linux’ta gösterilen seçenekler kurulu masaüstü uygulamalarına göre değişir.

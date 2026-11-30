@@ -49,6 +49,7 @@ public final class MainActivity extends Activity {
     private boolean monitoring;
     private boolean polling;
     private String selectedId;
+    private String visibleControls = "";
 
     private static final class ComputerRow {
         final String id, pin, token;
@@ -194,7 +195,7 @@ public final class MainActivity extends Activity {
         quickControls.setPadding(dp(8), dp(6), dp(8), dp(6));
         strip.addView(quickControls);
         page.addView(strip);
-        updateQuickControls(null, "", "", false);
+        updateQuickControls(null, "", "", false, null);
         page.addView(text("Video", 22));
         Button choose = button("Tabletten video seç");
         page.addView(choose);
@@ -265,11 +266,12 @@ public final class MainActivity extends Activity {
 
     private void select(ComputerRow row) {
         selectedId = row.id;
+        visibleControls = "";
         for (ComputerRow candidate : rows) styleRow(candidate);
         status.setText("Bilgisayara bağlanıyor…");
         int current = ++selection;
         videoSources.removeAllViews();
-        updateQuickControls(null, "", "", false);
+        updateQuickControls(null, "", "", false, null);
         worker.execute(() -> {
             try {
                 ConnectionStatus connected = connect(row);
@@ -279,7 +281,6 @@ public final class MainActivity extends Activity {
                     updateRow(row, connected);
                     status.setText(row.button.getText() + " · " + connected.transport());
                     showVideos(videos, connected.endpoint, row.pin, row.token);
-                    updateQuickControls(connected.endpoint, row.pin, row.token, connected.data.optBoolean("desktopAudio"));
                 });
             } catch (Exception failed) {
                 runOnUiThread(() -> {
@@ -347,6 +348,15 @@ public final class MainActivity extends Activity {
                     network.optDouble("receivedPerSecond") / 1024, network.optDouble("sentPerSecond") / 1024));
         }
         row.details.setText(line.toString());
+        if (row.id.equals(selectedId)) {
+            boolean desktopAudio = connected.data.optBoolean("desktopAudio");
+            JSONArray shortcuts = connected.data.optJSONArray("shortcuts");
+            String version = connected.endpoint + "|" + desktopAudio + "|" + shortcuts;
+            if (!visibleControls.equals(version)) {
+                visibleControls = version;
+                updateQuickControls(connected.endpoint, row.pin, row.token, desktopAudio, shortcuts);
+            }
+        }
     }
 
     private void appendUsage(StringBuilder line, String label, JSONObject usage) {
@@ -387,7 +397,8 @@ public final class MainActivity extends Activity {
         });
     }
 
-    private void updateQuickControls(InetSocketAddress address, String pin, String token, boolean desktopAudio) {
+    private void updateQuickControls(InetSocketAddress address, String pin, String token,
+                                     boolean desktopAudio, JSONArray shortcuts) {
         quickControls.removeAllViews();
         Button playback = stripButton("Oynat / duraklat", R.drawable.ic_play);
         playback.setOnClickListener(view -> {
@@ -399,11 +410,10 @@ public final class MainActivity extends Activity {
                 player.start();
             }
         });
-        if (!desktopAudio) return;
         String[] labels = {"Ses −", "Ses +", "Sessiz"};
         String[] actions = {"quieter", "louder", "mute"};
         int[] icons = {R.drawable.ic_volume_down, R.drawable.ic_volume_up, R.drawable.ic_mute};
-        for (int i = 0; i < labels.length; i++) {
+        for (int i = 0; desktopAudio && i < labels.length; i++) {
             String action = actions[i];
             Button control = stripButton(labels[i], icons[i]);
             control.setOnClickListener(view -> {
@@ -419,6 +429,31 @@ public final class MainActivity extends Activity {
                     } finally {
                         runOnUiThread(() -> control.setEnabled(true));
                     }
+                });
+            });
+        }
+        for (int i = 0; shortcuts != null && i < shortcuts.length(); i++) {
+            JSONObject shortcut = shortcuts.optJSONObject(i);
+            if (shortcut == null || shortcut.optString("id").isEmpty()) continue;
+            String id = shortcut.optString("id");
+            String title = shortcut.optString("title", "Uygulamayı aç");
+            Button launch = stripButton(title, R.drawable.ic_mark);
+            launch.setOnClickListener(view -> {
+                int current = selection;
+                launch.setEnabled(false);
+                worker.execute(() -> {
+                    String message;
+                    try {
+                        request(open(address, "/v1/shortcut", pin), token, new JSONObject().put("id", id));
+                        message = title + " açma isteği gönderildi.";
+                    } catch (Exception failure) {
+                        message = "Kısayol çalıştırılamadı.";
+                    }
+                    String feedback = message;
+                    runOnUiThread(() -> {
+                        launch.setEnabled(true);
+                        if (current == selection) status.setText(feedback);
+                    });
                 });
             });
         }

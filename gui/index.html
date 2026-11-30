@@ -10,7 +10,7 @@
 </head>
 <body>
   <aside><a class="brand" href="/"><img src="/icons/mark.svg" width="32" height="32" alt=""> Yerel Panel</a>
-    <nav aria-label="Yönetim"><a href="#bilgisayar"><img class="icon" src="/icons/computer.svg" alt="">Bilgisayar</a><a href="#cihazlar"><img class="icon" src="/icons/tablet.svg" alt="">Cihazlar</a></nav>
+    <nav aria-label="Yönetim"><a href="#bilgisayar"><img class="icon" src="/icons/computer.svg" alt="">Bilgisayar</a><a href="#cihazlar"><img class="icon" src="/icons/tablet.svg" alt="">Cihazlar</a><a href="#kisayollar"><img class="icon" src="/icons/settings.svg" alt="">Kısayollar</a></nav>
     <p>Yerel yönetim</p>
   </aside>
   <main>
@@ -41,6 +41,13 @@
         <p id="expiry"></p>
       </section>
     </div>
+    <section class="shortcut-editor" id="kisayollar" aria-labelledby="shortcut-title">
+      <h2 id="shortcut-title">Hızlı Kontroller</h2>
+      <div class="shortcut-layout">
+        <div><ul id="shortcut-list" aria-label="Uygulama kısayolları"></ul><p id="shortcut-status" role="status"></p></div>
+        <div class="shortcut-demo"><p>Tablet şeridi</p><div id="shortcut-preview"></div></div>
+      </div>
+    </section>
     <section class="library" aria-labelledby="video-title">
       <h2 id="video-title"><img class="icon" src="/icons/video.svg" alt="">Video kaynakları</h2>
       <p id="shared-videos"></p>

@@ -27,7 +27,7 @@ function updateCountdown() {
 
 async function refresh() {
   try {
-    const {agent, devices, links, videos, transport, metrics} = await request('/api/admin');
+    const {agent, devices, links, videos, transport, metrics, shortcuts, desktopAudio} = await request('/api/admin');
     byId('host').textContent = agent.name;
     byId('platform').textContent = ({Darwin: 'macOS', Windows: 'Windows', Linux: 'Linux'})[agent.platform] || agent.platform;
     byId('wifi-name').hidden = !transport.wifiName;
@@ -65,6 +65,7 @@ async function refresh() {
       list.dataset.signature = serialized;
     }
     renderMetrics(metrics);
+    renderShortcuts(shortcuts, desktopAudio);
     renderVideos(links, videos);
     byId('message').textContent = '';
   } catch (error) {
@@ -124,6 +125,67 @@ function renderMetrics(metrics = {}) {
   byId('metric-network').textContent = metrics.network
     ? '↓ ' + speed(metrics.network.receivedPerSecond) + ' · ↑ ' + speed(metrics.network.sentPerSecond)
     : '—';
+}
+
+function renderShortcuts(shortcuts = [], audio = false) {
+  const list = byId('shortcut-list');
+  const identities = JSON.stringify(shortcuts.map(({id, title}) => [id, title]));
+  if (list.dataset.identities !== identities) {
+    list.dataset.identities = identities;
+    list.replaceChildren(...shortcuts.map(({id, title}) => {
+      const item = document.createElement('li');
+      item.dataset.id = id;
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      const name = document.createElement('span');
+      name.textContent = title;
+      const state = document.createElement('span');
+      state.className = 'shortcut-state';
+      state.setAttribute('aria-hidden', 'true');
+      label.append(input, name, state);
+      item.append(label);
+      input.addEventListener('change', async () => {
+        input.dataset.pending = 'true';
+        input.disabled = true;
+        const requested = input.checked;
+        try {
+          await request('/api/shortcut', {id, enabled: requested});
+          byId('shortcut-status').textContent = requested ? title + ' etkinleştirildi.' : title + ' kapatıldı.';
+        } catch (error) {
+          input.checked = !requested;
+          byId('shortcut-status').textContent = error.message;
+        } finally {
+          delete input.dataset.pending;
+          input.disabled = false;
+          await refresh();
+        }
+      });
+      return item;
+    }));
+    if (!shortcuts.length) {
+      const empty = document.createElement('li');
+      empty.textContent = 'Bu bilgisayarda desteklenen kısayol bulunamadı.';
+      list.append(empty);
+    }
+  }
+  shortcuts.forEach(({enabled}, index) => {
+    const item = list.children[index];
+    const input = item.querySelector('input');
+    if (!input.dataset.pending) input.checked = enabled;
+    item.querySelector('.shortcut-state').textContent = input.checked ? 'Açık' : 'Kapalı';
+  });
+  const preview = [
+    {title: 'Oynat / duraklat'},
+    ...(audio ? ['Ses −', 'Ses +', 'Sessiz'].map(title => ({title})) : []),
+    ...shortcuts.filter(shortcut => shortcut.enabled)
+  ];
+  byId('shortcut-preview').replaceChildren(...preview.map(({title, enabled}) => {
+    const chip = document.createElement('span');
+    chip.className = enabled ? 'shortcut-chip enabled' : 'shortcut-chip';
+    chip.textContent = title;
+    return chip;
+  }));
 }
 
 function renderVideos(links, videos) {
