@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Yerel Panel</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <aside><a class="brand" href="/"><span aria-hidden="true">◈</span> Yerel Panel</a>
+    <nav aria-label="Yönetim"><a href="#bilgisayar">Bilgisayar</a><a href="#cihazlar">Cihazlar</a></nav>
+    <p>Yerel yönetim</p>
+  </aside>
+  <main>
+    <header id="bilgisayar"><div><p class="caption">Bu bilgisayar</p><h1 id="host">Bağlanıyor</h1><p id="platform"></p></div><span id="connection" role="status">Ajan aranıyor</span></header>
+    <div class="layout" id="cihazlar">
+      <section aria-labelledby="devices-title">
+        <div class="section-head"><div><h2 id="devices-title">Eşleşmiş cihazlar</h2><p id="count"></p></div></div>
+        <ul id="devices"></ul>
+      </section>
+      <section class="pair" aria-labelledby="pair-title">
+        <h2 id="pair-title">Cihaz eşleştir</h2>
+        <p>Kodu tabletin bağlantı ekranına gir.</p>
+        <button id="generate" type="button" disabled>Kod oluştur</button>
+        <p id="code" aria-live="polite" hidden></p>
+        <p id="expiry"></p>
+      </section>
+    </div>
+    <p id="message" role="status"></p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,17 @@
+:root{color-scheme:dark;--canvas:#11151c;--pane:#191f29;--stroke:#303b4a;--ink:#edf0f7;--muted:#aebacd;--accent:#f5c878;font:16px system-ui,sans-serif;background:var(--canvas);color:var(--ink)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;grid-template-columns:210px minmax(0,1fr)}
+aside{display:flex;flex-direction:column;gap:36px;border-right:1px solid var(--stroke);padding:28px 22px;background:#141922}
+a{color:inherit;text-decoration:none}.brand{display:flex;gap:10px;align-items:center;font-weight:750}.brand span{color:var(--accent);font-size:24px}
+nav{display:grid;gap:8px}nav a{padding:10px 12px;border-radius:8px}nav a:hover,nav a:focus-visible{background:var(--pane)}aside p{margin-top:auto;font-size:.85rem}
+main{padding:clamp(22px,5vw,70px);max-width:1320px;width:100%;margin:0 auto}
+header,.section-head,li{display:flex;justify-content:space-between;align-items:center;gap:14px}
+h1,h2,p{margin:0}h1{font-size:clamp(1.9rem,5vw,3.6rem);line-height:1.1;overflow-wrap:anywhere}h2{font-size:1.3rem}p{color:var(--muted);line-height:1.55}.caption{margin-bottom:9px}#platform{margin-top:10px}
+#connection{font-size:.85rem;border:1px solid var(--stroke);border-radius:99px;padding:8px 12px;white-space:nowrap}
+.layout{margin-top:32px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr);gap:16px}
+section{background:var(--pane);border:1px solid var(--stroke);border-radius:16px;padding:24px}.pair{border-top:2px solid var(--accent)}
+section p{margin-top:8px}button{font:inherit;font-weight:650;border-radius:9px;border:1px solid transparent;padding:10px 13px;min-height:44px;cursor:pointer;color:#221b0e;background:var(--accent)}
+button:disabled{opacity:.55;cursor:default}button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.pair button{margin-top:18px}#code{font:700 clamp(1.4rem,5vw,2.2rem) ui-monospace,monospace;letter-spacing:.13em;color:var(--ink);margin-top:20px}
+ul{padding:0;margin:14px 0 0;list-style:none}li{padding:12px 0;border-top:1px solid var(--stroke);overflow-wrap:anywhere}li button{color:var(--ink);background:transparent;border-color:var(--stroke);white-space:nowrap}
+#message{margin-top:16px}
+@media(max-width:850px){body{grid-template-columns:1fr}aside{flex-direction:row;justify-content:space-between;border-right:0;border-bottom:1px solid var(--stroke);padding:12px 20px;gap:10px}aside p{display:none}nav{display:flex;gap:0}}
+@media(max-width:620px){.layout{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}section{padding:18px}}
