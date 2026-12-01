@@ -96,7 +96,8 @@ class Updater:
     def __init__(self, state_dir):
         self.folder = Path(state_dir) / "updates"
         self.settings_path = Path(state_dir) / "update.json"
-        self.lock = threading.Lock()
+        # Re-entrant: public() is also called from code that already holds the lock.
+        self.lock = threading.RLock()
         self.state = {"current": installed_version(), "latest": None, "status": "idle", "message": "",
                       "checked": 0, "repository": REPOSITORY}
         self.manifest = None
@@ -163,9 +164,11 @@ class Updater:
 
     def check(self):
         with self.lock:
-            if self.state["status"] in ("checking", "downloading", "installing"):
-                return self.public()
-            self.state.update(status="checking", message="")
+            busy = self.state["status"] in ("checking", "downloading", "installing")
+            if not busy:
+                self.state.update(status="checking", message="")
+        if busy:
+            return self.public()
         try:
             release = json.loads(fetch(f"https://api.github.com/repos/{REPOSITORY}/releases/latest", 2_000_000))
             tag = str(release.get("tag_name", ""))
@@ -187,10 +190,11 @@ class Updater:
             self._set(status="downloading")
             self.folder.mkdir(parents=True, exist_ok=True)
             files = {}
+            newer = parse_version(version) > parse_version(self.state["current"])
             for key, limit in (("mac", 400_000_000), ("android", 100_000_000)):
                 entry = manifest.get(key)
-                if not isinstance(entry, dict):
-                    continue
+                if not isinstance(entry, dict) or (key == "mac" and not newer):
+                    continue  # the disk image is only fetched when this Mac can use it
                 name = os.path.basename(str(entry.get("name", "")))
                 if not name or name not in names:
                     raise ValueError("Sürümde gerekli bir dosya eksik.")
@@ -198,7 +202,6 @@ class Updater:
                 if not (target.exists() and hashlib.sha256(target.read_bytes()).hexdigest() == entry.get("sha256")):
                     download(base + name, target, str(entry.get("sha256")), limit)
                 files[key] = target
-            newer = parse_version(version) > parse_version(self.state["current"])
             with self.lock:
                 self.manifest = manifest
                 self.mac_file, self.apk_file = files.get("mac") if newer else None, files.get("android")
