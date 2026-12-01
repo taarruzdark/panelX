@@ -241,6 +241,8 @@ class Updater:
         with self.lock:
             dmg = self.mac_file
             ready = self.state["status"] == "ready"
+            if self.state["status"] == "installing":
+                return True  # already under way (the scheduled check may have started it)
         if not bundle or not dmg or not ready:
             self._set(message="Kurulacak bir güncelleme yok.")
             return False
