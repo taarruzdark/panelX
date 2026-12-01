@@ -1,0 +1,151 @@
+# tr	en	de	fr	es
+Home Assistant ayarı bir JSON nesnesi olmalı.	The Home Assistant setting must be a JSON object.	Die Home-Assistant-Einstellung muss ein JSON-Objekt sein.	Le réglage Home Assistant doit être un objet JSON.	El ajuste de Home Assistant debe ser un objeto JSON.
+Home Assistant cihaz başlığı geçersiz.	Invalid Home Assistant device title.	Ungültiger Home-Assistant-Gerätetitel.	Titre d’appareil Home Assistant invalide.	Título de dispositivo de Home Assistant no válido.
+Home Assistant cihaz kimliği veya ayarları geçersiz.	Invalid Home Assistant device id or settings.	Ungültige Home-Assistant-Geräte-ID oder -Einstellungen.	Identifiant ou réglages d’appareil Home Assistant invalides.	ID o ajustes de dispositivo de Home Assistant no válidos.
+Home Assistant isteği başarısız oldu.	The Home Assistant request failed.	Die Home-Assistant-Anfrage ist fehlgeschlagen.	La requête Home Assistant a échoué.	La solicitud a Home Assistant falló.
+Home Assistant için bir ile on iki arası cihaz belirt.	Choose between one and twelve devices for Home Assistant.	Wähle für Home Assistant ein bis zwölf Geräte.	Choisissez entre un et douze appareils pour Home Assistant.	Elige entre uno y doce dispositivos para Home Assistant.
+Home Assistant için yerel bir HTTP(S) adresi gerekli.	Home Assistant needs a local HTTP(S) address.	Home Assistant braucht eine lokale HTTP(S)-Adresse.	Home Assistant nécessite une adresse HTTP(S) locale.	Home Assistant necesita una dirección HTTP(S) local.
+Home Assistant yanıtı çok büyük.	The Home Assistant response is too large.	Die Home-Assistant-Antwort ist zu groß.	La réponse de Home Assistant est trop volumineuse.	La respuesta de Home Assistant es demasiado grande.
+Home Assistant yerel ağda erişilebilir değil.	Home Assistant cannot be reached on the local network.	Home Assistant ist im lokalen Netzwerk nicht erreichbar.	Home Assistant est injoignable sur le réseau local.	No se puede acceder a Home Assistant en la red local.
+Hook’lar başka bir konumdaki Kumanda kurulumuna işaret ediyor. Kaldır, sonra yeniden Kur.	The hooks point at a Kumanda installed elsewhere. Remove, then Install again.	Die Hooks verweisen auf eine Kumanda-Installation an einem anderen Ort. Entferne sie und installiere neu.	Les hooks pointent vers une installation de Kumanda située ailleurs. Supprimez-les, puis réinstallez.	Los hooks apuntan a una instalación de Kumanda en otro lugar. Quítalos y vuelve a instalar.
+Hızlı Kontroller	Quick Controls	Schnellsteuerung	Commandes rapides	Controles rápidos
+Hızlı zamanlayıcı	Quick timer	Schnelltimer	Minuteur rapide	Temporizador rápido
+Kalan kota	Quota left	Verbleibendes Kontingent	Quota restant	Cuota restante
+Kaldır	Remove	Entfernen	Supprimer	Quitar
+Kaldırıldı.	Removed.	Entfernt.	Supprimé.	Quitado.
+Kamera açılamadı. Eşleştirme anahtarını elle girebilirsin.	The camera could not be opened. You can enter the pairing key manually.	Die Kamera konnte nicht geöffnet werden. Du kannst den Kopplungsschlüssel manuell eingeben.	Impossible d’ouvrir l’appareil photo. Vous pouvez saisir la clé d’association manuellement.	No se pudo abrir la cámara. Puedes introducir la clave de vinculación a mano.
+Kapalı	Off	Aus	Éteint	Apagado
+Kapat	Turn off	Ausschalten	Éteindre	Apagar
+Kart adı	Card name	Kartenname	Nom de la carte	Nombre de la tarjeta
+Kart oluşturulamadı.	The card could not be created.	Die Karte konnte nicht erstellt werden.	La carte n’a pas pu être créée.	No se pudo crear la tarjeta.
+Kaydet	Save	Sichern	Enregistrer	Guardar
+Kaynak ekle	Add source	Quelle hinzufügen	Ajouter une source	Añadir fuente
+Kaynak oluşturuldu.	Source created.	Quelle erstellt.	Source créée.	Fuente creada.
+Kaynak türü	Source type	Quellentyp	Type de source	Tipo de fuente
+Kaynağı kaldır	Remove source	Quelle entfernen	Supprimer la source	Quitar fuente
+Kayıt yalnızca bu tabletten silinir. Mac’teki eşleşmeyi kaldırmak için yönetim ekranını kullan.	The entry is deleted from this tablet only. Use the management page to remove the pairing on the Mac.	Der Eintrag wird nur von diesem Tablet gelöscht. Entferne die Kopplung auf dem Mac über die Verwaltungsseite.	L’entrée n’est supprimée que de cette tablette. Utilisez la page de gestion pour supprimer l’association sur le Mac.	La entrada solo se borra de esta tableta. Usa la página de gestión para quitar la vinculación en el Mac.
+Kayıtlı	Saved	Gespeichert	Enregistrés	Guardados
+Kelime saati	Word clock	Wortuhr	Horloge en mots	Reloj de palabras
+Kenar çubuğu	Sidebar	Seitenleiste	Barre latérale	Barra lateral
+Kişisel	Personal	Persönlich	Personnel	Personal
+Klasik kadran	Classic dial	Klassisches Zifferblatt	Cadran classique	Esfera clásica
+Klavye, fare, kulaklık pilleri	Keyboard, mouse and headphone batteries	Akkus von Tastatur, Maus und Kopfhörern	Batteries du clavier, de la souris et du casque	Baterías de teclado, ratón y auriculares
+Kod geçersiz, kullanılmış veya süresi dolmuş.	The code is invalid, used or expired.	Der Code ist ungültig, verwendet oder abgelaufen.	Le code est invalide, déjà utilisé ou expiré.	El código no es válido, ya se usó o caducó.
+Kod oluştur	Create code	Code erstellen	Créer un code	Crear código
+Konteyner yok.	No containers.	Keine Container.	Aucun conteneur.	No hay contenedores.
+Konteynerler	Containers	Container	Conteneurs	Contenedores
+Kontrol	Control	Steuerung	Contrôle	Control
+Kontrol edilmedi	Not checked	Nicht geprüft	Non vérifié	Sin comprobar
+Kontrol listesi	Checklist	Checkliste	Liste de contrôle	Lista de tareas
+Kota henüz okunmadı.	Quota not read yet.	Kontingent noch nicht gelesen.	Quota pas encore lu.	Cuota aún no leída.
+Kritik	Critical	Kritisch	Critique	Crítica
+Kronometre	Stopwatch	Stoppuhr	Chronomètre	Cronómetro
+Kullanılamıyor	Unavailable	Nicht verfügbar	Indisponible	No disponible
+Kullanım çubukları	Usage bars	Auslastungsbalken	Barres d’utilisation	Barras de uso
+Kullanım çubukları, bellek baskısı, pil ve açık kalma süresi	Usage bars, memory pressure, battery and uptime	Auslastungsbalken, Speicherdruck, Akku und Laufzeit	Barres d’utilisation, pression mémoire, batterie et durée de fonctionnement	Barras de uso, presión de memoria, batería y tiempo encendido
+Kur	Install	Installieren	Installer	Instalar
+Kurulu değil.	Not installed.	Nicht installiert.	Non installé.	No instalado.
+Kurulu. Yeni açılan Claude Code oturumları kullanır; açık oturumlar yeniden başlatılınca devreye girer.	Installed. New Claude Code sessions use it; open sessions pick it up after a restart.	Installiert. Neue Claude-Code-Sitzungen verwenden es; offene Sitzungen nach einem Neustart.	Installé. Les nouvelles sessions Claude Code l’utilisent ; les sessions ouvertes après redémarrage.	Instalado. Las sesiones nuevas de Claude Code lo usan; las abiertas, tras reiniciarse.
+Kurulum	Setup	Einrichtung	Configuration	Configuración
+Kurulum · 1. adım	Setup · step 1	Einrichtung · Schritt 1	Configuration · étape 1	Configuración · paso 1
+Kutu nefesi: 4 al, 4 tut, 4 ver, 4 tut	Box breathing: in 4, hold 4, out 4, hold 4	Box-Atmung: 4 ein, 4 halten, 4 aus, 4 halten	Respiration carrée : inspirez 4, retenez 4, expirez 4, retenez 4	Respiración cuadrada: inspira 4, retén 4, espira 4, retén 4
+Kısayol etkin değil.	The shortcut is not enabled.	Der Kurzbefehl ist nicht aktiviert.	Le raccourci n’est pas activé.	El atajo no está activado.
+Kısayol çalıştırılamadı.	The shortcut could not be run.	Der Kurzbefehl konnte nicht ausgeführt werden.	Le raccourci n’a pas pu être exécuté.	No se pudo ejecutar el atajo.
+Kısayollar	Shortcuts	Kurzbefehle	Raccourcis	Atajos
+Kısayolların öndeki uygulamaya iletilmesi için.	So shortcuts reach the app in front.	Damit Kurzbefehle die App im Vordergrund erreichen.	Pour que les raccourcis atteignent l’app au premier plan.	Para que los atajos lleguen a la app en primer plano.
+Liste en fazla 50 madde içerebilir.	The list can hold at most 50 items.	Die Liste kann höchstens 50 Einträge enthalten.	La liste peut contenir 50 éléments au maximum.	La lista admite como máximo 50 elementos.
+Londra	London	London	Londres	Londres
+Mac izinleri	Mac permissions	Mac-Berechtigungen	Autorisations du Mac	Permisos del Mac
+Mac ses düzeyi	Mac volume	Mac-Lautstärke	Volume du Mac	Volumen del Mac
+Mac sesini artır	Turn the Mac up	Mac lauter	Augmenter le volume du Mac	Subir el volumen del Mac
+Mac sesini azalt	Turn the Mac down	Mac leiser	Baisser le volume du Mac	Bajar el volumen del Mac
+Mac sesini kapat veya aç	Mute or unmute the Mac	Mac stumm schalten oder Ton einschalten	Couper ou rétablir le son du Mac	Silenciar o activar el sonido del Mac
+Mac sesini kaydırarak ayarla	Set the Mac volume with a slider	Mac-Lautstärke per Schieberegler einstellen	Régler le volume du Mac avec un curseur	Ajusta el volumen del Mac con un control deslizante
+Mac uygulamalarını aç	Open Mac apps	Mac-Apps öffnen	Ouvrir des apps du Mac	Abrir apps del Mac
+Mac yönetim ekranından uygulama kısayolu ekle.	Add app shortcuts on the Mac management page.	Füge App-Kurzbefehle auf der Mac-Verwaltungsseite hinzu.	Ajoutez des raccourcis d’app depuis la page de gestion du Mac.	Añade atajos de apps en la página de gestión del Mac.
+Mac’in başında değilken Claude Code’un izin sorularını tablette onaylar veya reddedersin, turu bitince tabletten yazdığın cevapla devam ettirirsin. Klavye ve fare bir dakikadır kullanılmıyorsa soru tablete gider; Mac’e döndüğün anda terminal devralır.	When you are away from the Mac, you allow or deny Claude Code’s permission prompts on the tablet and, when a turn ends, keep it going with a reply typed on the tablet. Questions go to the tablet once the keyboard and mouse have been idle for a minute; the terminal takes over as soon as you are back at the Mac.	Wenn du nicht am Mac bist, erlaubst oder verweigerst du Claude Codes Berechtigungsanfragen auf dem Tablet und setzt einen beendeten Durchgang mit einer am Tablet getippten Antwort fort. Fragen gehen ans Tablet, wenn Tastatur und Maus eine Minute lang nicht benutzt wurden; sobald du zurück am Mac bist, übernimmt das Terminal.	Quand vous n’êtes pas devant le Mac, vous autorisez ou refusez les demandes d’autorisation de Claude Code sur la tablette et, à la fin d’un tour, vous le relancez avec une réponse tapée sur la tablette. Les questions vont à la tablette après une minute sans clavier ni souris ; le terminal reprend la main dès votre retour au Mac.	Cuando no estás frente al Mac, apruebas o rechazas en la tableta las solicitudes de permiso de Claude Code y, al terminar un turno, lo continúas con una respuesta escrita en la tableta. Las preguntas van a la tableta tras un minuto sin usar teclado ni ratón; la terminal retoma el control en cuanto vuelves al Mac.
+Mac’in kumandası, masandaki tablette.	Your Mac’s remote, on the tablet on your desk.	Die Fernbedienung deines Macs, auf dem Tablet auf deinem Schreibtisch.	La télécommande de votre Mac, sur la tablette posée sur votre bureau.	El mando de tu Mac, en la tableta de tu escritorio.
+Mac’te Erişilebilirlik izni gerekli: Sistem Ayarları › Gizlilik ve Güvenlik › Erişilebilirlik.	The Mac needs the Accessibility permission: System Settings › Privacy & Security › Accessibility.	Der Mac braucht die Berechtigung Bedienungshilfen: Systemeinstellungen › Datenschutz & Sicherheit › Bedienungshilfen.	Le Mac a besoin de l’autorisation Accessibilité : Réglages Système › Confidentialité et sécurité › Accessibilité.	El Mac necesita el permiso de Accesibilidad: Ajustes del Sistema › Privacidad y seguridad › Accesibilidad.
+Mac’te Home Assistant bağlantısı kurulmadı.	Home Assistant is not set up on the Mac.	Home Assistant ist auf dem Mac nicht eingerichtet.	Home Assistant n’est pas configuré sur le Mac.	Home Assistant no está configurado en el Mac.
+Mac’teki videoları ve bağlantıları oynat	Play videos and links from the Mac	Videos und Links vom Mac abspielen	Lire les vidéos et liens du Mac	Reproducir vídeos y enlaces del Mac
+Mac’teki yönetim ekranında bir QR kodu veya eşleştirme anahtarı oluştur. Bağlantı yalnızca yerel ağda ya da USB üzerinden kurulur.	Create a QR code or pairing key on the Mac’s management page. The connection only uses the local network or USB.	Erstelle auf der Verwaltungsseite des Macs einen QR-Code oder Kopplungsschlüssel. Die Verbindung läuft nur über das lokale Netzwerk oder USB.	Créez un code QR ou une clé d’association sur la page de gestion du Mac. La connexion passe uniquement par le réseau local ou l’USB.	Crea un código QR o una clave de vinculación en la página de gestión del Mac. La conexión solo usa la red local o USB.
+Madde ekle	Add item	Eintrag hinzufügen	Ajouter un élément	Añadir elemento
+Masa	Desk	Schreibtisch	Bureau	Escritorio
+Medya	Media	Medien	Médias	Multimedia
+Medya tuşları	Media keys	Medientasten	Touches multimédia	Teclas multimedia
+Merkeze yönetim ekranındaki eşleştirme QR kodunu getir.	Center the pairing QR code from the management page.	Richte den Kopplungs-QR-Code der Verwaltungsseite mittig aus.	Centrez le code QR d’association de la page de gestion.	Centra el código QR de vinculación de la página de gestión.
+Metin düzenleyici	Text editor	Texteditor	Éditeur de texte	Editor de texto
+Mola	Break	Pause	Pause	Descanso
+Mola tamamlandı	Break done	Pause vorbei	Pause terminée	Descanso terminado
+Molaya geç	Start break	Pause starten	Passer à la pause	Pasar al descanso
+Moskova	Moscow	Moskau	Moscou	Moscú
+Müzik	Music	Musik	Musique	Música
+Nefes	Breathe	Atmen	Respiration	Respiración
+Nefes al	Breathe in	Einatmen	Inspirez	Inspira
+Nefes egzersizi. Başlatmak için dokun.	Breathing exercise. Tap to start.	Atemübung. Zum Starten tippen.	Exercice de respiration. Touchez pour démarrer.	Ejercicio de respiración. Toca para empezar.
+Nefes ver	Breathe out	Ausatmen	Expirez	Espira
+Not	Note	Notiz	Note	Nota
+Odak	Focus	Fokus	Concentration	Enfoque
+Odak tamamlandı	Focus done	Fokus vorbei	Concentration terminée	Enfoque terminado
+Odak ve mola sayacı	Focus and break timer	Fokus- und Pausentimer	Minuteur de concentration et de pause	Temporizador de enfoque y descanso
+Odağa geç	Start focus	Fokus starten	Passer à la concentration	Pasar al enfoque
+Okunuyor…	Reading…	Wird gelesen …	Lecture…	Leyendo…
+Oynat / duraklat	Play / pause	Wiedergabe / Pause	Lecture / pause	Reproducir / pausar
+Oynat, ses ve sessiz	Play, volume and mute	Wiedergabe, Lautstärke und Stumm	Lecture, volume et silence	Reproducir, volumen y silencio
+Panel, ayarlar ve bildirimler bu dilde gösterilir. Sistem dili seçiliyse tabletin dili kullanılır.	The panel, settings and notifications use this language. With System language, the tablet’s language is used.	Panel, Einstellungen und Hinweise erscheinen in dieser Sprache. Bei Systemsprache gilt die Sprache des Tablets.	Le panneau, les réglages et les notifications utilisent cette langue. Avec Langue du système, la langue de la tablette est utilisée.	El panel, los ajustes y los avisos usan este idioma. Con Idioma del sistema se usa el de la tableta.
+Panele dön	Back to panel	Zurück zum Panel	Retour au panneau	Volver al panel
+Paylaşılan bilgisayar videosu yok. Ajanı --videos ile başlatabilirsin.	No computer videos are shared. You can start the agent with --videos.	Keine Computervideos freigegeben. Du kannst den Agenten mit --videos starten.	Aucune vidéo de l’ordinateur n’est partagée. Vous pouvez lancer l’agent avec --videos.	No se comparten vídeos del ordenador. Puedes iniciar el agente con --videos.
+Pil	Battery	Akku	Batterie	Batería
+Pil bilgisi veren bağlı cihaz yok.	No connected device reports a battery level.	Kein verbundenes Gerät meldet einen Akkustand.	Aucun appareil connecté n’indique son niveau de batterie.	Ningún dispositivo conectado informa de su batería.
+Pilde	On battery	Im Akkubetrieb	Sur batterie	Con batería
+QR kodunu tabletle okut veya USB kodunu gir.	Scan the QR code with the tablet or enter the USB code.	Scanne den QR-Code mit dem Tablet oder gib den USB-Code ein.	Scannez le code QR avec la tablette ou saisissez le code USB.	Escanea el código QR con la tableta o introduce el código USB.
+QR kodunu tara	Scan QR code	QR-Code scannen	Scanner le code QR	Escanear código QR
+QR kodunun süresi doldu.	The QR code has expired.	Der QR-Code ist abgelaufen.	Le code QR a expiré.	El código QR ha caducado.
+QR taramak için kamera izni gerekiyor. Anahtarı elle girebilirsin.	Scanning a QR code needs camera access. You can enter the key manually.	Zum Scannen braucht die App Kamerazugriff. Du kannst den Schlüssel manuell eingeben.	Scanner un code QR nécessite l’accès à l’appareil photo. Vous pouvez saisir la clé manuellement.	Escanear un código QR requiere acceso a la cámara. Puedes introducir la clave a mano.
+Reddet	Deny	Ablehnen	Refuser	Rechazar
+Saat	Clock	Uhr	Horloge	Reloj
+Saati Türkçe cümleyle söyler	Tells the time in words	Sagt die Uhrzeit in Worten	Donne l’heure en toutes lettres	Dice la hora con palabras
+Sayaç	Counter	Zähler	Compteur	Contador
+Sayaç 	Counter 	Zähler 	Compteur 	Contador
+Sayfa	Page	Seite	Page	Página
+Sayfa adı	Page name	Seitenname	Nom de la page	Nombre de la página
+Sayfa adı gerekli.	A page name is required.	Ein Seitenname ist erforderlich.	Un nom de page est requis.	Se necesita un nombre de página.
+Sayfada yer yok	No room on the page	Kein Platz auf der Seite	Plus de place sur la page	No hay sitio en la página
+Sayfalar	Pages	Seiten	Pages	Páginas
+Sayfanın adı	Page name	Name der Seite	Nom de la page	Nombre de la página
+Sayfayı sil	Delete page	Seite löschen	Supprimer la page	Eliminar página
+Sayfayı sil?	Delete page?	Seite löschen?	Supprimer la page ?	¿Eliminar la página?
+Sensörler ve anahtarlar	Sensors and switches	Sensoren und Schalter	Capteurs et interrupteurs	Sensores e interruptores
+Ses +	Volume +	Lauter	Volume +	Volumen +
+Ses düzeyi	Volume	Lautstärke	Volume	Volumen
+Ses −	Volume −	Leiser	Volume −	Volumen −
+Sessiz	Mute	Stumm	Silence	Silencio
+Seul	Seoul	Seoul	Séoul	Seúl
+Seç	Select	Auswählen	Choisir	Elegir
+Seçili anahtarı kopyala.	Copy the selected key.	Markierten Schlüssel kopieren.	Copiez la clé sélectionnée.	Copia la clave seleccionada.
+Seçtiğin şehirlerde saat	The time in cities you choose	Uhrzeit in Städten deiner Wahl	L’heure dans les villes de votre choix	La hora en las ciudades que elijas
+Sidney	Sydney	Sydney	Sydney	Sídney
+Sil	Delete	Löschen	Supprimer	Eliminar
+Singapur	Singapore	Singapur	Singapour	Singapur
+Sistem	System	System	Système	Sistema
+Sistem dili	System language	Systemsprache	Langue du système	Idioma del sistema
+Sistem ölçümleri	System readings	Systemwerte	Mesures du système	Mediciones del sistema
+Son iki dakikanın yükü	Load over the last two minutes	Auslastung der letzten zwei Minuten	Charge des deux dernières minutes	Carga de los dos últimos minutos
+Sona al →	Move to end →	Ans Ende →	Mettre à la fin →	Mover al final →
+Sunumdan çık	Exit slideshow	Präsentation beenden	Quitter la présentation	Salir de la presentación
+Sunumu başlat	Start slideshow	Präsentation starten	Lancer la présentation	Iniciar presentación
+São Paulo	São Paulo	São Paulo	São Paulo	São Paulo
+Sürdür	Resume	Fortsetzen	Reprendre	Reanudar
+Süre doldu	Time’s up	Zeit abgelaufen	Temps écoulé	Se acabó el tiempo
+Süreçler	Processes	Prozesse	Processus	Procesos
+Sıfırla	Reset	Zurücksetzen	Réinitialiser	Reiniciar
+Sıradaki:	Next:	Als Nächstes:	Ensuite :	Siguiente:
+Sıradaki: {0}.	Next: {0}.	Als Nächstes: {0}.	Ensuite : {0}.	Siguiente: {0}.
+Tablet Wi-Fi ile bağlanınca	When the tablet connects over Wi-Fi	Sobald sich das Tablet per WLAN verbindet	Quand la tablette se connecte en Wi-Fi	Cuando la tableta se conecte por wifi
+Tablet adı	Tablet name	Tabletname	Nom de la tablette	Nombre de la tableta
+Tablet adını ve geçerli USB kodunu veya Wi‑Fi anahtarını gir.	Enter the tablet name and a valid USB code or Wi‑Fi key.	Gib den Tabletnamen und einen gültigen USB-Code oder WLAN-Schlüssel ein.	Saisissez le nom de la tablette et un code USB ou une clé Wi‑Fi valides.	Introduce el nombre de la tableta y un código USB o una clave wifi válidos.
+Tablet pili	Tablet battery	Tablet-Akku	Batterie de la tablette	Batería de la tableta
+Tablet videosunu oynat veya duraklat	Play or pause the tablet video	Tablet-Video abspielen oder pausieren	Lire ou mettre en pause la vidéo de la tablette	Reproducir o pausar el vídeo de la tableta
+Tablet şeridi	Tablet strip	Tablet-Leiste	Bande de la tablette	Barra de la tableta
+Tabletin Wi-Fi üzerinden bu Mac’i bulup bağlanması için. Tablet Wi-Fi ile ilk bağlandığında doğrulanır.	So the tablet can find and connect to this Mac over Wi-Fi. Confirmed when the tablet first connects over Wi-Fi.	Damit das Tablet diesen Mac per WLAN findet und sich verbindet. Wird bestätigt, sobald sich das Tablet zum ersten Mal per WLAN verbindet.	Pour que la tablette trouve ce Mac et s’y connecte en Wi-Fi. Confirmé à la première connexion Wi-Fi de la tablette.	Para que la tableta encuentre este Mac y se conecte por wifi. Se confirma cuando la tableta se conecta por wifi por primera vez.
+Tabletten düzenlenen not	A note you edit on the tablet	Auf dem Tablet bearbeitete Notiz	Une note modifiée sur la tablette	Una nota que editas en la tableta

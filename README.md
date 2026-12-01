@@ -52,6 +52,10 @@ Ajan kimliği ve eşleşmeler kullanıcı dizinindeki `.yerel-panel/agent.json` 
 
 Tableti bağla, `adb reverse tcp:8767 tcp:8767` komutunu çalıştır ve yönetim ekranında bir kod üret. Android uygulamasında sağ alttaki ayar düğmesiyle **Ayarlar › Bilgisayarlar** bölümünü aç ve kodu girerek ajanı kaydet. Video widget’ındaki **Tabletten seç** düğmesi Android’in dosya seçicisinden video açar. İlk eşleştirme USB koduyla veya Wi-Fi anahtarıyla yapılabilir.
 
+### Diller
+
+Tablet, yönetim ekranı ve Mac uygulaması Türkçe, İngilizce, Almanca, Fransızca ve İspanyolca çalışır. Tablette **Ayarlar › Dil**, yönetim ekranında kenar çubuğundaki seçici dili değiştirir; varsayılan cihazın dilidir, desteklenmeyen dillerde İngilizce kullanılır. Çeviriler `packaging/i18n/*.tsv` dosyalarında satır başına Türkçe kaynak ve dört karşılık olarak durur. `python3 packaging/i18n/build.py` bunları `gui/i18n/*.json` dosyalarına yazar, `python3 packaging/i18n/extract.py` çevrilmemiş metinleri sayar. Yeni bir dil için TSV’lere bir sütun ve `build.py`, `L.java` ile `app.js` içindeki dil listelerine kodu ekle.
+
 ### Mac uygulaması
 
 `packaging/macos/build.sh` komutu `dist/Yerel-Panel-Mac-<sürüm>.zip` paketini üretir: **Yerel Panel.app**, tablet APK’sı, `KURULUM.md` ve **Yerel Panel Kaldır.command**. Uygulama ilk açılışta ajanı `~/Library/Application Support/Yerel Panel` altına kurar, Python ortamını hazırlar, ajanı bir LaunchAgent olarak arka planda ve her girişte çalıştırır, yönetim ekranını izin sihirbazıyla açar. Sonraki açılışlarda yalnızca yönetim ekranını açar; paket daha yeni bir sürüm taşıyorsa önce kodu yeniler. Kimlik, TLS sertifikası ve eşleşmeler `~/.yerel-panel` içinde kaldığı için güncellemede tabletler yeniden eşleştirilmez. Elle çalıştırılmış bir ajanın kimliğini bu konuma taşımak için `python agent/migrate.py --state ESKİ.json --cert cert.pem --key key.pem` kullan; hedefte kimlik varsa hiçbir şeyin üzerine yazmaz.

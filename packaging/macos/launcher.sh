@@ -46,6 +46,80 @@ mkdir -p "$BASE" "$LOGS"
 exec >>"$LOGS/launcher.log" 2>&1
 echo "--- $(date '+%Y-%m-%d %H:%M:%S') açılış"
 
+# Messages follow the first macOS language; unsupported languages get English.
+LANGUAGE="$(/usr/bin/defaults read -g AppleLanguages 2>/dev/null | /usr/bin/sed -n '2s/[^a-z]*\([a-z][a-z]\).*/\1/p')"
+case "$LANGUAGE" in tr|en|de|fr|es) ;; *) LANGUAGE=en ;; esac
+
+message() {
+  case "$LANGUAGE" in
+    tr)
+      case "$1" in
+        no_python) printf 'Python 3.9 veya üzeri bulunamadı. python.org adresinden Python’u ya da Terminal’de '\''xcode-select --install'\'' ile Apple geliştirici araçlarını kur, sonra Kumanda’yı yeniden aç.' "${2:-}" ;;
+        first) printf 'İlk kurulum yapılıyor. Bu bir dakika sürebilir.' "${2:-}" ;;
+        update) printf 'Sürüm %s kuruluyor.' "${2:-}" ;;
+        copy) printf 'Dosyalar kopyalanamadı.' "${2:-}" ;;
+        venv) printf 'Python ortamı oluşturulamadı.' "${2:-}" ;;
+        pip) printf 'Python paketleri kurulamadı. İlk kurulum için internet bağlantısı gerekebilir.' "${2:-}" ;;
+        plist) printf 'Arka plan servisi yazılamadı.' "${2:-}" ;;
+        start) printf 'Arka plan servisi başlatılamadı.' "${2:-}" ;;
+        not_running) printf 'Ajan başlamadı. Başka bir Kumanda kopyası 8766 portunu kullanıyor olabilir.' "${2:-}" ;;
+        details) printf 'Ayrıntı:' "${2:-}" ;;
+      esac ;;
+    en)
+      case "$1" in
+        no_python) printf 'Python 3.9 or later was not found. Install Python from python.org, or Apple’s developer tools with '\''xcode-select --install'\'' in Terminal, then open Kumanda again.' "${2:-}" ;;
+        first) printf 'Setting up for the first time. This can take a minute.' "${2:-}" ;;
+        update) printf 'Installing version %s.' "${2:-}" ;;
+        copy) printf 'The files could not be copied.' "${2:-}" ;;
+        venv) printf 'The Python environment could not be created.' "${2:-}" ;;
+        pip) printf 'The Python packages could not be installed. The first setup may need an internet connection.' "${2:-}" ;;
+        plist) printf 'The background service could not be written.' "${2:-}" ;;
+        start) printf 'The background service could not be started.' "${2:-}" ;;
+        not_running) printf 'The agent did not start. Another copy of Kumanda may be using port 8766.' "${2:-}" ;;
+        details) printf 'Details:' "${2:-}" ;;
+      esac ;;
+    de)
+      case "$1" in
+        no_python) printf 'Python 3.9 oder neuer wurde nicht gefunden. Installiere Python von python.org oder Apples Entwicklerwerkzeuge mit '\''xcode-select --install'\'' im Terminal und öffne Kumanda dann erneut.' "${2:-}" ;;
+        first) printf 'Ersteinrichtung läuft. Das kann eine Minute dauern.' "${2:-}" ;;
+        update) printf 'Version %s wird installiert.' "${2:-}" ;;
+        copy) printf 'Die Dateien konnten nicht kopiert werden.' "${2:-}" ;;
+        venv) printf 'Die Python-Umgebung konnte nicht erstellt werden.' "${2:-}" ;;
+        pip) printf 'Die Python-Pakete konnten nicht installiert werden. Die Ersteinrichtung braucht eventuell eine Internetverbindung.' "${2:-}" ;;
+        plist) printf 'Der Hintergrunddienst konnte nicht geschrieben werden.' "${2:-}" ;;
+        start) printf 'Der Hintergrunddienst konnte nicht gestartet werden.' "${2:-}" ;;
+        not_running) printf 'Der Agent ist nicht gestartet. Eventuell nutzt eine andere Kumanda-Kopie den Port 8766.' "${2:-}" ;;
+        details) printf 'Details:' "${2:-}" ;;
+      esac ;;
+    fr)
+      case "$1" in
+        no_python) printf 'Python 3.9 ou ultérieur est introuvable. Installez Python depuis python.org, ou les outils de développement d’Apple avec '\''xcode-select --install'\'' dans le Terminal, puis rouvrez Kumanda.' "${2:-}" ;;
+        first) printf 'Première installation en cours. Cela peut prendre une minute.' "${2:-}" ;;
+        update) printf 'Installation de la version %s.' "${2:-}" ;;
+        copy) printf 'Les fichiers n’ont pas pu être copiés.' "${2:-}" ;;
+        venv) printf 'L’environnement Python n’a pas pu être créé.' "${2:-}" ;;
+        pip) printf 'Les paquets Python n’ont pas pu être installés. La première installation peut nécessiter une connexion Internet.' "${2:-}" ;;
+        plist) printf 'Le service d’arrière-plan n’a pas pu être écrit.' "${2:-}" ;;
+        start) printf 'Le service d’arrière-plan n’a pas pu démarrer.' "${2:-}" ;;
+        not_running) printf 'L’agent n’a pas démarré. Une autre copie de Kumanda utilise peut-être le port 8766.' "${2:-}" ;;
+        details) printf 'Détails :' "${2:-}" ;;
+      esac ;;
+    es)
+      case "$1" in
+        no_python) printf 'No se encontró Python 3.9 o posterior. Instala Python desde python.org, o las herramientas de desarrollo de Apple con '\''xcode-select --install'\'' en Terminal, y vuelve a abrir Kumanda.' "${2:-}" ;;
+        first) printf 'Instalando por primera vez. Puede tardar un minuto.' "${2:-}" ;;
+        update) printf 'Instalando la versión %s.' "${2:-}" ;;
+        copy) printf 'No se pudieron copiar los archivos.' "${2:-}" ;;
+        venv) printf 'No se pudo crear el entorno de Python.' "${2:-}" ;;
+        pip) printf 'No se pudieron instalar los paquetes de Python. La primera instalación puede necesitar conexión a internet.' "${2:-}" ;;
+        plist) printf 'No se pudo escribir el servicio en segundo plano.' "${2:-}" ;;
+        start) printf 'No se pudo iniciar el servicio en segundo plano.' "${2:-}" ;;
+        not_running) printf 'El agente no se inició. Puede que otra copia de Kumanda esté usando el puerto 8766.' "${2:-}" ;;
+        details) printf 'Detalles:' "${2:-}" ;;
+      esac ;;
+  esac
+}
+
 alert() {
   /usr/bin/osascript -e "display alert \"Kumanda\" message \"$1\" as critical" >/dev/null 2>&1
 }
@@ -103,26 +177,26 @@ PAGE="$ADMIN/"
 
 if [ "$NEW_VERSION" != "$OLD_VERSION" ] || [ ! -x "$VENV/bin/python" ]; then
   PYTHON="$(pick_python)" || {
-    alert "Python 3.9 veya üzeri bulunamadı. python.org adresinden Python’u ya da Terminal’de 'xcode-select --install' ile Apple geliştirici araçlarını kur, sonra Kumanda’i yeniden aç."
+    alert "$(message no_python)"
     exit 1
   }
-  [ "$OLD_VERSION" = yok ] && notify "İlk kurulum yapılıyor. Bu bir dakika sürebilir." || notify "Sürüm $NEW_VERSION kuruluyor."
+  [ "$OLD_VERSION" = yok ] && notify "$(message first)" || notify "$(message update "$NEW_VERSION")"
   # Stop the running agent first so it never serves half-copied files.
   service_stop
   # VERSION is written last, so an install cut short is retried on the next open instead of looking complete.
-  /usr/bin/rsync -a --delete --exclude VERSION "$RESOURCES/payload/" "$APP/" || { alert "Dosyalar kopyalanamadı. Ayrıntı: $LOGS/launcher.log"; exit 1; }
+  /usr/bin/rsync -a --delete --exclude VERSION "$RESOURCES/payload/" "$APP/" || { alert "$(message copy) $(message details) $LOGS/launcher.log"; exit 1; }
   if [ ! -x "$VENV/bin/python" ]; then
-    "$PYTHON" -m venv "$VENV" || { alert "Python ortamı oluşturulamadı. Ayrıntı: $LOGS/launcher.log"; exit 1; }
+    "$PYTHON" -m venv "$VENV" || { alert "$(message venv) $(message details) $LOGS/launcher.log"; exit 1; }
   fi
   WHEELS=()
   [ -d "$RESOURCES/wheels" ] && WHEELS=(--find-links "$RESOURCES/wheels")
   "$VENV/bin/python" -m pip install --disable-pip-version-check -q ${WHEELS[@]+"${WHEELS[@]}"} \
       -r "$APP/agent/requirements.txt" -r "$APP/agent/requirements-wifi.txt" || {
-    alert "Python paketleri kurulamadı. İlk kurulum için internet bağlantısı gerekebilir. Ayrıntı: $LOGS/launcher.log"
+    alert "$(message pip) $(message details) $LOGS/launcher.log"
     exit 1
   }
-  write_plist || { alert "Arka plan servisi yazılamadı. Ayrıntı: $LOGS/launcher.log"; exit 1; }
-  service_start || { alert "Arka plan servisi başlatılamadı. Ayrıntı: $LOGS/launcher.log"; exit 1; }
+  write_plist || { alert "$(message plist) $(message details) $LOGS/launcher.log"; exit 1; }
+  service_start || { alert "$(message start) $(message details) $LOGS/launcher.log"; exit 1; }
   cp "$RESOURCES/payload/VERSION" "$APP/VERSION"
   echo "kuruldu $NEW_VERSION"
 elif ! agent_running; then
@@ -138,6 +212,6 @@ if agent_running; then
   [ -n "${YEREL_PANEL_NO_OPEN:-}" ] || /usr/bin/open "$PAGE"
   echo "çalışıyor"
 else
-  alert "Ajan başlamadı. Başka bir Kumanda kopyası 8766 portunu kullanıyor olabilir. Ayrıntı: $LOGS/agent.log"
+  alert "$(message not_running) $(message details) $LOGS/agent.log"
   exit 1
 fi

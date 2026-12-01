@@ -165,7 +165,7 @@ final class Widgets {
         if (usage == null || usage.optLong("total") <= 0) return null;
         long used = usage.optLong("used"), total = usage.optLong("total");
         double gb = used / 1073741824.0;
-        return new Object[]{(float) used / total, String.format(Locale.getDefault(), gb >= 100 ? "%.0f" : "%.1f", gb), "GB",
+        return new Object[]{(float) used / total, String.format(L.locale(), gb >= 100 ? "%.0f" : "%.1f", gb), "GB",
                 "/ " + Math.round(total / 1073741824.0) + " GB"};
     }
 
@@ -249,7 +249,7 @@ final class Widgets {
                 JSONObject usage = s.metrics() == null ? null : s.metrics().optJSONObject(keys[i]);
                 if (usage == null || usage.optLong("total") <= 0) continue;
                 labels.add(names[i]);
-                values.add(String.format(Locale.getDefault(), "%.1f / %d GB", usage.optLong("used") / 1073741824.0,
+                values.add(String.format(L.locale(), "%.1f / %d GB", usage.optLong("used") / 1073741824.0,
                         Math.round(usage.optLong("total") / 1073741824.0)));
                 fractions.add((float) usage.optLong("used") / usage.optLong("total"));
             }
@@ -1043,9 +1043,9 @@ final class Widgets {
         @Override protected void onDraw(Canvas canvas) {
             float w = getWidth(), h = getHeight();
             Calendar now = Calendar.getInstance();
-            String time = String.format(Locale.getDefault(), "%02d:%02d", now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE));
-            String seconds = String.format(Locale.getDefault(), "%02d", now.get(Calendar.SECOND));
-            String date = new java.text.SimpleDateFormat(L.code().equals("en") ? "EEEE, MMMM d" : "d MMMM EEEE", L.locale()).format(now.getTime());
+            String time = String.format(L.locale(), "%02d:%02d", now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE));
+            String seconds = String.format(L.locale(), "%02d", now.get(Calendar.SECOND));
+            String date = new java.text.SimpleDateFormat(datePattern(), L.locale()).format(now.getTime());
             float small = Math.max(12 * getResources().getDisplayMetrics().density, Math.min(h * 0.075f, w * 0.05f));
             float x = w * 0.03f;
             paint.setTypeface(android.graphics.Typeface.DEFAULT);
@@ -1081,6 +1081,17 @@ final class Widgets {
             canvas.drawText(date, x, timeY + paint.getTextSize() * 1.35f, paint);
             setContentDescription(time + ", " + date + ". " + status + alert);
             if (isAttachedToWindow()) postDelayed(tick, 1000 - now.get(Calendar.MILLISECOND));
+        }
+
+        /** Each language writes the weekday and date in its own order. */
+        private static String datePattern() {
+            switch (L.code()) {
+                case "en": return "EEEE, MMMM d";
+                case "de": return "EEEE, d. MMMM";
+                case "fr": return "EEEE d MMMM";
+                case "es": return "EEEE, d 'de' MMMM";
+                default: return "d MMMM EEEE";
+            }
         }
 
         @Override protected void onDetachedFromWindow() {

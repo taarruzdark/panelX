@@ -492,7 +492,8 @@ async function refreshPermissions() {
     mark.textContent = done ? '✓' : String(index + 1);
     const text = document.createElement('div');
     const title = document.createElement('strong');
-    title.textContent = item.title + ' · ' + (setupLabels[item.state] || item.state);
+    // Translated part by part: the title itself may contain “·”, which would split the {0} · {1} pattern.
+    title.textContent = translateOne(item.title) + ' · ' + translateOne(setupLabels[item.state] || item.state);
     const why = document.createElement('small');
     why.textContent = item.why;
     text.append(title, why);

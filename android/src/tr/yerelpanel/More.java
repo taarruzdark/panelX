@@ -103,8 +103,9 @@ final class More {
                 rows.get(i)[1].setText(String.format(Locale.ROOT, "%02d:%02d", hour, there.get(Calendar.MINUTE)));
                 rows.get(i)[1].setTextColor(hour >= 7 && hour < 20 ? WorkspaceStyle.INK : WorkspaceStyle.MUTED);
                 int difference = (zone.getOffset(now) - localOffset) / 60000;
-                String shift = difference == 0 ? "Burada" : (difference > 0 ? "+" : "−") + Math.abs(difference) / 60
-                        + (Math.abs(difference) % 60 == 0 ? "" : ":" + String.format(Locale.ROOT, "%02d", Math.abs(difference) % 60)) + " sa";
+                String shift = difference == 0 ? L.t("Burada") : L.f("{0} sa", (difference > 0 ? "+" : "−")
+                        + Math.abs(difference) / 60
+                        + (Math.abs(difference) % 60 == 0 ? "" : ":" + String.format(Locale.ROOT, "%02d", Math.abs(difference) % 60)));
                 int dayShift = there.get(Calendar.DAY_OF_YEAR) - here.get(Calendar.DAY_OF_YEAR);
                 if (dayShift != 0 && Math.abs(dayShift) < 2) shift += " · " + L.t(dayShift > 0 ? "yarın" : "dün");
                 rows.get(i)[0].setText((hour >= 7 && hour < 20 ? "☀  " : "☾  ") + shift);
@@ -141,7 +142,8 @@ final class More {
             text.setSpan(new android.text.style.RelativeSizeSpan(0.45f), unit, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             text.setSpan(new ForegroundColorSpan(WorkspaceStyle.MUTED), unit, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             days.setText(text);
-            rest.setText(String.format(Locale.ROOT, "%d sa %02d dk %02d sn", left / 3600 % 24, left / 60 % 60, left % 60));
+            rest.setText(L.f("{0} sa {1} dk {2} sn", left / 3600 % 24, String.format(Locale.ROOT, "%02d", left / 60 % 60),
+                    String.format(Locale.ROOT, "%02d", left % 60)));
         });
         return tile;
     }
@@ -507,7 +509,7 @@ final class More {
                 name.setSingleLine(true);
                 name.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 line.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-                TextView cpu = style.text(String.format(Locale.getDefault(), "%.1f%%", row.optDouble("cpu")), 15,
+                TextView cpu = style.text(String.format(L.locale(), "%.1f%%", row.optDouble("cpu")), 15,
                         WorkspaceStyle.ORANGE, true);
                 cpu.setGravity(Gravity.END);
                 line.addView(cpu, new LinearLayout.LayoutParams(style.dp(64), ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -602,7 +604,7 @@ final class More {
                 JSONObject v = volumes.optJSONObject(i);
                 labels[i] = v.optString("name");
                 double used = v.optLong("used") / 1e9, total = v.optLong("total") / 1e9;
-                values[i] = String.format(Locale.getDefault(), "%.0f / %.0f GB", used, total);
+                values[i] = String.format(L.locale(), "%.0f / %.0f GB", used, total);
                 fractions[i] = total > 0 ? (float) (used / total) : 0;
             }
             bars.set(labels, values, fractions, new int[]{WorkspaceStyle.VIOLET, WorkspaceStyle.TEAL, WorkspaceStyle.LIME,

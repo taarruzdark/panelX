@@ -30,6 +30,16 @@ INTERNAL = {"Wrong agent", "Wrong USB agent", "Ajan isteği reddetti", "Yanıt �
             "Español", "Claude Code", "Home Assistant", "Touch Bar", "Codex", "Claude", "Docker", "Mac", "Normal", "Disk",
             "Kumanda", "Spotify", "Safari", "Finder"}
 TERMINAL_ONLY = {"migrate.py", "setup.py"}
+# Same in every language, shown only in a terminal, read by Claude rather than a person, or date patterns.
+INTERNAL |= {"Enter", "Esc", "Mission Control", "Spotlight", "Terminal", "Pomodoro", "Tablet", "Video", "Wi‑Fi",
+             "New York", "Paris", "San Francisco", "Tokyo", "Toronto", "LLLL yyyy", "d MMMM EEEE", "Saat %d:%02d",
+             "shortcut-chip enabled", "Kullanıcı Kumanda tabletinden reddetti.",
+             "Kullanıcının Kumanda tabletinden cevabı: ", "--cert ve --key birlikte verilmeli",
+             "--videos mevcut bir dizin olmalı", "Panelde gösterilecek bilgisayar adı", "Tabletlere açılacak video dizini",
+             "TLS dosyasında PEM sertifikası bulunamadı.", "TLS kimliği için: python -m pip install -r agent/requirements-wifi.txt",
+             "Wi-Fi TLS sertifikası (PEM)", "Wi-Fi TLS özel anahtarı (PEM)",
+             "Wi-Fi için: python -m pip install -r agent/requirements-wifi.txt", "Yerel Wi-Fi ve kalıcı TLS kimliğini aç",
+             "İsteğe bağlı yerel Home Assistant JSON ayarı", "Bearer", "Kullanıcının Kumanda tabletinden cevabı:", "Linux", "Windows", "macOS", "EEEE d MMMM", "EEEE, d 'de' MMMM", "EEEE, d. MMMM"}
 
 
 def java_literals(text):
@@ -87,8 +97,11 @@ def keys():
         if path.name in ("WifiAgent.java", "RangeVideo.java", "PairingKey.java", "PairingQr.java"):
             continue
         for value in java_literals(path.read_text(encoding="utf-8")):
-            if keep(value) and not re.search(r"[{}();=]|\.java|android\.", value) or (keep(value) and "{0}" in value):
+            if keep(value) and not re.search(r"\(\)|=|\.java|android\.", value) or (keep(value) and "{0}" in value):
                 found.add(value)
+    # Permission titles are shown on the management page even without Turkish letters.
+    permissions = (ROOT / "agent" / "permissions.py").read_text(encoding="utf-8")
+    found.update(re.findall(r'"title": "([^"]+)"', permissions))
     for path in sorted((ROOT / "agent").glob("*.py")):
         if path.name in TERMINAL_ONLY:
             continue
@@ -100,9 +113,14 @@ def keys():
     found.update(value for value in page.found if keep(value))
     script = (ROOT / "gui" / "app.js").read_text(encoding="utf-8")
     for value in re.findall(r"'((?:[^'\\\n]|\\.)*)'", script):
-        if keep(value) and (TURKISH.search(value) or " " in value):
+        if keep(value):
             found.add(value.strip())
     found.update(GUI_PATTERNS)
+    # Touch Bar key titles and profile names come from the agent without Turkish letters, so list them directly.
+    touchbar = (ROOT / "agent" / "touchbar.py").read_text(encoding="utf-8")
+    found.update(t for t in re.findall(r'(?:key|script)\("[a-z_]+", "([^"]+)"', touchbar) if t not in INTERNAL)
+    found.update(name for name in re.findall(r'^\s*\("([^"]+)", [A-Z_]+', touchbar, flags=re.M) if name not in INTERNAL)
+    found.update(["%{0} kaldı", " (sol)", " (kutu)"])
     return sorted(found)
 
 
