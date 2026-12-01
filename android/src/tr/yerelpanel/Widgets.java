@@ -307,7 +307,7 @@ final class Widgets {
         }
     }
 
-    /** Vorssaint-style hardware list: usage bars with traces, memory pressure, battery and uptime. */
+    /** Hardware list: usage bars with traces, memory pressure, battery and uptime. */
     private static View hardware(Context context, WorkspaceStyle style) {
         Tile tile = new Tile(style, "Donanım", WorkspaceStyle.BLUE);
         UsageRow cpu = new UsageRow(context, style, "İşlemci", WorkspaceStyle.BLUE, true);
@@ -1017,7 +1017,7 @@ final class Widgets {
 
     // ---- clock ---------------------------------------------------------------------------------
 
-    /** Bare big clock with a status line, scaled to its cell like the PhoneBox home clock. */
+    /** Bare big clock with a status line, scaled to its cell. */
     static final class Clock extends View implements Live {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Runnable tick = this::invalidate;

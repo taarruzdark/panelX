@@ -3,7 +3,7 @@
 Nothing here contacts a server or changes the tools' configuration:
 - Claude Code keeps one ``~/.claude/sessions/<pid>.json`` per open session with a ``status`` field.
 - Codex writes ``~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`` with task events and its rate limits.
-Claude plan limits come, like Vorssaint does it, from Claude Code itself: a ``get_usage`` control request to
+Claude plan limits come from Claude Code itself: a ``get_usage`` control request to
 ``claude --print`` in stream-json mode. No prompt is sent, so it costs no tokens; Claude Code asks Anthropic with
 its own sign-in, which this agent never reads. If that fails, the percentages the Claude desktop app saved in
 ``plan-usage-history.json`` are used instead.

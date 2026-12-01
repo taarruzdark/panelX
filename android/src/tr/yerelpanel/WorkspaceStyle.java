@@ -48,7 +48,7 @@ final class WorkspaceStyle {
         return view;
     }
 
-    /** Widget caption in PhoneBox style: small, bold, letter-spaced capitals in the widget's colour. */
+    /** Widget caption: small, bold, letter-spaced capitals in the widget's colour. */
     TextView caption(String value, int color) {
         TextView view = text(L.upper(L.t(value)), 13, color, false);
         view.setTypeface(Charts.BOLD);
@@ -99,7 +99,7 @@ final class WorkspaceStyle {
         return button;
     }
 
-    /** Rounded key tinted with a colour, like the coloured launcher keys of a stream deck. */
+    /** Rounded key tinted with a colour. */
     Button key(String value, int color) {
         Button button = button(value, false);
         button.setTextColor(INK);

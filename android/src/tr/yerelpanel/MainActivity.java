@@ -42,7 +42,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Full-screen panel in the PhoneBox manner: swipeable pages of grid widgets, page dots and no app chrome.
+ * Full-screen panel: swipeable pages of grid widgets, page dots and no app chrome.
  * Settings open as a layer above the pages and hold pairing and the visual layout editor.
  */
 public final class MainActivity extends Activity implements Widgets.Host {
