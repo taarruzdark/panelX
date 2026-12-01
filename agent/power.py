@@ -1,7 +1,8 @@
 """The Mac's battery in detail: charge, charging state, time left, power draw, cycles and health.
 
-Everything is read locally from the battery's own registry entry (ioreg) and, once an hour, the health summary from
-system_profiler. Desktop Macs have no battery; they report only their power source.
+On a Mac everything is read locally from the battery's own registry entry (ioreg) and, once an hour, the health
+summary from system_profiler. On Windows and Linux psutil gives the charge, whether it is plugged in and the time
+left. Desktops have no battery and report only that.
 """
 import platform
 import re
@@ -36,9 +37,27 @@ def parse_ioreg(text):
     return values
 
 
+def portable():
+    """Battery on Windows and Linux through psutil: charge, plugged in, time left. None without a battery."""
+    try:
+        import psutil
+        battery = psutil.sensors_battery()
+    except (ImportError, AttributeError, OSError, RuntimeError):
+        return None
+    if battery is None:
+        return {"present": False}
+    left = battery.secsleft
+    plugged = bool(battery.power_plugged)
+    return {"present": True, "percent": int(round(battery.percent)), "charging": plugged and battery.percent < 100,
+            "external": plugged, "full": plugged and battery.percent >= 100,
+            "minutesLeft": int(left // 60) if not plugged and isinstance(left, (int, float)) and 0 < left < 10 ** 7 else None,
+            "minutesToFull": None, "watts": None, "adapterWatts": None}
+
+
 class Power:
     def __init__(self):
-        self.available = platform.system() == "Darwin"
+        self.mac = platform.system() == "Darwin"
+        self.available = True
         self.lock = threading.Lock()
         self.cached, self.at = None, 0.0
         self.health, self.health_at, self.health_busy = None, 0.0, False
@@ -49,6 +68,11 @@ class Power:
         with self.lock:
             if self.cached is not None and time.monotonic() - self.at < TTL:
                 return self.cached
+        if not self.mac:
+            data = portable()
+            with self.lock:
+                self.cached, self.at = data, time.monotonic()
+            return data
         values = parse_ioreg(_run(["/usr/sbin/ioreg", "-rw0", "-c", "AppleSmartBattery"]))
         if not values.get("BatteryInstalled"):
             data = {"present": False}

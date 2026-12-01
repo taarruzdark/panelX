@@ -16,6 +16,7 @@ import java.util.Calendar;
 final class Charts {
     private Charts() {}
 
+    static final Typeface THIN = Typeface.create("sans-serif-thin", Typeface.NORMAL);
     static final Typeface LIGHT = Typeface.create("sans-serif-light", Typeface.NORMAL);
     static final Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     static final Typeface BOLD = Typeface.create("sans-serif", Typeface.BOLD);
@@ -235,47 +236,95 @@ final class Charts {
     }
 
     /** Classic clock face with a sweeping second hand. */
+    /** Analog clock: soft face, numerals at the quarters, tapered hands with a light shadow, a day-and-date window. */
     static final class Analog extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path path = new android.graphics.Path();
         private final Runnable tick = this::invalidate;
 
         Analog(Context context) { super(context); }
 
         @Override protected void onDraw(Canvas canvas) {
-            float cx = getWidth() / 2f, cy = getHeight() / 2f, r = Math.min(cx, cy) * 0.9f;
+            float cx = getWidth() / 2f, cy = getHeight() / 2f, r = Math.min(cx, cy) * 0.94f;
+            paint.setShadowLayer(0, 0, 0, 0);
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0x0dffffff);
+            paint.setShader(new android.graphics.RadialGradient(cx, cy - r * 0.3f, r * 1.3f, 0x1cffffff, 0x06ffffff,
+                    android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawCircle(cx, cy, r, paint);
+            paint.setShader(null);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(r * 0.012f);
+            paint.setColor(0x26ffffff);
             canvas.drawCircle(cx, cy, r, paint);
             paint.setStrokeCap(Paint.Cap.ROUND);
             for (int i = 0; i < 60; i++) {
                 boolean hour = i % 5 == 0;
-                paint.setColor(hour ? 0xffe8ecf3 : 0x44e8ecf3);
-                paint.setStrokeWidth(r * (hour ? 0.025f : 0.012f));
+                if (hour && i % 15 == 0) continue;  // numerals stand there
+                paint.setColor(hour ? 0xffe8ecf3 : 0x40e8ecf3);
+                paint.setStrokeWidth(r * (hour ? 0.03f : 0.011f));
                 double a = Math.PI * 2 * i / 60;
-                float outer = r * 0.94f, inner = r * (hour ? 0.82f : 0.88f);
+                float outer = r * 0.92f, inner = r * (hour ? 0.8f : 0.87f);
                 canvas.drawLine(cx + (float) Math.sin(a) * inner, cy - (float) Math.cos(a) * inner,
                         cx + (float) Math.sin(a) * outer, cy - (float) Math.cos(a) * outer, paint);
             }
+            paint.setStyle(Paint.Style.FILL);
+            paint.setTypeface(LIGHT);
+            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setTextSize(r * 0.2f);
+            paint.setColor(0xfff0f3f8);
+            String[] numerals = {"12", "3", "6", "9"};
+            for (int i = 0; i < 4; i++) {
+                double a = Math.PI / 2 * i;
+                float d = r * 0.78f;
+                canvas.drawText(numerals[i], cx + (float) Math.sin(a) * d, cy - (float) Math.cos(a) * d + r * 0.07f, paint);
+            }
             Calendar now = Calendar.getInstance();
+            // Day and date, above the 6.
+            String day = new java.text.SimpleDateFormat("EEE d", L.locale()).format(now.getTime()).toUpperCase(L.locale());
+            paint.setTypeface(MEDIUM);
+            paint.setTextSize(r * 0.09f);
+            paint.setLetterSpacing(0.08f);
+            paint.setColor(WorkspaceStyle.ACCENT);
+            canvas.drawText(day, cx, cy + r * 0.42f, paint);
+            paint.setLetterSpacing(0);
+            paint.setTextAlign(Paint.Align.LEFT);
+
             float seconds = now.get(Calendar.SECOND) + now.get(Calendar.MILLISECOND) / 1000f;
             float minutes = now.get(Calendar.MINUTE) + seconds / 60f;
             float hours = now.get(Calendar.HOUR) + minutes / 60f;
-            hand(canvas, cx, cy, hours / 12f, r * 0.5f, r * 0.05f, 0xffe8ecf3);
-            hand(canvas, cx, cy, minutes / 60f, r * 0.75f, r * 0.035f, 0xffe8ecf3);
-            hand(canvas, cx, cy, seconds / 60f, r * 0.82f, r * 0.014f, WorkspaceStyle.ACCENT);
+            paint.setShadowLayer(r * 0.03f, 0, r * 0.012f, 0x80000000);
+            hand(canvas, cx, cy, hours / 12f, r * 0.5f, r * 0.055f, 0xfff3f5f9);
+            hand(canvas, cx, cy, minutes / 60f, r * 0.76f, r * 0.04f, 0xfff3f5f9);
+            // Second hand: thin, accent coloured, with a counterweight tail.
+            double a = Math.PI * 2 * seconds / 60;
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(r * 0.014f);
             paint.setColor(WorkspaceStyle.ACCENT);
-            canvas.drawCircle(cx, cy, r * 0.04f, paint);
-            setContentDescription(String.format(java.util.Locale.getDefault(), "Saat %d:%02d",
-                    now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE)));
+            canvas.drawLine(cx - (float) Math.sin(a) * r * 0.18f, cy + (float) Math.cos(a) * r * 0.18f,
+                    cx + (float) Math.sin(a) * r * 0.86f, cy - (float) Math.cos(a) * r * 0.86f, paint);
+            paint.setStyle(Paint.Style.FILL);
+            canvas.drawCircle(cx, cy, r * 0.045f, paint);
+            paint.setShadowLayer(0, 0, 0, 0);
+            paint.setColor(0xff14161c);
+            canvas.drawCircle(cx, cy, r * 0.018f, paint);
+            setContentDescription(String.format(L.locale(), "%d:%02d", now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE)));
             if (isAttachedToWindow()) postDelayed(tick, 1000 - now.get(Calendar.MILLISECOND));
         }
 
+        /** A hand that narrows towards its tip, with a short tail past the centre. */
         private void hand(Canvas canvas, float cx, float cy, float turn, float length, float width, int color) {
-            double a = Math.PI * 2 * turn;
+            canvas.save();
+            canvas.rotate(turn * 360, cx, cy);
+            path.reset();
+            path.moveTo(cx - width / 2, cy + length * 0.14f);
+            path.lineTo(cx - width * 0.32f, cy - length);
+            path.quadTo(cx, cy - length - width * 0.5f, cx + width * 0.32f, cy - length);
+            path.lineTo(cx + width / 2, cy + length * 0.14f);
+            path.close();
+            paint.setStyle(Paint.Style.FILL);
             paint.setColor(color);
-            paint.setStrokeWidth(width);
-            canvas.drawLine(cx - (float) Math.sin(a) * length * 0.12f, cy + (float) Math.cos(a) * length * 0.12f,
-                    cx + (float) Math.sin(a) * length, cy - (float) Math.cos(a) * length, paint);
+            canvas.drawPath(path, paint);
+            canvas.restore();
         }
 
         @Override protected void onDetachedFromWindow() {

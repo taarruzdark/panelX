@@ -264,3 +264,5 @@ Tabletteki Git depoları widget’ı burada eklediğin klasörlerin dalını, de
 Depo klasörü	Repository folder	Repository-Ordner	Dossier du dépôt	Carpeta del repositorio
 Depo ekle	Add repository	Repository hinzufügen	Ajouter un dépôt	Añadir repositorio
 Bu klasör ev klasörünün içinde bir Git deposu değil.	This folder isn’t a Git repository inside your home folder.	Dieser Ordner ist kein Git-Repository in deinem Benutzerordner.	Ce dossier n’est pas un dépôt Git de votre dossier personnel.	Esta carpeta no es un repositorio Git dentro de tu carpeta personal.
+Prize takılı	Plugged in	Angeschlossen	Branché	Enchufado
+{0} kaldı	{0} left	noch {0}	{0} restantes	quedan {0}

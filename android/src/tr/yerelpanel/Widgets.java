@@ -2,6 +2,7 @@ package tr.yerelpanel;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Typeface;
 import android.graphics.Paint;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -999,11 +1000,18 @@ final class Widgets {
     // ---- clock ---------------------------------------------------------------------------------
 
     /** Bare big clock with a status line, scaled to its cell. */
+    /**
+     * The big clock: connection line, the time in fixed-width light digits with a soft colon, a thin bar that fills
+     * through each minute, the weekday and date, and the selected computer's battery. Everything is sized from the
+     * widget's width and height, so it reads well from 3 × 2 to a full page; it follows the tablet's 12/24-hour setting.
+     */
     static final class Clock extends View implements Live {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.RectF box = new android.graphics.RectF();
         private final Runnable tick = this::invalidate;
         private String status = "", alert = "";
         private boolean online;
+        private JSONObject battery;
 
         Clock(Context context, Host host) {
             super(context);
@@ -1017,61 +1025,196 @@ final class Widgets {
             online = snapshot.online();
             status = online ? snapshot.computerName + " · " + snapshot.transport : snapshot.state;
             int waiting = waiting(snapshot);
-            alert = waiting > 0 ? "  ·  " + L.f("{0} cevap bekliyor", waiting) : "";
+            alert = waiting > 0 ? L.f("{0} cevap bekliyor", waiting) : "";
+            battery = online && snapshot.data != null ? snapshot.data.optJSONObject("battery") : null;
             invalidate();
         }
 
+        private float dp(float value) { return value * getResources().getDisplayMetrics().density; }
+
         @Override protected void onDraw(Canvas canvas) {
             float w = getWidth(), h = getHeight();
+            if (w <= 0 || h <= 0) return;
             Calendar now = Calendar.getInstance();
-            String time = String.format(L.locale(), "%02d:%02d", now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE));
-            String seconds = String.format(L.locale(), "%02d", now.get(Calendar.SECOND));
-            String date = new java.text.SimpleDateFormat(datePattern(), L.locale()).format(now.getTime());
-            float small = Math.max(12 * getResources().getDisplayMetrics().density, Math.min(h * 0.075f, w * 0.05f));
-            float x = w * 0.03f;
-            paint.setTypeface(android.graphics.Typeface.DEFAULT);
+            boolean h24 = android.text.format.DateFormat.is24HourFormat(getContext());
+            int hour = now.get(h24 ? Calendar.HOUR_OF_DAY : Calendar.HOUR);
+            if (!h24 && hour == 0) hour = 12;
+            String hours = h24 ? String.format(L.locale(), "%02d", hour) : String.valueOf(hour);
+            String minutes = String.format(L.locale(), "%02d", now.get(Calendar.MINUTE));
+            String suffix = h24 ? "" : (now.get(Calendar.AM_PM) == Calendar.AM ? "AM" : "PM");
+            String weekday = new java.text.SimpleDateFormat("EEEE", L.locale()).format(now.getTime());
+            String date = new java.text.SimpleDateFormat(dayPattern(), L.locale()).format(now.getTime());
+            String power = batteryText();
+            boolean showBattery = power != null;
+
+            float pad = Math.min(dp(18), w * 0.05f);
+            // Fit the time to the width first, then shrink everything together if the height is short.
+            paint.setTypeface(Charts.THIN);
+            paint.setFontFeatureSettings("tnum");
+            paint.setTextSize(100);
+            float timeUnits = paint.measureText(hours + ":" + minutes) + (suffix.isEmpty() ? 0 : paint.measureText(" PM") * 0.32f);
+            float big = (w - pad * 2) * 100 / timeUnits;
+            float small = Math.max(dp(11), Math.min(dp(17), big * 0.13f));
+            float stack = small * 1.9f + big * 0.86f + dp(10) + big * 0.2f * 1.5f + (showBattery ? small * 2.2f : 0);
+            if (stack > h - pad) {
+                big *= (h - pad - small * 1.9f - (showBattery ? small * 2.2f : 0) - dp(10)) / (big * 0.86f + big * 0.3f);
+            }
+            big = Math.max(dp(28), big);
+
+            // Connection line.
+            float y = pad + small;
+            paint.setFontFeatureSettings(null);
+            paint.setTypeface(Charts.MEDIUM);
             paint.setTextSize(small);
-            float room = w - x - small * 1.1f;
-            float needed = paint.measureText(status + alert);
-            if (needed > room && needed > 0) {
-                small = Math.max(9 * getResources().getDisplayMetrics().density, small * room / needed);
-                paint.setTextSize(small);
-            }
-            float y = Math.max(small, 12 * getResources().getDisplayMetrics().density) * 1.4f;
             paint.setColor(online ? WorkspaceStyle.LIME : WorkspaceStyle.MUTED);
-            canvas.drawCircle(x + small * 0.35f, y - small * 0.33f, small * 0.3f, paint);
-            paint.setColor(0xffc9d1dc);
-            canvas.drawText(status, x + small * 1.1f, y, paint);
+            canvas.drawCircle(pad + small * 0.32f, y - small * 0.34f, small * 0.28f, paint);
+            float tx = pad + small * 1.05f;
+            String line = status;
+            float room = w - pad - tx;
+            paint.setColor(0xffb8c1cf);
+            String shown = android.text.TextUtils.ellipsize(line, new android.text.TextPaint(paint),
+                    alert.isEmpty() ? room : room * 0.6f, android.text.TextUtils.TruncateAt.END).toString();
+            canvas.drawText(shown, tx, y, paint);
             if (!alert.isEmpty()) {
+                float ax = tx + paint.measureText(shown) + small * 0.8f;
                 paint.setColor(WorkspaceStyle.ACCENT);
-                canvas.drawText(alert, x + small * 1.1f + paint.measureText(status), y, paint);
+                canvas.drawText(android.text.TextUtils.ellipsize(alert, new android.text.TextPaint(paint), w - pad - ax,
+                        android.text.TextUtils.TruncateAt.END).toString(), ax, y, paint);
             }
-            float big = Math.min(h * 0.5f, w * 0.27f);
-            paint.setTypeface(Charts.LIGHT);
+
+            // The time, date and battery block sits centred in the room under the connection line.
+            float thickness = Math.max(dp(2), big * 0.018f);
+            float dateSize = Math.max(small * 1.05f, big * 0.2f);
+            float powerSize = Math.max(small, dateSize * 0.72f);
+            float base = y + small * 0.9f + big * 0.86f;
+            float bottom = base + dp(10) + thickness + dateSize * 1.3f + (showBattery ? powerSize * 2.4f : dateSize * 0.35f);
+            float lift = Math.max(0, (h - pad - bottom) / 2);
+            canvas.save();
+            canvas.translate(0, lift);
+
+            // Time: thin (light when small), fixed-width digits; the colon a little quieter than the digits.
+            Typeface face = big < dp(90) ? Charts.LIGHT : Charts.THIN;
+            paint.setTypeface(face);
+            paint.setFontFeatureSettings("tnum");
             paint.setTextSize(big);
-            paint.setColor(0xfff3f5f9);
-            float timeY = y + big * 1.02f;
-            canvas.drawText(time, x - big * 0.03f, timeY, paint);
-            float tw = paint.measureText(time);
-            paint.setTextSize(big * 0.22f);
-            paint.setColor(0xff98a3b3);
-            canvas.drawText(seconds, x + tw + big * 0.06f, timeY - big * 0.52f, paint);
-            paint.setTypeface(android.graphics.Typeface.DEFAULT);
-            paint.setTextSize(Math.max(small * 1.2f, big * 0.17f));
-            paint.setColor(0xffdfe4ea);
-            canvas.drawText(date, x, timeY + paint.getTextSize() * 1.35f, paint);
-            setContentDescription(time + ", " + date + ". " + status + alert);
+            float x = pad - big * 0.02f;
+            paint.setColor(0xfff5f7fb);
+            canvas.drawText(hours, x, base, paint);
+            x += paint.measureText(hours);
+            paint.setColor(0x99f5f7fb);
+            canvas.drawText(":", x, base - big * 0.04f, paint);
+            x += paint.measureText(":");
+            paint.setColor(0xfff5f7fb);
+            canvas.drawText(minutes, x, base, paint);
+            x += paint.measureText(minutes);
+            float timeRight = x;
+            if (!suffix.isEmpty()) {
+                paint.setTypeface(Charts.MEDIUM);
+                paint.setFontFeatureSettings(null);
+                paint.setTextSize(big * 0.2f);
+                paint.setColor(0xff98a3b3);
+                canvas.drawText(suffix, x + big * 0.06f, base, paint);
+                timeRight = x + big * 0.06f + paint.measureText(suffix);
+            }
+
+            // Seconds: a hairline that fills across the minute.
+            float bar = base + dp(10);
+            float barRight = Math.min(w - pad, Math.max(timeRight, pad + big * 2));
+            float fraction = (now.get(Calendar.SECOND) + now.get(Calendar.MILLISECOND) / 1000f) / 60f;
+            paint.setColor(0x1fffffff);
+            box.set(pad, bar, barRight, bar + thickness);
+            canvas.drawRoundRect(box, thickness, thickness, paint);
+            paint.setColor(WorkspaceStyle.ACCENT);
+            box.right = pad + (barRight - pad) * fraction;
+            canvas.drawRoundRect(box, thickness, thickness, paint);
+
+            // Weekday in full strength, the date beside it softer.
+            float dateY = bar + thickness + dateSize * 1.3f;
+            paint.setFontFeatureSettings(null);
+            paint.setTypeface(Charts.MEDIUM);
+            paint.setTextSize(dateSize);
+            paint.setColor(0xfff0f3f8);
+            canvas.drawText(weekday, pad, dateY, paint);
+            float dx = pad + paint.measureText(weekday + "  ");
+            paint.setTypeface(Charts.LIGHT);
+            paint.setColor(0xffa9b3c2);
+            canvas.drawText(date, dx, dateY, paint);
+
+            // Battery of the selected computer.
+            if (showBattery) {
+                float size = powerSize;
+                float by = dateY + size * 2.1f;
+                drawBattery(canvas, pad, by - size * 0.82f, size);
+                paint.setTypeface(Charts.MEDIUM);
+                paint.setTextSize(size);
+                paint.setColor(0xffdfe4ea);
+                canvas.drawText(power, pad + size * 2.35f, by, paint);
+            }
+            canvas.restore();
+            setContentDescription(hours + ":" + minutes + " " + suffix + ", " + weekday + " " + date + ". " + status
+                    + (alert.isEmpty() ? "" : ", " + alert) + (power == null ? "" : ". " + power));
             if (isAttachedToWindow()) postDelayed(tick, 1000 - now.get(Calendar.MILLISECOND));
         }
 
-        /** Each language writes the weekday and date in its own order. */
-        private static String datePattern() {
+        /** "%76 · Şarj oluyor", "%54 · 3 sa 10 dk kaldı" … or null when there is nothing to say. */
+        private String batteryText() {
+            if (battery == null || !battery.optBoolean("present")) return null;
+            int level = battery.optInt("percent", -1);
+            if (level < 0) return null;
+            String percent = L.f("%{0}", String.valueOf(level));
+            if (battery.optBoolean("charging")) return percent + " · " + L.t("Şarj oluyor");
+            if (battery.optBoolean("external")) return percent + " · " + L.t("Prize takılı");
+            int left = battery.optInt("minutesLeft", -1);
+            if (left > 0) {
+                String time = left >= 60 ? L.f("{0} sa {1} dk", String.valueOf(left / 60), String.valueOf(left % 60))
+                        : L.f("{0} dk", String.valueOf(left));
+                return percent + " · " + L.f("{0} kaldı", time);
+            }
+            return percent;
+        }
+
+        private void drawBattery(Canvas canvas, float left, float top, float size) {
+            int level = battery.optInt("percent");
+            boolean charging = battery.optBoolean("charging");
+            float width = size * 1.9f, height = size * 0.95f, r = height * 0.28f, stroke = Math.max(1.5f, size * 0.08f);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(stroke);
+            paint.setColor(0x99ffffff);
+            box.set(left, top, left + width, top + height);
+            canvas.drawRoundRect(box, r, r, paint);
+            paint.setStyle(Paint.Style.FILL);
+            canvas.drawRoundRect(left + width + stroke * 0.8f, top + height * 0.3f, left + width + stroke * 2.4f,
+                    top + height * 0.7f, stroke, stroke, paint);
+            float inset = stroke * 1.6f;
+            int color = charging || battery.optBoolean("external") ? WorkspaceStyle.LIME
+                    : level <= 10 ? WorkspaceStyle.RED : level <= 20 ? 0xfffbbf24 : 0xfff0f3f8;
+            paint.setColor(color);
+            box.set(left + inset, top + inset, left + inset + (width - inset * 2) * Math.max(0.06f, level / 100f),
+                    top + height - inset);
+            canvas.drawRoundRect(box, r * 0.6f, r * 0.6f, paint);
+            if (charging) {
+                android.graphics.Path bolt = new android.graphics.Path();
+                float cx = left + width / 2, cy = top + height / 2, u = height * 0.42f;
+                bolt.moveTo(cx + u * 0.15f, cy - u);
+                bolt.lineTo(cx - u * 0.55f, cy + u * 0.12f);
+                bolt.lineTo(cx - u * 0.02f, cy + u * 0.12f);
+                bolt.lineTo(cx - u * 0.15f, cy + u);
+                bolt.lineTo(cx + u * 0.55f, cy - u * 0.12f);
+                bolt.lineTo(cx + u * 0.02f, cy - u * 0.12f);
+                bolt.close();
+                paint.setColor(0xff0e1014);
+                canvas.drawPath(bolt, paint);
+            }
+        }
+
+        /** Day and month in each language's own order; the weekday is drawn separately. */
+        private static String dayPattern() {
             switch (L.code()) {
-                case "en": return "EEEE, MMMM d";
-                case "de": return "EEEE, d. MMMM";
-                case "fr": return "EEEE d MMMM";
-                case "es": return "EEEE, d 'de' MMMM";
-                default: return "d MMMM EEEE";
+                case "en": return "MMMM d";
+                case "de": return "d. MMMM";
+                case "fr": return "d MMMM";
+                case "es": return "d 'de' MMMM";
+                default: return "d MMMM";
             }
         }
 
