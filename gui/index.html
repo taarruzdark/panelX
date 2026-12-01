@@ -96,6 +96,16 @@
       <label class="toggle"><input id="update-auto-check" type="checkbox"> Güncellemeleri kendiliğinden denetle</label>
       <label class="toggle"><input id="update-auto-install" type="checkbox"> Bulunan güncellemeyi kendiliğinden kur</label>
     </section>
+    <section class="library" id="git-depolari" aria-labelledby="repos-title">
+      <h2 id="repos-title">Git depoları</h2>
+      <p>Tabletteki Git depoları widget’ı burada eklediğin klasörlerin dalını, değişikliklerini, ileride/geride durumunu ve son commit’ini gösterir. Yalnızca ev klasöründeki depolar eklenebilir; uzak sunuculara bağlanılmaz.</p>
+      <form id="repo-form">
+        <label>Depo klasörü <input id="repo-path" name="path" required placeholder="~/Projeler/uygulama" spellcheck="false" autocomplete="off"></label>
+        <button type="submit">Depo ekle</button>
+      </form>
+      <ul id="repo-list"></ul>
+      <p id="repo-message" role="status"></p>
+    </section>
     <section class="library" id="tabletten-cevap" aria-labelledby="hook-title">
       <h2 id="hook-title">Claude Code’a tabletten cevap</h2>
       <p>Mac’in başında değilken Claude Code’un izin sorularını tablette onaylar veya reddedersin, turu bitince tabletten yazdığın cevapla devam ettirirsin. Klavye ve fare bir dakikadır kullanılmıyorsa soru tablete gider; Mac’e döndüğün anda terminal devralır.</p>

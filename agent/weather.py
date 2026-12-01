@@ -12,6 +12,7 @@ import urllib.request
 
 FORECAST = "https://api.open-meteo.com/v1/forecast"
 GEOCODING = "https://geocoding-api.open-meteo.com/v1/search"
+AIR = "https://air-quality-api.open-meteo.com/v1/air-quality"
 TTL, LIMIT = 15 * 60, 2_000_000
 HOURS, DAYS = 12, 7
 
@@ -67,6 +68,36 @@ class Weather:
             self.cache[key] = (time.time(), data)
             if len(self.cache) > 20:
                 self.cache.pop(min(self.cache, key=lambda k: self.cache[k][0]))
+        return data
+
+    def air(self, lat, lon):
+        """Current air quality (European and US AQI, particles, ozone, NO₂, UV) and today's AQI by hour."""
+        lat, lon = coordinate(lat, 90), coordinate(lon, 180)
+        if lat is None or lon is None:
+            raise ValueError("Geçersiz konum.")
+        key = ("air", lat, lon)
+        with self.lock:
+            hit = self.cache.get(key)
+            if hit and time.time() - hit[0] < TTL:
+                return hit[1]
+        try:
+            raw = _get(AIR, {"latitude": lat, "longitude": lon, "timezone": "auto", "forecast_days": 2,
+                             "current": "european_aqi,us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide,uv_index",
+                             "hourly": "european_aqi"})
+            current, hourly = raw["current"], raw["hourly"]
+            now = current["time"][:13]
+            start = next((i for i, stamp in enumerate(hourly["time"]) if stamp[:13] >= now), 0)
+            data = {"updatedAt": int(time.time()), "time": current["time"][11:16],
+                    "eaqi": current.get("european_aqi"), "usaqi": current.get("us_aqi"),
+                    "pm25": current.get("pm2_5"), "pm10": current.get("pm10"), "o3": current.get("ozone"),
+                    "no2": current.get("nitrogen_dioxide"), "uv": current.get("uv_index"),
+                    "hours": [{"time": hourly["time"][i][11:16], "eaqi": hourly["european_aqi"][i]}
+                              for i in range(start, min(start + 12, len(hourly["time"])))]}
+        except (OSError, ValueError, KeyError, TypeError, IndexError):
+            with self.lock:
+                return hit[1] if hit else None
+        with self.lock:
+            self.cache[key] = (time.time(), data)
         return data
 
     def search(self, query, language="tr"):

@@ -55,6 +55,10 @@ final class Widgets {
         void volume(int level);
         /** Flips one of the Mac's quick toggles or runs its action (ids from Controls.TOGGLES). */
         void toggle(String id);
+        /** Brings a Mac app from the running-apps list forward. */
+        void activateApp(String bundle);
+        /** Loads a small image (cover, app icon) from the Mac; the callback gets null when it failed. */
+        void image(String path, java.util.function.Consumer<android.graphics.Bitmap> done);
         /** GET from the selected Mac; the callback gets the JSON reply, or null when it failed. */
         void fetch(String path, java.util.function.Consumer<JSONObject> done);
         /** Transport command for the Mac's player: playpause, next, previous, or seek to {@code position}. */
@@ -96,6 +100,10 @@ final class Widgets {
             case AI_QUOTA: return aiQuota(context, style);
             case WEATHER: return new Weather(context, style, host, widget);
             case SUNMOON: return new Controls.SunMoon(context, style, widget);
+            case AIR: return new Dev.Air(context, style, host, widget);
+            case AI_USAGE: return new Dev.Usage(context, style);
+            case REPOS: return new Dev.Repos(context, style);
+            case APPS: return new Dev.Apps(context, style, host);
             case TOGGLES: return new Controls.Toggles(context, style, host);
             case BATTERY: return new Controls.Battery(context, style);
             default: return Personal.create(context, style, host, widget);

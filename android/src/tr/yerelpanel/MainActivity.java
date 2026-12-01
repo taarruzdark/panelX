@@ -942,6 +942,15 @@ public final class MainActivity extends Activity implements Widgets.Host {
         } catch (JSONException ignored) {}
     }
 
+    @Override public void activateApp(String bundle) {
+        try {
+            command("/v1/apps", new JSONObject().put("bundle", bundle), "Uygulama öne getirilemedi.", message -> {
+                if (message != null) say(message);
+                timer.postDelayed(this::refreshSelected, 400);
+            }, null);
+        } catch (JSONException ignored) {}
+    }
+
     @Override public void toggle(String id) {
         try {
             command("/v1/toggle", new JSONObject().put("id", id), "Değiştirilemedi.", message -> {
@@ -984,15 +993,23 @@ public final class MainActivity extends Activity implements Widgets.Host {
         } catch (JSONException ignored) {}
     }
 
-    private final android.util.LruCache<String, android.graphics.Bitmap> covers = new android.util.LruCache<>(8);
+    private final android.util.LruCache<String, android.graphics.Bitmap> covers = new android.util.LruCache<>(48);
 
     @Override public void artwork(String id, Consumer<android.graphics.Bitmap> done) {
-        ComputerRow row = selectedRow();
-        if (row == null || !snapshot.online() || !id.matches("[A-Za-z0-9]{1,40}")) {
+        if (!id.matches("[A-Za-z0-9]{1,40}")) {
             done.accept(null);
             return;
         }
-        String key = row.id + "/" + id;
+        image("/v1/media/art/" + id, done);
+    }
+
+    @Override public void image(String path, Consumer<android.graphics.Bitmap> done) {
+        ComputerRow row = selectedRow();
+        if (row == null || !snapshot.online() || !path.matches("/v1/[a-z]+/[a-z]+/[A-Za-z0-9-]{1,40}")) {
+            done.accept(null);
+            return;
+        }
+        String key = row.id + path;
         android.graphics.Bitmap cached = covers.get(key);
         if (cached != null) {
             done.accept(cached);
@@ -1002,7 +1019,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
         worker.execute(() -> {
             android.graphics.Bitmap image = null;
             try {
-                HttpURLConnection http = open(address, "/v1/media/art/" + id, row.pin);
+                HttpURLConnection http = open(address, path, row.pin);
                 http.setRequestProperty("Authorization", "Bearer " + row.token);
                 http.setConnectTimeout(4000);
                 http.setReadTimeout(8000);

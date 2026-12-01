@@ -28,13 +28,15 @@ final class WidgetOptions {
 
     static boolean configurable(Board.Kind kind) {
         return kind == Board.Kind.WORLD || kind == Board.Kind.COUNTDOWN || kind == Board.Kind.WEATHER
-                || kind == Board.Kind.SUNMOON;
+                || kind == Board.Kind.SUNMOON || kind == Board.Kind.AIR;
     }
 
     static void configure(Context context, WorkspaceStyle style, Board.Widget widget, Runnable saved) {
         if (widget.kind == Board.Kind.WORLD) cities(context, widget, saved);
         else if (widget.kind == Board.Kind.COUNTDOWN) countdown(context, style, widget, saved);
-        else if (widget.kind == Board.Kind.WEATHER || widget.kind == Board.Kind.SUNMOON) weather(context, style, widget, saved);
+        else if (widget.kind == Board.Kind.WEATHER || widget.kind == Board.Kind.SUNMOON || widget.kind == Board.Kind.AIR) {
+            weather(context, style, widget, saved);
+        }
     }
 
     static JSONArray zones(Board.Widget widget) {

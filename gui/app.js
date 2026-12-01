@@ -366,6 +366,46 @@ function hideWebhookKey() {
   delete byId('webhook-credential').dataset.id;
 }
 
+// ---- Git repositories --------------------------------------------------------------------
+async function repoRequest(body) {
+  const response = await fetch('/api/repos', body === undefined ? {} : {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const reply = await response.json().catch(() => ({}));
+  if (!response.ok) throw Error(translateOne(reply.error || 'Ajan isteği tamamlayamadı.'));
+  return reply;
+}
+
+function renderRepos(reply) {
+  const states = new Map((reply.repos || []).map((repo, index) => [reply.folders[index], repo]));
+  byId('repo-list').replaceChildren(...(reply.folders || []).map(folder => {
+    const item = document.createElement('li');
+    const name = document.createElement('span');
+    const state = document.createElement('strong');
+    const remove = document.createElement('button');
+    const repo = states.get(folder) || {};
+    name.textContent = folder.replace(/^\/Users\/[^/]+/, '~');
+    state.textContent = repo.error ? translateOne('okunamadı') : repo.branch ? '⎇ ' + repo.branch : '';
+    remove.type = 'button';
+    remove.textContent = translateOne('Kaldır');
+    remove.addEventListener('click', async () => {
+      try { renderRepos(await repoRequest({action: 'remove', path: folder})); }
+      catch (error) { byId('repo-message').textContent = error.message; }
+    });
+    item.append(name, state, remove);
+    return item;
+  }));
+}
+
+byId('repo-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  byId('repo-message').textContent = '';
+  try {
+    renderRepos(await repoRequest({action: 'add', path: byId('repo-path').value}));
+    byId('repo-path').value = '';
+  } catch (error) { byId('repo-message').textContent = error.message; }
+});
+repoRequest().then(renderRepos).catch(() => {});
+
 function renderWebhooks(cards = []) {
   const list = byId('webhook-list');
   const signature = JSON.stringify(cards);

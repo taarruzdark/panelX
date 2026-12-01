@@ -116,6 +116,49 @@ def media(action, position=None):
 
 
 TOGGLES = {"dark": True, "mic": False, "awake": False}
+APPS = [("Safari", "com.apple.Safari", (56, 189, 248), (37, 99, 235)), ("Xcode", "com.apple.dt.Xcode", (96, 165, 250), (30, 64, 175)),
+        ("Terminal", "com.apple.Terminal", (75, 85, 99), (17, 24, 39)), ("Music", "com.apple.Music", (251, 113, 133), (225, 29, 72)),
+        ("Notes", "com.apple.Notes", (253, 224, 71), (234, 179, 8)), ("Finder", "com.apple.finder", (125, 211, 252), (59, 130, 246)),
+        ("Mail", "com.apple.mail", (147, 197, 253), (37, 99, 235)), ("Figma", "com.figma.Desktop", (244, 114, 182), (168, 85, 247))]
+FRONT = {"bundle": "com.apple.dt.Xcode"}
+
+
+def app_icon(icon):
+    for name, bundle, top, bottom in APPS:
+        if icon == "demo-" + name.lower():
+            key = "icon-" + name
+            if key not in _ART:
+                _ART[key] = _png(top, bottom, 96)
+            return _ART[key]
+    return None
+
+
+def usage():
+    import datetime
+    today = datetime.date.today()
+    claude = [1.9, 0.0, 2.6, 3.1, 2.2, 3.8, 2.9]
+    codex = [1.1, 0.4, 0.0, 1.7, 2.4, 1.2, 1.6]
+    days = []
+    for back in range(6, -1, -1):
+        day = (today - datetime.timedelta(days=back)).isoformat()
+        c, x = claude[6 - back], codex[6 - back]
+        days.append({"date": day,
+                     "claude": {"input": int(c * 4e3), "output": int(c * 1.2e5), "cacheRead": int(c * 4.1e7),
+                                "cacheWrite": int(c * 4e5), "replies": int(c * 90)},
+                     "codex": {"input": int(x * 6e5), "output": int(x * 8e4), "cacheRead": int(x * 3e7),
+                               "cacheWrite": 0, "replies": int(x * 210)}})
+    return {"days": days, "updatedAt": int(time.time())}
+
+
+def repos():
+    now = int(time.time())
+    return {"git": True, "repos": [
+        {"name": "weather-app", "branch": "feature/dark-mode", "ahead": 2, "behind": 0, "changed": 5, "untracked": 1,
+         "conflicts": 0, "lastCommit": now - 1500, "subject": "Add dark palette to settings screen"},
+        {"name": "api-server", "branch": "main", "ahead": 0, "behind": 3, "changed": 0, "untracked": 0, "conflicts": 0,
+         "lastCommit": now - 86400 * 2, "subject": "Retry flaky login test with backoff"},
+        {"name": "docs", "branch": "release-notes", "ahead": 1, "behind": 1, "changed": 2, "untracked": 0,
+         "conflicts": 1, "lastCommit": now - 4200, "subject": "Draft notes for 2.4"}]}
 
 
 def toggle(item):
@@ -147,6 +190,10 @@ def apply(status):
     status["extras"] = extras
     status["nowPlaying"] = now_playing()
     status["toggles"] = dict(TOGGLES)
+    status["usage"] = usage()
+    status["repos"] = repos()
+    status["apps"] = {"apps": [{"name": name, "bundle": bundle, "front": bundle == FRONT["bundle"],
+                                "icon": "demo-" + name.lower()} for name, bundle, _, _ in APPS]}
     status["battery"] = {"present": True, "percent": 76, "charging": True, "external": True, "full": False,
                          "minutesLeft": None, "minutesToFull": 48, "watts": 38.5, "adapterWatts": 70,
                          "cycles": 142, "designCycles": 1000, "condition": "Normal", "capacity": 96}

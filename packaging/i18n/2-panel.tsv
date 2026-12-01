@@ -230,3 +230,37 @@ Pilde · süre hesaplanıyor	On battery · estimating time	Batterie · Zeit wird
 {0} / {1} döngü	{0} / {1} cycles	{0} / {1} Zyklen	{0} / {1} cycles	{0} / {1} ciclos
 Sağlık %{0}	Health {0}%	Zustand {0} %	Santé {0} %	Salud {0} %
 Kontrol merkezi	Control center	Kontrollzentrum	Centre de contrôle	Centro de control
+Hava kalitesi	Air quality	Luftqualität	Qualité de l’air	Calidad del aire
+Avrupa hava kalitesi endeksi, partiküller, ozon ve UV	European air quality index, particles, ozone and UV	Europäischer Luftqualitätsindex, Feinstaub, Ozon und UV	Indice européen de qualité de l’air, particules, ozone et UV	Índice europeo de calidad del aire, partículas, ozono y UV
+İyi	Good	Gut	Bonne	Buena
+Makul	Fair	Akzeptabel	Correcte	Razonable
+Orta	Moderate	Mäßig	Moyenne	Moderada
+Kötü	Poor	Schlecht	Mauvaise	Mala
+Çok kötü	Very poor	Sehr schlecht	Très mauvaise	Muy mala
+Son derece kötü	Extremely poor	Extrem schlecht	Extrêmement mauvaise	Extremadamente mala
+Hava kalitesi alınamadı.	Couldn’t get the air quality.	Luftqualität konnte nicht geladen werden.	Impossible d’obtenir la qualité de l’air.	No se pudo obtener la calidad del aire.
+PM2,5 {0} · PM10 {1} · O₃ {2} · NO₂ {3} µg/m³	PM2.5 {0} · PM10 {1} · O₃ {2} · NO₂ {3} µg/m³	PM2,5 {0} · PM10 {1} · O₃ {2} · NO₂ {3} µg/m³	PM2,5 {0} · PM10 {1} · O₃ {2} · NO₂ {3} µg/m³	PM2,5 {0} · PM10 {1} · O₃ {2} · NO₂ {3} µg/m³
+ABD AQI {0} · UV {1}	US AQI {0} · UV {1}	US-AQI {0} · UV {1}	IQA US {0} · UV {1}	ICA EE. UU. {0} · UV {1}
+Yapay zekâ kullanımı	AI usage	KI-Nutzung	Utilisation de l’IA	Uso de IA
+Bugün ve son 7 gün: Claude Code ve Codex token’ları	Today and the last 7 days: Claude Code and Codex tokens	Heute und die letzten 7 Tage: Tokens von Claude Code und Codex	Aujourd’hui et les 7 derniers jours : jetons Claude Code et Codex	Hoy y los últimos 7 días: tokens de Claude Code y Codex
+{0} yanıt · {1} çıktı · {2} önbellekten	{0} replies · {1} output · {2} from cache	{0} Antworten · {1} Ausgabe · {2} aus dem Cache	{0} réponses · {1} en sortie · {2} depuis le cache	{0} respuestas · {1} de salida · {2} de caché
+Kullanım okunuyor…	Reading usage…	Nutzung wird gelesen …	Lecture de l’utilisation…	Leyendo el uso…
+Git depoları	Git repositories	Git-Repositorys	Dépôts Git	Repositorios Git
+Dal, değişiklikler, ileride/geride ve son commit	Branch, changes, ahead/behind and last commit	Branch, Änderungen, voraus/zurück und letzter Commit	Branche, modifications, avance/retard et dernier commit	Rama, cambios, adelante/atrás y último commit
+Bu Mac’te Git yüklü değil.	Git isn’t installed on this Mac.	Git ist auf diesem Mac nicht installiert.	Git n’est pas installé sur ce Mac.	Git no está instalado en este Mac.
+Mac yönetim ekranındaki Git depoları bölümünden klasör ekle.	Add folders in the Git repositories section of the Mac’s management page.	Füge Ordner im Abschnitt Git-Repositorys der Mac-Verwaltungsseite hinzu.	Ajoutez des dossiers dans la section Dépôts Git de la page de gestion du Mac.	Añade carpetas en la sección Repositorios Git de la página de administración del Mac.
+okunamadı	couldn’t read	nicht lesbar	illisible	no se pudo leer
+{0} çakışma	{0} conflicts	{0} Konflikte	{0} conflits	{0} conflictos
+temiz	clean	sauber	propre	limpio
+{0} değişiklik	{0} changes	{0} Änderungen	{0} modifications	{0} cambios
+{0} dk önce	{0} min ago	vor {0} Min.	il y a {0} min	hace {0} min
+{0} sa önce	{0} h ago	vor {0} Std.	il y a {0} h	hace {0} h
+{0} gün önce	{0} days ago	vor {0} Tagen	il y a {0} jours	hace {0} días
+Açık uygulamalar	Open apps	Geöffnete Apps	Apps ouvertes	Apps abiertas
+Mac’te açık uygulamalar; dokununca öne gelir	Apps open on the Mac; tap one to bring it forward	Auf dem Mac geöffnete Apps; antippen holt sie nach vorne	Apps ouvertes sur le Mac ; touchez-en une pour l’afficher	Apps abiertas en el Mac; toca una para traerla al frente
+Uygulama öne getirilemedi.	Couldn’t bring the app forward.	App konnte nicht nach vorne geholt werden.	Impossible d’afficher l’app.	No se pudo traer la app al frente.
+Geliştirici	Developer	Entwickler	Développeur	Desarrollador
+Tabletteki Git depoları widget’ı burada eklediğin klasörlerin dalını, değişikliklerini, ileride/geride durumunu ve son commit’ini gösterir. Yalnızca ev klasöründeki depolar eklenebilir; uzak sunuculara bağlanılmaz.	The tablet’s Git repositories widget shows the branch, changes, ahead/behind state and last commit of the folders you add here. Only repositories inside your home folder can be added; no remote is contacted.	Das Widget Git-Repositorys auf dem Tablet zeigt Branch, Änderungen, Voraus/Zurück und letzten Commit der hier hinzugefügten Ordner. Nur Repositorys im Benutzerordner sind möglich; Remotes werden nicht kontaktiert.	Le widget Dépôts Git de la tablette affiche la branche, les modifications, l’avance/le retard et le dernier commit des dossiers ajoutés ici. Seuls les dépôts de votre dossier personnel sont acceptés ; aucun serveur distant n’est contacté.	El widget Repositorios Git de la tableta muestra la rama, los cambios, adelante/atrás y el último commit de las carpetas que añadas aquí. Solo se admiten repositorios de tu carpeta personal; no se contacta con ningún remoto.
+Depo klasörü	Repository folder	Repository-Ordner	Dossier du dépôt	Carpeta del repositorio
+Depo ekle	Add repository	Repository hinzufügen	Ajouter un dépôt	Añadir repositorio
+Bu klasör ev klasörünün içinde bir Git deposu değil.	This folder isn’t a Git repository inside your home folder.	Dieser Ordner ist kein Git-Repository in deinem Benutzerordner.	Ce dossier n’est pas un dépôt Git de votre dossier personnel.	Esta carpeta no es un repositorio Git dentro de tu carpeta personal.

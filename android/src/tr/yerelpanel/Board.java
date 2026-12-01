@@ -41,11 +41,14 @@ final class Board {
         COMPUTERS("Bilgisayarlar", COMPUTER, "Eşleşmiş bilgisayarlar arasında geçiş", 4, 2, 3, 1),
         TOGGLES("Hızlı anahtarlar", COMPUTER, "Karanlık mod, mikrofon, uyku engeli, ekranı uyut, kilitle", 6, 2, 3, 2),
         BATTERY("Mac pili", COMPUTER, "Şarj, kalan süre, güç, döngü ve sağlık", 4, 3, 3, 2),
+        APPS("Açık uygulamalar", COMPUTER, "Mac’te açık uygulamalar; dokununca öne gelir", 6, 2, 3, 2),
+        REPOS("Git depoları", COMPUTER, "Dal, değişiklikler, ileride/geride ve son commit", 6, 3, 4, 2),
         TOUCHBAR("Touch Bar", COMPUTER, "Öndeki Mac uygulamasına göre değişen tuşlar", 12, 1, 6, 1),
         SHORTCUTS("Kısayollar", COMPUTER, "Mac uygulamalarını aç", 6, 3, 2, 1),
         MEDIA("Şimdi çalıyor", COMPUTER, "Mac’te çalan parça, kapak ve kontroller", 6, 2, 4, 1),
         VIDEO("Video", COMPUTER, "Mac’teki videoları ve bağlantıları oynat", 6, 3, 4, 2),
         AI_SESSIONS("Yapay zekâ oturumları", AI, "Claude Code ve Codex: çalışıyor ya da cevap bekliyor", 4, 3, 3, 2),
+        AI_USAGE("Yapay zekâ kullanımı", AI, "Bugün ve son 7 gün: Claude Code ve Codex token’ları", 6, 3, 4, 2),
         AI_QUOTA("Yapay zekâ kotaları", AI, "Codex 5 saatlik ve haftalık limit", 4, 2, 3, 2),
         NOTE("Not", PERSONAL, "Tabletten düzenlenen not", 4, 3, 2, 2),
         CHECKLIST("Kontrol listesi", PERSONAL, "Yapılacaklar", 4, 3, 3, 2),
@@ -55,7 +58,8 @@ final class Board {
         TITLE("Başlık", PERSONAL, "Sayfanın adı", 4, 1, 2, 1),
         WEBHOOKS("Gelen değerler", DATA, "Webhook ile gönderilen değerler", 6, 2, 2, 1),
         HOME("Home Assistant", DATA, "Sensörler ve anahtarlar", 6, 2, 2, 1),
-        WEATHER("Hava durumu", DATA, "Şimdi, saatlik ve 7 günlük tahmin", 4, 3, 2, 2);
+        WEATHER("Hava durumu", DATA, "Şimdi, saatlik ve 7 günlük tahmin", 4, 3, 2, 2),
+        AIR("Hava kalitesi", DATA, "Avrupa hava kalitesi endeksi, partiküller, ozon ve UV", 4, 3, 3, 2);
 
         final String title, category, summary;
         final int width, height, minWidth, minHeight;
@@ -143,9 +147,9 @@ final class Board {
     }
 
     static final String[] TEMPLATES = {"Ana ekran", "Sistem", "Masa", "Medya", "Ev", "Yapay zekâ", "Kontrol", "Zaman", "Mac",
-            "Hava durumu", "Kontrol merkezi", "Boş sayfa"};
+            "Hava durumu", "Kontrol merkezi", "Geliştirici", "Boş sayfa"};
     static final int AI_TEMPLATE = 5, CONTROL_TEMPLATE = 6, TIME_TEMPLATE = 7, MAC_TEMPLATE = 8, WEATHER_TEMPLATE = 9,
-            CENTER_TEMPLATE = 10, EMPTY_TEMPLATE = 11;
+            CENTER_TEMPLATE = 10, DEVELOPER_TEMPLATE = 11, EMPTY_TEMPLATE = 12;
 
     static Board template(int index, String name) {
         Board board = new Board(UUID.randomUUID().toString(), name);
@@ -182,10 +186,14 @@ final class Board {
                         .put(Kind.DEVICES, 8, 3, 4, 3).put(Kind.DISKS, 0, 4, 4, 2).put(Kind.VOLUME, 4, 4, 4, 1)
                         .put(Kind.MEDIA, 4, 5, 4, 1);
             case 9:
-                return board.put(Kind.WEATHER, 0, 0, 8, 6).put(Kind.CLOCK, 8, 0, 4, 3).put(Kind.SUNMOON, 8, 3, 4, 3);
+                return board.put(Kind.WEATHER, 0, 0, 8, 6).put(Kind.CLOCK, 8, 0, 4, 2).put(Kind.SUNMOON, 8, 2, 4, 2)
+                        .put(Kind.AIR, 8, 4, 4, 2);
             case 10:
                 return board.put(Kind.TOGGLES, 0, 0, 8, 2).put(Kind.BATTERY, 8, 0, 4, 3).put(Kind.MEDIA, 0, 2, 8, 2)
                         .put(Kind.SUNMOON, 8, 3, 4, 2).put(Kind.VOLUME, 0, 4, 8, 1).put(Kind.TOUCHBAR, 0, 5, 12, 1);
+            case 11:
+                return board.put(Kind.AI_USAGE, 0, 0, 6, 3).put(Kind.REPOS, 6, 0, 6, 3).put(Kind.APPS, 0, 3, 8, 2)
+                        .put(Kind.AI_QUOTA, 8, 3, 4, 2).put(Kind.TOUCHBAR, 0, 5, 12, 1);
             default:
                 return board;
         }

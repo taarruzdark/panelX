@@ -34,6 +34,9 @@ from nowplaying import NowPlaying
 from weather import Weather
 from power import Power
 from toggles import Toggles
+from usage import Usage
+from apps import Apps
+from repos import Repos, valid as valid_repo
 from tls_identity import first_certificate, persistent_identity
 from videos import VideoLibrary, send_video, valid_link
 
@@ -142,6 +145,24 @@ class Agent:
             else:
                 selected.discard(key)
             data = {**self.data, "shortcuts": sorted(selected)}
+            self.save(data)
+            self.data = data
+        return True
+
+    def repo_folders(self):
+        with self.lock:
+            return list(self.data.get("repos", []))
+
+    def set_repo(self, path, add):
+        """Adds or removes a Git repository folder for the tablet's repositories widget."""
+        folder = valid_repo(path) if add else None
+        if add and not folder:
+            return False
+        with self.lock:
+            folders = [p for p in self.data.get("repos", []) if p != (str(folder) if add else path)]
+            if add:
+                folders = (folders + [str(folder)])[:12]
+            data = {**self.data, "repos": folders}
             self.save(data)
             self.data = data
         return True
@@ -337,6 +358,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond({"permissions": self.agent.permissions.status()})
             if self.path == "/api/update":
                 return self.respond(self.agent.updater.public())
+            if self.path == "/api/repos":
+                return self.respond({"folders": self.agent.repo_folders(), **(self.agent.repos.refresh() or {})})
             if self.path == "/api/admin":
                 return self.respond({"agent": self.agent.identify(), "devices": self.agent.list_devices(),
                                      "transport": self.server.transport, "links": self.agent.links(),
@@ -376,6 +399,14 @@ class Handler(BaseHTTPRequestHandler):
                     if places is None:
                         return self.respond({"error": "Hava durumu servisine ulaşılamadı."}, 503)
                     return self.respond({"places": places})
+                if url.path == "/v1/weather/air":
+                    try:
+                        air = self.agent.weather.air(query.get("lat"), query.get("lon"))
+                    except ValueError as error:
+                        return self.respond({"error": str(error)}, 400)
+                    if air is None:
+                        return self.respond({"error": "Hava durumu servisine ulaşılamadı."}, 503)
+                    return self.respond(air)
                 if url.path != "/v1/weather":
                     return self.respond({"error": "Bulunamadı."}, 404)
                 try:
@@ -385,6 +416,12 @@ class Handler(BaseHTTPRequestHandler):
                 if forecast is None:
                     return self.respond({"error": "Hava durumu servisine ulaşılamadı."}, 503)
                 return self.respond(forecast)
+            if self.path.startswith("/v1/apps/icon/"):
+                if not self.agent.authorized(self.headers.get("Authorization", "")):
+                    return self.respond({"error": "Eşleşme gerekli."}, 401)
+                icon = demo.app_icon(self.path.removeprefix("/v1/apps/icon/")) if demo.ENABLED \
+                    else self.agent.apps.icon(self.path.removeprefix("/v1/apps/icon/"))
+                return self.send_bytes(icon, "image/png") if icon else self.respond({"error": "Bulunamadı."}, 404)
             if self.path.startswith("/v1/media/art/"):
                 if not self.agent.authorized(self.headers.get("Authorization", "")):
                     return self.respond({"error": "Eşleşme gerekli."}, 401)
@@ -408,6 +445,9 @@ class Handler(BaseHTTPRequestHandler):
                               "nowPlaying": self.agent.nowplaying.snapshot(),
                               "battery": self.agent.power.snapshot(),
                               "toggles": self.agent.toggles.snapshot(),
+                              "usage": self.agent.usage.snapshot(),
+                              "apps": self.agent.apps.snapshot(),
+                              "repos": self.agent.repos.snapshot(),
                               "update": self.agent.updater.tablet_update()}
                     return self.respond(demo.apply(status) if demo.ENABLED else status)
                 if self.path == "/v1/videos":
@@ -492,6 +532,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(created or {"error": "Kart oluşturulamadı."}, 201 if created else 400)
             if self.path == "/api/delete-webhook" and isinstance(body.get("id"), str):
                 return self.respond({"deleted": self.agent.delete_webhook(body["id"])})
+            if self.path == "/api/repos" and isinstance(body.get("path"), str):
+                if not self.agent.set_repo(body["path"].strip(), body.get("action") != "remove"):
+                    return self.respond({"error": "Bu klasör ev klasörünün içinde bir Git deposu değil."}, 400)
+                return self.respond({"folders": self.agent.repo_folders(), **(self.agent.repos.refresh() or {})})
             if self.path == "/api/shortcut":
                 updated = self.agent.set_shortcut(body.get("id"), body.get("enabled"))
                 return self.respond({"updated": updated}, 200 if updated else 400)
@@ -547,6 +591,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond({"error": "Geçersiz ses işlemi."}, 400)
             done = audio.execute(action)
             return self.respond({"applied": done}, 200 if done else 503)
+        elif self.path == "/v1/apps":
+            if not self.agent.authorized(self.headers.get("Authorization", "")):
+                return self.respond({"error": "Eşleşme gerekli."}, 401)
+            bundle = body.get("bundle")
+            if demo.ENABLED and isinstance(bundle, str):
+                demo.FRONT["bundle"] = bundle
+            done = (demo.ENABLED and isinstance(bundle, str)) or \
+                (isinstance(bundle, str) and len(bundle) < 200 and self.agent.apps.activate(bundle))
+            return self.respond({"applied": True} if done else {"error": "Uygulama öne getirilemedi."}, 200 if done else 409)
         elif self.path == "/v1/toggle":
             if not self.agent.authorized(self.headers.get("Authorization", "")):
                 return self.respond({"error": "Eşleşme gerekli."}, 401)
@@ -630,6 +683,9 @@ def main():
         agent.weather = Weather()
         agent.power = Power()
         agent.toggles = Toggles()
+        agent.usage = Usage()
+        agent.apps = Apps(agent.path.parent)
+        agent.repos = Repos(agent.repo_folders)
         agent.updater.start()
         if agent.bridge.installed():
             agent.bridge.write_config()  # keep the hook pointed at this run's port
