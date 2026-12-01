@@ -53,6 +53,10 @@ final class Widgets {
         void openSettings();
         void touchbar(String bundle, String key, Runnable done);
         void volume(int level);
+        /** Transport command for the Mac's player: playpause, next, previous, or seek to {@code position}. */
+        void media(String action, double position);
+        /** Loads a cover image from the Mac; the callback runs on the UI thread, with null when it failed. */
+        void artwork(String id, java.util.function.Consumer<android.graphics.Bitmap> done);
         /** Answers an open Claude Code question; the callback gets an error message or null. */
         void aiAnswer(JSONObject answer, java.util.function.Consumer<String> done);
         String pageName(View widget);
@@ -76,7 +80,7 @@ final class Widgets {
             case HARDWARE: return hardware(context, style);
             case COMPUTERS: return computers(context, style, host);
             case SHORTCUTS: return shortcuts(context, style, host);
-            case MEDIA: return media(context, style, host);
+            case MEDIA: return new Media(context, style, host);
             case VIDEO: return video(context, style, host);
             case WEBHOOKS: return webhooks(context, style);
             case HOME: return home(context, style, host);
@@ -548,45 +552,6 @@ final class Widgets {
         shape.setShape(android.graphics.drawable.GradientDrawable.OVAL);
         shape.setColor(color);
         return shape;
-    }
-
-    private static View media(Context context, WorkspaceStyle style, Host host) {
-        LinearLayout bar = new LinearLayout(context);
-        bar.setGravity(Gravity.CENTER);
-        bar.setBackground(style.tile(WorkspaceStyle.PINK));
-        bar.setPadding(style.dp(14), style.dp(6), style.dp(14), style.dp(6));
-        TextView label = style.caption("Medya", WorkspaceStyle.PINK);
-        bar.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        Button play = roundKey(style, R.drawable.ic_play, "Tablet videosunu oynat veya duraklat", true);
-        play.setOnClickListener(v -> {
-            PanelPlayer player = host.player();
-            if (player.getVisibility() != View.VISIBLE) host.say(L.t("Önce bir video seç."));
-            else if (player.isPlaying()) player.pause();
-            else player.start();
-        });
-        Button quieter = roundKey(style, R.drawable.ic_volume_down, "Mac sesini azalt", false);
-        Button louder = roundKey(style, R.drawable.ic_volume_up, "Mac sesini artır", false);
-        Button mute = roundKey(style, R.drawable.ic_mute, "Mac sesini kapat veya aç", false);
-        quieter.setOnClickListener(v -> host.audio("quieter"));
-        louder.setOnClickListener(v -> host.audio("louder"));
-        mute.setOnClickListener(v -> host.audio("mute"));
-        Button[] keys = {quieter, play, louder, mute};
-        LiveTile holder = new LiveTile(context);
-        holder.setOrientation(LinearLayout.VERTICAL);
-        int size = style.dp(52);
-        for (Button key : keys) {
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(key == play ? style.dp(60) : size,
-                    key == play ? style.dp(60) : size);
-            p.setMarginStart(style.dp(10));
-            bar.addView(key, p);
-        }
-        holder.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
-        holder.target = s -> {
-            boolean audio = s.data != null && s.data.optBoolean("desktopAudio");
-            for (Button key : new Button[]{quieter, louder, mute}) key.setVisibility(audio ? View.VISIBLE : View.GONE);
-        };
-        return holder;
     }
 
     private static View video(Context context, WorkspaceStyle style, Host host) {

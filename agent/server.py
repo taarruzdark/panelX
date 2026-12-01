@@ -30,6 +30,7 @@ from touchbar import TouchBar
 from extras import Extras
 from permissions import Permissions
 from updater import Updater
+from nowplaying import NowPlaying
 from tls_identity import first_certificate, persistent_identity
 from videos import VideoLibrary, send_video, valid_link
 
@@ -362,6 +363,14 @@ class Handler(BaseHTTPRequestHandler):
                 if not apk:
                     return self.respond({"error": "Bulunamadı."}, 404)
                 return self.send_bytes(apk.read_bytes(), "application/vnd.android.package-archive")
+            if self.path.startswith("/v1/media/art/"):
+                if not self.agent.authorized(self.headers.get("Authorization", "")):
+                    return self.respond({"error": "Eşleşme gerekli."}, 401)
+                art_id = self.path.removeprefix("/v1/media/art/")
+                art = demo.artwork(art_id) if demo.ENABLED else self.agent.nowplaying.artwork(art_id)
+                if not art:
+                    return self.respond({"error": "Bulunamadı."}, 404)
+                return self.send_bytes(*art)
             if self.path in ("/v1/status", "/v1/videos") or self.path.startswith("/v1/video/"):
                 if not self.agent.authorized(self.headers.get("Authorization", "")):
                     return self.respond({"error": "Eşleşme gerekli."}, 401)
@@ -374,6 +383,7 @@ class Handler(BaseHTTPRequestHandler):
                               "ai": {**self.agent.ai.snapshot(), "requests": self.agent.bridge.public()},
                               "touchbar": self.agent.touchbar.status(),
                               "extras": self.agent.extras.snapshot(),
+                              "nowPlaying": self.agent.nowplaying.snapshot(),
                               "update": self.agent.updater.tablet_update()}
                     return self.respond(demo.apply(status) if demo.ENABLED else status)
                 if self.path == "/v1/videos":
@@ -513,6 +523,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond({"error": "Geçersiz ses işlemi."}, 400)
             done = audio.execute(action)
             return self.respond({"applied": done}, 200 if done else 503)
+        elif self.path == "/v1/media":
+            if not self.agent.authorized(self.headers.get("Authorization", "")):
+                return self.respond({"error": "Eşleşme gerekli."}, 401)
+            action = body.get("action")
+            if demo.ENABLED:
+                return self.respond({"applied": demo.media(action, body.get("position"))})
+            done = self.agent.nowplaying.control(action, body.get("position"))
+            return self.respond({"applied": done} if done else {"error": "Çalan bir şey yok."}, 200 if done else 409)
         elif self.path == "/v1/pair":
             result = self.agent.pair(body, self.server.wireless)
             if result:
@@ -576,6 +594,7 @@ def main():
         admin = stack.enter_context(build_server(("127.0.0.1", args.admin_port), agent, True))
         agent.bridge = Bridge(agent.path.parent, admin.server_port)
         agent.updater = Updater(agent.path.parent)
+        agent.nowplaying = NowPlaying(agent.path.parent)
         agent.updater.start()
         if agent.bridge.installed():
             agent.bridge.write_config()  # keep the hook pointed at this run's port

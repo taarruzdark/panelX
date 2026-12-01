@@ -942,6 +942,68 @@ public final class MainActivity extends Activity implements Widgets.Host {
         } catch (JSONException ignored) {}
     }
 
+    @Override public void media(String action, double position) {
+        try {
+            JSONObject body = new JSONObject().put("action", action);
+            if (position >= 0) body.put("position", position);
+            command("/v1/media", body, "Çalan parça kontrol edilemedi.", message -> {
+                if (message != null) say(message);
+                timer.postDelayed(this::refreshSelected, 350);
+            }, null);
+        } catch (JSONException ignored) {}
+    }
+
+    private final android.util.LruCache<String, android.graphics.Bitmap> covers = new android.util.LruCache<>(8);
+
+    @Override public void artwork(String id, Consumer<android.graphics.Bitmap> done) {
+        ComputerRow row = selectedRow();
+        if (row == null || !snapshot.online() || !id.matches("[A-Za-z0-9]{1,40}")) {
+            done.accept(null);
+            return;
+        }
+        String key = row.id + "/" + id;
+        android.graphics.Bitmap cached = covers.get(key);
+        if (cached != null) {
+            done.accept(cached);
+            return;
+        }
+        InetSocketAddress address = "USB".equals(snapshot.transport) ? null : selectedEndpoint();
+        worker.execute(() -> {
+            android.graphics.Bitmap image = null;
+            try {
+                HttpURLConnection http = open(address, "/v1/media/art/" + id, row.pin);
+                http.setRequestProperty("Authorization", "Bearer " + row.token);
+                http.setConnectTimeout(4000);
+                http.setReadTimeout(8000);
+                try (InputStream stream = http.getInputStream()) {
+                    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                    byte[] buffer = new byte[32768];
+                    int count;
+                    while ((count = stream.read(buffer)) != -1) {
+                        bytes.write(buffer, 0, count);
+                        if (bytes.size() > 3_000_000) throw new IOException("too large");
+                    }
+                    byte[] data = bytes.toByteArray();
+                    android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
+                    bounds.inJustDecodeBounds = true;
+                    android.graphics.BitmapFactory.decodeByteArray(data, 0, data.length, bounds);
+                    android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
+                    options.inSampleSize = Math.max(1, Math.max(bounds.outWidth, bounds.outHeight) / 600);
+                    image = android.graphics.BitmapFactory.decodeByteArray(data, 0, data.length, options);
+                } finally {
+                    http.disconnect();
+                }
+            } catch (Exception ignored) {
+                // The placeholder stays; the next track change tries again.
+            }
+            android.graphics.Bitmap result = image;
+            runOnUiThread(() -> {
+                if (result != null) covers.put(key, result);
+                done.accept(result);
+            });
+        });
+    }
+
     @Override public void launch(String id, String title) {
         try {
             command("/v1/shortcut", new JSONObject().put("id", id), "Kısayol çalıştırılamadı.", null, L.f("{0} açılıyor.", title));

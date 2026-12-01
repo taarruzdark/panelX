@@ -190,7 +190,7 @@ final class TouchStrip extends LinearLayout implements Widgets.Live {
 
     /** Small line icons drawn with paths so the strip needs no image assets. */
     static final class Glyph extends View {
-        private final String name;
+        private String name;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
         private final RectF oval = new RectF();
@@ -205,6 +205,12 @@ final class TouchStrip extends LinearLayout implements Widgets.Live {
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
 
+        void setName(String value) {
+            if (!value.equals(name)) { name = value; invalidate(); }
+        }
+
+        void setColor(int color) { paint.setColor(color); invalidate(); }
+
         boolean drawable() {
             switch (name) {
                 case "back": case "forward": case "reload": case "search": case "find": case "plus": case "close":
@@ -212,6 +218,7 @@ final class TouchStrip extends LinearLayout implements Widgets.Live {
                 case "trash": case "folder": case "eye": case "save": case "lock": case "copy": case "paste":
                 case "grid": case "camera": case "sidebar": case "panel": case "volume_down": case "volume_up":
                 case "mute": case "info": case "escape": case "command": case "switch": case "clear":
+                case "pause": case "music":
                     return true;
                 default:
                     return false;
@@ -234,11 +241,15 @@ final class TouchStrip extends LinearLayout implements Widgets.Live {
                 case "plus": line(12, 5, 12, 19); line(5, 12, 19, 12); break;
                 case "close": case "escape": line(6, 6, 18, 18); line(18, 6, 6, 18); break;
                 case "undo": arc(6, 7, 20, 19, 180, 200); line(6, 13, 5, 7); line(6, 13, 11, 11.5f); break;
-                case "play": fill(); path.moveTo(8, 5); path.lineTo(19, 12); path.lineTo(8, 19); path.close(); break;
-                case "previous": fill(); path.moveTo(17, 5); path.lineTo(8, 12); path.lineTo(17, 19); path.close();
-                    canvas.drawRect(5, 5, 7, 19, paint); break;
-                case "next": fill(); path.moveTo(7, 5); path.lineTo(16, 12); path.lineTo(7, 19); path.close();
-                    canvas.drawRect(17, 5, 19, 19, paint); break;
+                case "play": fill(); path.moveTo(8, 5.5f); path.lineTo(18.5f, 12); path.lineTo(8, 18.5f); path.close(); break;
+                case "pause": fill(); path.addRoundRect(6.5f, 5, 10, 19, 1.2f, 1.2f, Path.Direction.CW);
+                    path.addRoundRect(14, 5, 17.5f, 19, 1.2f, 1.2f, Path.Direction.CW); break;
+                case "music": line(9, 17, 9, 6); line(9, 6, 19, 4); line(19, 4, 19, 15);
+                    circle(6.5f, 17, 2.5f); circle(16.5f, 15, 2.5f); break;
+                case "previous": fill(); path.moveTo(18, 6); path.lineTo(18, 18); path.lineTo(9.5f, 12); path.close();
+                    path.addRoundRect(5.5f, 6, 7.5f, 18, 1, 1, Path.Direction.CW); break;
+                case "next": fill(); path.moveTo(6, 6); path.lineTo(14.5f, 12); path.lineTo(6, 18); path.close();
+                    path.addRoundRect(16.5f, 6, 18.5f, 18, 1, 1, Path.Direction.CW); break;
                 case "stop": fill(); canvas.drawRoundRect(6, 6, 18, 18, 2, 2, paint); break;
                 case "up": line(12, 19, 12, 5); line(6, 11, 12, 5); line(18, 11, 12, 5); break;
                 case "return": line(19, 5, 19, 13); line(19, 13, 6, 13); line(10, 9, 6, 13); line(10, 17, 6, 13); break;
@@ -272,7 +283,7 @@ final class TouchStrip extends LinearLayout implements Widgets.Live {
             canvas.restore();
         }
 
-        private void fill() { paint.setStyle(Paint.Style.FILL); }
+        private void fill() { paint.setStyle(Paint.Style.FILL_AND_STROKE); paint.setStrokeWidth(1.6f); }
         private void line(float x1, float y1, float x2, float y2) { path.moveTo(x1, y1); path.lineTo(x2, y2); }
         private void rect(float l, float t, float r, float b) { path.addRoundRect(l, t, r, b, 1.5f, 1.5f, Path.Direction.CW); }
         private void circle(float x, float y, float r) { path.addCircle(x, y, r, Path.Direction.CW); }

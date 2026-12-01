@@ -1,8 +1,11 @@
 """Sample data for screenshots: with KUMANDA_DEMO=1 the agent shows tablets made-up sessions, quotas, a pending
 question and a generic computer name instead of anything from this computer. Live readings such as CPU, memory
 and volume stay real; they say nothing about the user."""
+import math
 import os
+import struct
 import time
+import zlib
 from pathlib import Path
 
 ENABLED = os.environ.get("KUMANDA_DEMO") == "1"
@@ -40,6 +43,78 @@ def ai():
     }
 
 
+TRACKS = [("Midnight Drive", "Neon Harbor", "Coastal Lights", 228, (255, 94, 98), (88, 36, 160)),
+          ("Paper Planes", "Juniper Lane", "Small Weather", 196, (36, 198, 220), (81, 74, 157)),
+          ("Golden Hour", "The Quiet Rooms", "Afterglow", 254, (247, 183, 51), (252, 74, 26))]
+PLAYER = {"track": 0, "playing": True, "start": time.time() - 71, "paused_at": 71.0}
+_ART = {}
+
+
+def _png(top, bottom, size=320):
+    """A soft two-colour cover with a ring, as PNG bytes, written without any image library."""
+    rows = []
+    for y in range(size):
+        row = bytearray(b"\x00")
+        for x in range(size):
+            t = (x + y) / (2 * size)
+            r, g, b = (int(top[i] + (bottom[i] - top[i]) * t) for i in range(3))
+            d = math.hypot(x - size * 0.62, y - size * 0.38)
+            if abs(d - size * 0.22) < size * 0.012:
+                r, g, b = (min(255, c + 70) for c in (r, g, b))
+            row += bytes((r, g, b))
+        rows.append(bytes(row))
+    raw = zlib.compress(b"".join(rows), 9)
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", raw) + chunk(b"IEND", b""))
+
+
+def artwork(art_id):
+    for index, track in enumerate(TRACKS):
+        if art_id == f"demo{index}":
+            if art_id not in _ART:
+                _ART[art_id] = _png(track[4], track[5])
+            return _ART[art_id], "image/png"
+    return None
+
+
+def _position():
+    if PLAYER["playing"]:
+        return time.time() - PLAYER["start"]
+    return PLAYER["paused_at"]
+
+
+def now_playing():
+    title, artist, album, duration, _, _ = TRACKS[PLAYER["track"]]
+    position = _position()
+    if position >= duration:
+        media("next")
+        return now_playing()
+    return {"app": "Music", "bundle": "com.apple.Music", "state": "playing" if PLAYER["playing"] else "paused",
+            "title": title, "artist": artist, "album": album, "duration": float(duration),
+            "position": round(position, 1), "at": time.time(), "art": f"demo{PLAYER['track']}"}
+
+
+def media(action, position=None):
+    """Lets the demo's buttons behave like a real player."""
+    if action == "playpause":
+        if PLAYER["playing"]:
+            PLAYER["paused_at"] = _position()
+        else:
+            PLAYER["start"] = time.time() - PLAYER["paused_at"]
+        PLAYER["playing"] = not PLAYER["playing"]
+    elif action in ("next", "previous"):
+        PLAYER["track"] = (PLAYER["track"] + (1 if action == "next" else -1)) % len(TRACKS)
+        PLAYER["start"], PLAYER["paused_at"] = time.time(), 0.0
+    elif action == "seek" and isinstance(position, (int, float)):
+        PLAYER["start"], PLAYER["paused_at"] = time.time() - float(position), float(position)
+    else:
+        return False
+    return True
+
+
 def apply(status):
     """Replaces the personal parts of a /v1/status reply."""
     status["agent"] = {**status["agent"], "name": NAME}
@@ -60,6 +135,7 @@ def apply(status):
         {"name": "postgres", "image": "postgres:16", "state": "running", "status": "Up 3 hours"},
         {"name": "redis", "image": "redis:7", "state": "running", "status": "Up 3 hours"}]}
     status["extras"] = extras
+    status["nowPlaying"] = now_playing()
     if APP_FILE:
         try:
             bundle, name = Path(APP_FILE).read_text(encoding="utf-8").strip().split("|", 1)

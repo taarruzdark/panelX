@@ -40,7 +40,7 @@ final class Board {
         COMPUTERS("Bilgisayarlar", COMPUTER, "Eşleşmiş bilgisayarlar arasında geçiş", 4, 2, 3, 1),
         TOUCHBAR("Touch Bar", COMPUTER, "Öndeki Mac uygulamasına göre değişen tuşlar", 12, 1, 6, 1),
         SHORTCUTS("Kısayollar", COMPUTER, "Mac uygulamalarını aç", 6, 3, 2, 1),
-        MEDIA("Medya tuşları", COMPUTER, "Oynat, ses ve sessiz", 6, 1, 4, 1),
+        MEDIA("Şimdi çalıyor", COMPUTER, "Mac’te çalan parça, kapak ve kontroller", 6, 2, 4, 1),
         VIDEO("Video", COMPUTER, "Mac’teki videoları ve bağlantıları oynat", 6, 3, 4, 2),
         AI_SESSIONS("Yapay zekâ oturumları", AI, "Claude Code ve Codex: çalışıyor ya da cevap bekliyor", 4, 3, 3, 2),
         AI_QUOTA("Yapay zekâ kotaları", AI, "Codex 5 saatlik ve haftalık limit", 4, 2, 3, 2),
