@@ -33,7 +33,7 @@ final class Widgets {
     static final class Snapshot {
         String computerId = "", computerName = "", transport = "", state = "Bilgisayar seçilmedi";
         JSONObject data, videos;
-        float[] cpu = new float[0], memory = new float[0], received = new float[0], sent = new float[0];
+        float[] cpu = new float[0], gpu = new float[0], memory = new float[0], received = new float[0], sent = new float[0];
         final List<String[]> computers = new ArrayList<>();
 
         boolean online() { return data != null && !transport.isEmpty(); }
@@ -82,6 +82,14 @@ final class Widgets {
                 return new Object[]{(float) (cpu / 100), String.valueOf(Math.round(cpu)), "%", s.computerName};
             });
             case MEMORY: return gauge(context, style, "Bellek", WorkspaceStyle.VIOLET, s -> usage(s, "memory"));
+            case GPU: return gauge(context, style, "GPU", WorkspaceStyle.ORANGE, s -> {
+                JSONObject m = s.metrics();
+                JSONObject g = m == null ? null : m.optJSONObject("gpu");
+                if (g == null) return null;
+                int cores = g.optInt("cores");
+                return new Object[]{g.optInt("percent") / 100f, String.valueOf(g.optInt("percent")), "%",
+                        g.optString("name", "GPU") + (cores > 0 ? " · " + L.f("{0} çekirdek", String.valueOf(cores)) : "")};
+            });
             case DISK: return gauge(context, style, "Disk", WorkspaceStyle.LIME, s -> usage(s, "disk"));
             case NETWORK: return network(context, style);
             case CPU_CHART: return cpuChart(context, style);
@@ -332,6 +340,7 @@ final class Widgets {
     private static View hardware(Context context, WorkspaceStyle style) {
         Tile tile = new Tile(style, "Donanım", WorkspaceStyle.BLUE);
         UsageRow cpu = new UsageRow(context, style, "İşlemci", WorkspaceStyle.BLUE, true);
+        UsageRow gpu = new UsageRow(context, style, "GPU", WorkspaceStyle.ORANGE, true);
         UsageRow memory = new UsageRow(context, style, "Bellek", WorkspaceStyle.TEAL, true);
         UsageRow disk = new UsageRow(context, style, "Disk", WorkspaceStyle.VIOLET, false);
         UsageRow battery = new UsageRow(context, style, "Pil", WorkspaceStyle.LIME, false);
@@ -347,7 +356,8 @@ final class Widgets {
         scroll.setVerticalScrollBarEnabled(false);
         LinearLayout rows = style.column();
         scroll.addView(rows);
-        for (View row : new View[]{cpu, memory, disk, battery, pressureRow, uptime}) {
+        gpu.setVisibility(View.GONE);
+        for (View row : new View[]{cpu, gpu, memory, disk, battery, pressureRow, uptime}) {
             LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT);
             gap.bottomMargin = style.dp(10);
@@ -361,6 +371,12 @@ final class Widgets {
             double c = m.optDouble("cpuPercent", 0);
             cpu.set((float) c / 100, Math.round(c) + "%");
             cpu.spark.set(0, s.cpu, WorkspaceStyle.BLUE);
+            JSONObject g = m.optJSONObject("gpu");
+            gpu.setVisibility(g == null ? View.GONE : View.VISIBLE);
+            if (g != null) {
+                gpu.set(g.optInt("percent") / 100f, g.optInt("percent") + "%");
+                gpu.spark.set(0, s.gpu, WorkspaceStyle.ORANGE);
+            }
             for (Object[] item : new Object[][]{{memory, "memory"}, {disk, "disk"}}) {
                 JSONObject usage = m.optJSONObject((String) item[1]);
                 if (usage == null || usage.optLong("total") <= 0) continue;

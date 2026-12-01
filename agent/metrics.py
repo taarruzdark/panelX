@@ -1,6 +1,7 @@
 """Sample local machine metrics once and share the reading across clients."""
 import os
 import platform
+import re
 import shutil
 import subprocess
 import threading
@@ -25,6 +26,46 @@ def memory_pressure():
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
     return PRESSURE.get(level)
+
+
+def _mac_gpu():
+    """Apple GPU load and memory from the graphics driver's own statistics (ioreg); no permission needed."""
+    try:
+        text = subprocess.run(["/usr/sbin/ioreg", "-r", "-d", "1", "-w", "0", "-c", "IOAccelerator"],
+                              capture_output=True, text=True, timeout=3).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    stats = re.search(r'"PerformanceStatistics" = \{([^}]*)\}', text)
+    if not stats:
+        return None
+    values = dict(re.findall(r'"([^"]+)"=(\d+)', stats.group(1)))
+    if "Device Utilization %" not in values:
+        return None
+    model = re.search(r'"model" = "([^"]+)"', text) or re.search(r'"model" = <"([^"]+)">', text)
+    cores = re.search(r'"gpu-core-count" = (\d+)', text)
+    return {"percent": int(values["Device Utilization %"]),
+            "renderer": int(values.get("Renderer Utilization %", 0)), "tiler": int(values.get("Tiler Utilization %", 0)),
+            "memoryUsed": int(values.get("In use system memory", 0)), "name": model.group(1) if model else "GPU",
+            "cores": int(cores.group(1)) if cores else None}
+
+
+def _nvidia_gpu():
+    """The first NVIDIA GPU through nvidia-smi on Windows and Linux; None without one."""
+    tool = shutil.which("nvidia-smi")
+    if not tool:
+        return None
+    try:
+        line = subprocess.run([tool, "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu,name",
+                               "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=4).stdout
+        percent, used, total, temperature, name = [part.strip() for part in line.splitlines()[0].split(",", 4)]
+        return {"percent": int(float(percent)), "memoryUsed": int(float(used)) * 1024 * 1024,
+                "memoryTotal": int(float(total)) * 1024 * 1024, "temperature": int(float(temperature)), "name": name}
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+        return None
+
+
+def gpu():
+    return _mac_gpu() if platform.system() == "Darwin" else _nvidia_gpu()
 
 
 class Metrics:
@@ -64,6 +105,10 @@ class Metrics:
                 previous = (now, net.bytes_sent, net.bytes_recv) if net is not None else None
             if counter % 5 == 0:
                 pressure = memory_pressure()
+            if counter % 2 == 0 or not hasattr(self, "gpu"):
+                self.gpu = gpu()  # every two seconds; nvidia-smi is slower than ioreg
+            if self.gpu:
+                result["gpu"] = self.gpu
             if pressure:
                 result["memoryPressure"] = pressure
             counter += 1

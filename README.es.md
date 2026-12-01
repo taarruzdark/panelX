@@ -65,7 +65,7 @@ convierte en un mando multimedia. Las teclas de volumen se quedan a la derecha, 
 ## 🧩 Páginas y widgets
 
 Desliza entre páginas. Cada página es una cuadrícula de 12 × 6 que organizas en la propia tableta: arrastra para
-mover, tira de la esquina para cambiar el tamaño y elige entre 45 widgets o plantillas listas.
+mover, tira de la esquina para cambiar el tamaño y elige entre 46 widgets o plantillas listas.
 
 <table>
   <tr>
@@ -109,7 +109,7 @@ mover, tira de la esquina para cambiar el tamaño y elige entre 45 widgets o pla
 | Grupo | Widgets |
 | --- | --- |
 | Tiempo | Reloj, reloj analógico, reloj de palabras, relojes mundiales, calendario, sol y luna, progreso del tiempo, cuenta atrás, temporizador rápido, Pomodoro, cronómetro |
-| Ordenador | Indicadores circulares, gráficos de CPU y red, memoria y volúmenes, hardware, procesos, volumen de sonido, contenedores Docker, baterías de dispositivos, batería del Mac, accesos rápidos (modo oscuro, micrófono, mantener despierto, apagar pantalla, bloquear), ordenadores, atajos, apps abiertas (con sus propios iconos), repositorios Git, reproduciendo, vídeo, Touch Bar |
+| Ordenador | Indicadores circulares (CPU, GPU, memoria, disco), gráficos de CPU y red, memoria y volúmenes, hardware, procesos, volumen de sonido, contenedores Docker, baterías de dispositivos, batería del Mac, accesos rápidos (modo oscuro, micrófono, mantener despierto, apagar pantalla, bloquear), ordenadores, atajos, apps abiertas (con sus propios iconos), repositorios Git, reproduciendo, vídeo, Touch Bar |
 | IA | Sesiones de Claude Code y Codex, cuota restante, uso de hoy y de la semana |
 | Personal | Nota, lista de tareas, contador, ejercicio de respiración, batería de la tableta, título |
 | Tiempo, datos y hogar | El tiempo (ahora, por horas, 7 días, amanecer y atardecer), calidad del aire, valores de webhook, Home Assistant |

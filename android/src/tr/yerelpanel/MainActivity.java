@@ -597,6 +597,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
         snapshot.data = null;
         snapshot.videos = null;
         snapshot.cpu = new float[0];
+        snapshot.gpu = new float[0];
         snapshot.received = new float[0];
         snapshot.sent = new float[0];
         snapshot.memory = new float[0];
@@ -809,6 +810,8 @@ public final class MainActivity extends Activity implements Widgets.Host {
         playCast(connected.data);
         if (metrics != null) {
             snapshot.cpu = push(snapshot.cpu, (float) metrics.optDouble("cpuPercent", 0));
+            JSONObject gpu = metrics.optJSONObject("gpu");
+            if (gpu != null) snapshot.gpu = push(snapshot.gpu, gpu.optInt("percent"));
             JSONObject memory = metrics.optJSONObject("memory");
             if (memory != null && memory.optLong("total") > 0) {
                 snapshot.memory = push(snapshot.memory, 100f * memory.optLong("used") / memory.optLong("total"));

@@ -64,7 +64,7 @@ kumandasına döner. Ses tuşları tıpkı orijinalindeki gibi sağda durur.
 ## 🧩 Sayfalar ve widget’lar
 
 Sayfalar arasında parmağınla kaydır. Her sayfa tabletin kendisinde düzenlediğin 12 × 6 bir ızgaradır: sürükleyerek
-taşı, köşesinden çekerek boyutlandır, 45 widget’tan ya da hazır şablonlardan seç.
+taşı, köşesinden çekerek boyutlandır, 46 widget’tan ya da hazır şablonlardan seç.
 
 <table>
   <tr>
@@ -108,7 +108,7 @@ taşı, köşesinden çekerek boyutlandır, 45 widget’tan ya da hazır şablon
 | Grup | Widget’lar |
 | --- | --- |
 | Zaman | Saat, analog saat, kelime saati, dünya saatleri, takvim, güneş ve ay, zaman ilerlemesi, geri sayım, hızlı zamanlayıcı, Pomodoro, kronometre |
-| Bilgisayar | Halka göstergeler, işlemci ve ağ grafikleri, bellek ve diskler, donanım, süreçler, ses düzeyi, Docker konteynerleri, cihaz pilleri, Mac pili, hızlı anahtarlar (karanlık mod, mikrofon, uyku engeli, ekranı uyut, kilitle), bilgisayarlar, kısayollar, açık uygulamalar (kendi simgeleriyle), Git depoları, şimdi çalıyor, video, Touch Bar |
+| Bilgisayar | Halka göstergeler (işlemci, GPU, bellek, disk), işlemci ve ağ grafikleri, bellek ve diskler, donanım, süreçler, ses düzeyi, Docker konteynerleri, cihaz pilleri, Mac pili, hızlı anahtarlar (karanlık mod, mikrofon, uyku engeli, ekranı uyut, kilitle), bilgisayarlar, kısayollar, açık uygulamalar (kendi simgeleriyle), Git depoları, şimdi çalıyor, video, Touch Bar |
 | Yapay zekâ | Claude Code ve Codex oturumları, kalan kota, bugünkü ve haftalık kullanım |
 | Kişisel | Not, kontrol listesi, sayaç, nefes egzersizi, tablet pili, başlık |
 | Hava, veri ve ev | Hava durumu (şimdi, saatlik, 7 gün, gün doğumu ve batımı), hava kalitesi, webhook değerleri, Home Assistant |

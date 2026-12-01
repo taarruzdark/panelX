@@ -68,7 +68,7 @@ restent à droite, comme sur l’original.
 ## 🧩 Pages et widgets
 
 Balayez entre les pages. Chaque page est une grille de 12 × 6 que vous organisez directement sur la tablette :
-glissez pour déplacer, tirez le coin pour redimensionner, choisissez parmi 45 widgets ou des modèles prêts à
+glissez pour déplacer, tirez le coin pour redimensionner, choisissez parmi 46 widgets ou des modèles prêts à
 l’emploi.
 
 <table>
@@ -113,7 +113,7 @@ l’emploi.
 | Groupe | Widgets |
 | --- | --- |
 | Temps | Horloge, horloge analogique, horloge en mots, horloges mondiales, calendrier, soleil et lune, progression du temps, compte à rebours, minuteur rapide, Pomodoro, chronomètre |
-| Ordinateur | Jauges circulaires, graphiques processeur et réseau, mémoire et volumes, matériel, processus, volume sonore, conteneurs Docker, batteries des appareils, batterie du Mac, raccourcis rapides (mode sombre, micro, empêcher la veille, éteindre l’écran, verrouiller), ordinateurs, raccourcis, apps ouvertes (avec leurs propres icônes), dépôts Git, en cours de lecture, vidéo, Touch Bar |
+| Ordinateur | Jauges circulaires (processeur, GPU, mémoire, disque), graphiques processeur et réseau, mémoire et volumes, matériel, processus, volume sonore, conteneurs Docker, batteries des appareils, batterie du Mac, raccourcis rapides (mode sombre, micro, empêcher la veille, éteindre l’écran, verrouiller), ordinateurs, raccourcis, apps ouvertes (avec leurs propres icônes), dépôts Git, en cours de lecture, vidéo, Touch Bar |
 | IA | Sessions Claude Code et Codex, quota restant, utilisation du jour et de la semaine |
 | Personnel | Note, liste de contrôle, compteur, exercice de respiration, batterie de la tablette, titre |
 | Météo, données et maison | Météo (maintenant, heure par heure, 7 jours, lever et coucher du soleil), qualité de l’air, valeurs de webhook, Home Assistant |

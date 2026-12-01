@@ -29,6 +29,7 @@ final class Board {
         CPU("İşlemci", COMPUTER, "Halka gösterge", 2, 3, 2, 2),
         MEMORY("Bellek", COMPUTER, "Halka gösterge", 2, 3, 2, 2),
         DISK("Disk", COMPUTER, "Halka gösterge", 2, 3, 2, 2),
+        GPU("GPU", COMPUTER, "Grafik işlemci yükü, halka gösterge", 2, 3, 2, 2),
         NETWORK("Ağ", COMPUTER, "İndirme ve yükleme grafiği", 4, 3, 2, 2),
         CPU_CHART("İşlemci grafiği", COMPUTER, "Son iki dakikanın yükü", 6, 3, 3, 2),
         SYSTEM("Bellek ve diskler", COMPUTER, "Kullanım çubukları", 4, 3, 3, 2),
@@ -160,8 +161,8 @@ final class Board {
                         .put(Kind.VIDEO, 0, 3, 6, 3).put(Kind.SHORTCUTS, 6, 3, 6, 2).put(Kind.MEDIA, 6, 5, 6, 1);
             case 1:
                 return board.put(Kind.CPU_CHART, 0, 0, 6, 3).put(Kind.NETWORK, 6, 0, 6, 3)
-                        .put(Kind.SYSTEM, 0, 3, 4, 3).put(Kind.CPU, 4, 3, 2, 3).put(Kind.MEMORY, 6, 3, 2, 3)
-                        .put(Kind.COMPUTERS, 8, 3, 4, 3);
+                        .put(Kind.SYSTEM, 0, 3, 4, 3).put(Kind.CPU, 4, 3, 2, 3).put(Kind.GPU, 6, 3, 2, 3)
+                        .put(Kind.MEMORY, 8, 3, 2, 3).put(Kind.DISK, 10, 3, 2, 3);
             case 2:
                 return board.put(Kind.CLOCK, 0, 0, 4, 2).put(Kind.PROGRESS, 0, 2, 4, 2)
                         .put(Kind.STOPWATCH, 0, 4, 2, 2).put(Kind.COUNTER, 2, 4, 2, 2)

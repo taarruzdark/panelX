@@ -64,7 +64,7 @@ and it becomes a media remote. Volume keys stay on the right, just like the orig
 ## 🧩 Pages and widgets
 
 Swipe between pages. Each page is a 12 × 6 grid you arrange on the tablet itself: drag to move, pull the corner to
-resize, and pick from 45 widgets or a ready-made template.
+resize, and pick from 46 widgets or a ready-made template.
 
 <table>
   <tr>
@@ -108,7 +108,7 @@ resize, and pick from 45 widgets or a ready-made template.
 | Group | Widgets |
 | --- | --- |
 | Time | Clock, analog clock, word clock, world clocks, calendar, sun and moon, time progress, countdown, quick timer, Pomodoro, stopwatch |
-| Computer | Ring gauges, CPU and network charts, memory and disks, hardware, processes, volume, Docker containers, device batteries, Mac battery, quick toggles (dark mode, microphone, keep awake, display sleep, lock), computers, shortcuts, open apps (with their own icons), Git repositories, now playing, video, Touch Bar |
+| Computer | Ring gauges (CPU, GPU, memory, disk), CPU and network charts, memory and disks, hardware, processes, volume, Docker containers, device batteries, Mac battery, quick toggles (dark mode, microphone, keep awake, display sleep, lock), computers, shortcuts, open apps (with their own icons), Git repositories, now playing, video, Touch Bar |
 | AI | Claude Code and Codex sessions, quota left, usage today and over the week |
 | Personal | Note, checklist, counter, breathing exercise, tablet battery, heading |
 | Weather, data and home | Weather (now, hourly, 7 days, sunrise and sunset), air quality, webhook values, Home Assistant |
