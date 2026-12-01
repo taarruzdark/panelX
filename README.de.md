@@ -114,8 +114,9 @@ Verschieben, an der Ecke ziehen zum Ändern der Größe, aus 45 Widgets oder fer
 | Persönlich | Notiz, Checkliste, Zähler, Atemübung, Tablet-Akku, Überschrift |
 | Wetter, Daten und Zuhause | Wetter (jetzt, stündlich, 7 Tage, Sonnenauf- und -untergang), Luftqualität, Webhook-Werte, Home Assistant |
 
-Außerdem: Videos vom Tablet, aus einem Ordner auf dem Mac (gestreamt, nie kopiert), von YouTube oder jeder
-Webseite; mehrere gekoppelte Computer zum Umschalten; und fünf Sprachen (English, Türkçe, Deutsch, Français,
+Außerdem: Videos vom Tablet, aus einem Ordner auf dem Mac (gestreamt, nie kopiert), YouTube-Videos und -Playlists
+direkt im Widget oder jede Videoadresse. **An das Tablet senden** auf der Verwaltungsseite des Mac spielt einen Link,
+eine Playlist oder eine dort gewählte Datei sofort auf dem Tablet ab; mehrere gekoppelte Computer zum Umschalten; und fünf Sprachen (English, Türkçe, Deutsch, Français,
 Español).
 
 ## 🚀 Installation

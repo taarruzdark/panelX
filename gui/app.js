@@ -315,10 +315,41 @@ function renderShortcuts(shortcuts = [], audio = false) {
   }));
 }
 
+function castButton(body) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = translateOne('Tablette oynat');
+  button.addEventListener('click', () => cast(body));
+  return button;
+}
+
+async function cast(body) {
+  byId('cast-message').textContent = '';
+  try {
+    const response = await fetch('/api/cast', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body)});
+    const reply = await response.json().catch(() => ({}));
+    if (!response.ok) throw Error(translateOne(reply.error || 'Ajan isteği tamamlayamadı.'));
+    byId('cast-message').textContent = f('Tablete gönderildi: {0}', reply.sent.title);
+  } catch (error) { byId('cast-message').textContent = error.message; }
+}
+
 function renderVideos(links, videos) {
   byId('shared-videos').textContent = videos.length
     ? videos.length + ' bilgisayar videosu paylaşılıyor'
     : 'Paylaşılan bilgisayar videosu yok. Ajanı --videos ile başlatabilirsin.';
+  const files = byId('video-files');
+  const fileSignature = JSON.stringify(videos);
+  if (files.dataset.signature !== fileSignature) {
+    files.dataset.signature = fileSignature;
+    files.replaceChildren(...videos.map(video => {
+      const item = document.createElement('li');
+      const title = document.createElement('span');
+      title.textContent = video.title;
+      item.append(title, castButton({file: video.title}));
+      return item;
+    }));
+  }
   const list = byId('video-links');
   const signature = JSON.stringify(links);
   if (list.dataset.signature === signature) return;
@@ -336,10 +367,42 @@ function renderVideos(links, videos) {
         await refresh();
       } catch (error) { byId('video-message').textContent = error.message; }
     });
-    item.append(title, remove);
+    item.append(title, castButton({link: link.id}), remove);
     return item;
   }));
 }
+
+byId('cast-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  await cast({url: new FormData(event.currentTarget).get('url')});
+});
+
+byId('upload-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const file = byId('upload-file').files[0];
+  if (!file) return;
+  const progress = byId('upload-progress');
+  const button = event.currentTarget.querySelector('button');
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/video-upload?name=' + encodeURIComponent(file.name));
+  xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+  xhr.upload.onprogress = e => { if (e.lengthComputable) progress.value = Math.round(e.loaded * 100 / e.total); };
+  xhr.onloadend = () => {
+    button.disabled = false;
+    progress.hidden = true;
+    let reply = {};
+    try { reply = JSON.parse(xhr.responseText); } catch (error) { /* shown below */ }
+    byId('cast-message').textContent = xhr.status === 200
+      ? f('Tablete gönderildi: {0}', reply.saved)
+      : translateOne(reply.error || 'Dosya kaydedilemedi.');
+    if (xhr.status === 200) { event.target.reset(); refresh(); }
+  };
+  button.disabled = true;
+  progress.value = 0;
+  progress.hidden = false;
+  byId('cast-message').textContent = translateOne('Yükleniyor…');
+  xhr.send(file);
+});
 
 byId('video-form').addEventListener('submit', async event => {
   event.preventDefault();

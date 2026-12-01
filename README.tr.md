@@ -113,8 +113,9 @@ taşı, köşesinden çekerek boyutlandır, 45 widget’tan ya da hazır şablon
 | Kişisel | Not, kontrol listesi, sayaç, nefes egzersizi, tablet pili, başlık |
 | Hava, veri ve ev | Hava durumu (şimdi, saatlik, 7 gün, gün doğumu ve batımı), hava kalitesi, webhook değerleri, Home Assistant |
 
-Ayrıca: tabletteki, Mac’teki bir klasördeki (kopyalanmadan akış olarak), YouTube’daki ya da herhangi bir web
-sayfasındaki videolar; arasında geçiş yapabileceğin birden fazla eşleşmiş bilgisayar; ve beş dil (English, Türkçe,
+Ayrıca: tabletteki, Mac’teki bir klasördeki (kopyalanmadan akış olarak) videolar, widget’ın içinde oynayan YouTube
+videoları ve oynatma listeleri ya da herhangi bir video adresi. Mac yönetim ekranındaki **Tablete gönder** bir
+bağlantıyı, oynatma listesini ya da orada seçtiğin dosyayı tablette hemen oynatır; arasında geçiş yapabileceğin birden fazla eşleşmiş bilgisayar; ve beş dil (English, Türkçe,
 Deutsch, Français, Español).
 
 ## 🚀 Kurulum

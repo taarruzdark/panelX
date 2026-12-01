@@ -254,9 +254,11 @@ public final class MainActivity extends Activity implements Widgets.Host {
     private void pageShown(int page) {
         dots.set(boards.size(), page);
         preferences.edit().putInt("page", page).apply();
+        if (theater != null) return;  // the full-screen player keeps the video
         FrameLayout stage = page < stages.size() ? stages.get(page) : null;
         if (stage != null) claimPlayer(stage);
         else {
+            if (web != null) web.onPause();
             player.pause();
             if (player.getParent() instanceof ViewGroup) ((ViewGroup) player.getParent()).removeView(player);
         }
@@ -738,6 +740,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
         preferences.edit().putString("selectedComputer", id).apply();
         resetSnapshot(L.t("Bağlanıyor…"));
         int current = ++selection;
+        castSeen = null;
         if (savedComputers != null) renderSavedComputers();
         dispatch();
         ComputerRow row = selectedRow();
@@ -803,6 +806,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
         snapshot.data = connected.data;
         announceWaiting(connected.data);
         offerTabletUpdate(connected.data);
+        playCast(connected.data);
         if (metrics != null) {
             snapshot.cpu = push(snapshot.cpu, (float) metrics.optDouble("cpuPercent", 0));
             JSONObject memory = metrics.optJSONObject("memory");
@@ -1102,6 +1106,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
         if (file) {
             String path = source.optString("path");
             if (row == null || !path.matches("/v1/video/[A-Za-z0-9._~%+-]+")) return;
+            closeWeb();
             InetSocketAddress address = "USB".equals(snapshot.transport) ? null : selectedEndpoint();
             player.play(new RangeVideo(() -> open(address, path, row.pin), row.token));
             return;
@@ -1110,6 +1115,9 @@ public final class MainActivity extends Activity implements Widgets.Host {
         boolean direct = "stream".equals(source.optString("kind"));
         if (!VideoLink.accepts(raw, direct)) return;
         Uri uri = Uri.parse(raw).normalizeScheme();
+        String youtube = direct ? null : VideoLink.youtubeEmbed(raw);
+        if (youtube != null && showWeb(youtube)) return;
+        closeWeb();
         if (direct) {
             player.play(uri);
             return;
@@ -1121,11 +1129,141 @@ public final class MainActivity extends Activity implements Widgets.Host {
         }
     }
 
+    // ---- YouTube in the video widget ---------------------------------------------------------
+
+    private android.webkit.WebView web;
+
+    /** Plays a YouTube embed in the page's video widget; false when no page has one. */
+    private boolean showWeb(String embed) {
+        FrameLayout stage = videoStage();
+        if (stage == null) return false;
+        player.clear();
+        if (web == null) {
+            web = new android.webkit.WebView(this);
+            android.webkit.WebSettings settings = web.getSettings();
+            settings.setJavaScriptEnabled(true);
+            settings.setDomStorageEnabled(true);
+            settings.setMediaPlaybackRequiresUserGesture(false);
+            web.setBackgroundColor(0xff05060a);
+            web.setWebChromeClient(new android.webkit.WebChromeClient());
+            web.setWebViewClient(new android.webkit.WebViewClient() {
+                // Stay inside the player: links out of it (YouTube logo, "Watch on YouTube") open the YouTube app.
+                @Override public boolean shouldOverrideUrlLoading(android.webkit.WebView view,
+                                                                  android.webkit.WebResourceRequest request) {
+                    String host = request.getUrl().getHost();
+                    if (host != null && host.endsWith("youtube-nocookie.com")) return false;
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl())); }
+                    catch (android.content.ActivityNotFoundException ignored) {}
+                    return true;
+                }
+            });
+        }
+        attachWeb(stage);
+        // YouTube asks embedders to identify themselves; an app does it with its package name as the referrer.
+        java.util.Map<String, String> headers = new java.util.HashMap<>();
+        headers.put("Referer", "https://" + getPackageName());
+        web.loadUrl(embed, headers);
+        return true;
+    }
+
+    private void attachWeb(FrameLayout stage) {
+        if (web == null || web.getParent() == stage) return;
+        if (web.getParent() instanceof ViewGroup) ((ViewGroup) web.getParent()).removeView(web);
+        stage.addView(web, stage == theater ? 0 : stage.getChildCount(), new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        web.onResume();
+    }
+
+    private void closeWeb() {
+        if (web == null) return;
+        if (web.getParent() instanceof ViewGroup) ((ViewGroup) web.getParent()).removeView(web);
+        web.loadUrl("about:blank");
+        web.destroy();
+        web = null;
+    }
+
+    /**
+     * The current page's video stage, or the first page that has one (the panel moves there). Without any video
+     * widget, a full-screen stage opens over the panel with a close button.
+     */
+    private FrameLayout videoStage() {
+        if (theater != null) return theater;
+        int page = pager.current();
+        if (page < stages.size() && stages.get(page) != null) return stages.get(page);
+        for (int i = 0; i < stages.size(); i++) {
+            if (stages.get(i) != null) {
+                if (settings.getVisibility() == View.VISIBLE) closeSettings();
+                pager.show(i, true);
+                return stages.get(i);
+            }
+        }
+        return openTheater();
+    }
+
+    private FrameLayout theater;
+
+    private FrameLayout openTheater() {
+        if (settings.getVisibility() == View.VISIBLE) closeSettings();
+        FrameLayout root = findViewById(android.R.id.content);
+        theater = new FrameLayout(this);
+        theater.setBackgroundColor(0xff000000);
+        theater.setClickable(true);
+        root.addView(theater, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        TextView close = style.text("✕", 22, WorkspaceStyle.INK, true);
+        close.setGravity(Gravity.CENTER);
+        close.setBackground(style.shape(0x99000000, 0x33ffffff, 26));
+        close.setContentDescription(L.t("Videoyu kapat"));
+        close.setOnClickListener(v -> closeTheater());
+        FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(style.dp(52), style.dp(52), Gravity.TOP | Gravity.END);
+        corner.setMargins(0, style.dp(18), style.dp(18), 0);
+        theater.addView(close, corner);
+        return theater;
+    }
+
+    private void closeTheater() {
+        if (theater == null) return;
+        player.clear();
+        closeWeb();
+        if (player.getParent() == theater) theater.removeView(player);
+        ((ViewGroup) theater.getParent()).removeView(theater);
+        theater = null;
+        pageShown(pager.current());
+    }
+
+    // ---- videos sent from the Mac --------------------------------------------------------------
+
+    private String castSeen;
+
+    /** Plays a video the Mac's management page sent, once; on first contact, only a request from the last half minute. */
+    private void playCast(JSONObject data) {
+        JSONObject cast = data == null ? null : data.optJSONObject("cast");
+        if (cast == null) return;
+        String id = cast.optString("id");
+        boolean first = castSeen == null;
+        if (id.equals(castSeen)) return;
+        castSeen = id;
+        if (first && cast.optInt("age") > 30) return;
+        JSONObject source = cast.optJSONObject("source");
+        if (source == null) return;
+        boolean file = source.has("path");
+        if (file || VideoLink.youtubeEmbed(source.optString("url")) == null) {
+            FrameLayout stage = videoStage();
+            if (stage != null) claimPlayer(stage);
+        }
+        play(source, file);
+        say(L.f("Oynatılıyor: {0}", source.optString("title")));
+    }
+
     @Override public void claimPlayer(FrameLayout stage) {
+        if (web != null) {
+            attachWeb(stage);
+            web.onResume();
+        }
         if (player.getParent() == stage) return;
         if (player.getParent() instanceof ViewGroup) ((ViewGroup) player.getParent()).removeView(player);
-        stage.addView(player, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
+        stage.addView(player, stage == theater ? 0 : stage.getChildCount(), new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
     @Override public PanelPlayer player() { return player; }

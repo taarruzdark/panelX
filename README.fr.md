@@ -118,8 +118,9 @@ l’emploi.
 | Personnel | Note, liste de contrôle, compteur, exercice de respiration, batterie de la tablette, titre |
 | Météo, données et maison | Météo (maintenant, heure par heure, 7 jours, lever et coucher du soleil), qualité de l’air, valeurs de webhook, Home Assistant |
 
-Également : vidéos depuis la tablette, depuis un dossier du Mac (en streaming, jamais copiées), YouTube ou toute
-page web ; plusieurs ordinateurs associés entre lesquels basculer ; et cinq langues (English, Türkçe, Deutsch,
+Également : vidéos depuis la tablette, depuis un dossier du Mac (en streaming, jamais copiées), vidéos et playlists
+YouTube lues dans le widget, ou toute adresse vidéo. **Envoyer à la tablette**, sur la page de gestion du Mac, lance
+aussitôt un lien, une playlist ou un fichier choisi sur la tablette ; plusieurs ordinateurs associés entre lesquels basculer ; et cinq langues (English, Türkçe, Deutsch,
 Français, Español).
 
 ## 🚀 Installation

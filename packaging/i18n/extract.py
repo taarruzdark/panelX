@@ -39,7 +39,7 @@ INTERNAL |= {"Enter", "Esc", "Mission Control", "Spotlight", "Terminal", "Pomodo
              "TLS dosyasında PEM sertifikası bulunamadı.", "TLS kimliği için: python -m pip install -r agent/requirements-wifi.txt",
              "Wi-Fi TLS sertifikası (PEM)", "Wi-Fi TLS özel anahtarı (PEM)",
              "Wi-Fi için: python -m pip install -r agent/requirements-wifi.txt", "Yerel Wi-Fi ve kalıcı TLS kimliğini aç",
-             "İsteğe bağlı yerel Home Assistant JSON ayarı", "Bearer", "Kullanıcının PanelX tabletinden cevabı:", "Linux", "Windows", "macOS", "EEEE d MMMM", "EEEE, d 'de' MMMM", "EEEE, d. MMMM", "güncelleme", "tamam", "digest mismatch", "too large", "· Open-Meteo", "EEE d", "MMMM d", "d 'de' MMMM", "d MMMM", "d. MMMM"}
+             "İsteğe bağlı yerel Home Assistant JSON ayarı", "Bearer", "Kullanıcının PanelX tabletinden cevabı:", "Linux", "Windows", "macOS", "EEEE d MMMM", "EEEE, d 'de' MMMM", "EEEE, d. MMMM", "güncelleme", "tamam", "digest mismatch", "too large", "· Open-Meteo", "EEE d", "MMMM d", "d 'de' MMMM", "d MMMM", "d. MMMM", "Referer", "bağlantı kesildi"}
 
 
 def java_literals(text):

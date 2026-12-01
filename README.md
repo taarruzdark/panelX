@@ -113,7 +113,7 @@ resize, and pick from 45 widgets or a ready-made template.
 | Personal | Note, checklist, counter, breathing exercise, tablet battery, heading |
 | Weather, data and home | Weather (now, hourly, 7 days, sunrise and sunset), air quality, webhook values, Home Assistant |
 
-Also included: video from the tablet, from a folder on your Mac (streamed, never copied), YouTube or any web page;
+Also included: video from the tablet, from a folder on your Mac (streamed, never copied), YouTube videos and playlists played right in the widget, or any video address. **Send to tablet** on the Mac’s management page plays a link, a playlist or a file you pick there on the tablet at once;
 several paired computers you can switch between; and five languages (English, Türkçe, Deutsch, Français, Español).
 
 ## 🚀 Install

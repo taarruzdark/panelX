@@ -59,7 +59,23 @@
     </section>
     <section class="library" aria-labelledby="video-title">
       <h2 id="video-title"><img class="icon" src="/icons/video.svg" alt="">Video kaynakları</h2>
+      <div class="cast-box">
+        <h3>Tablete gönder</h3>
+        <p>YouTube videosu, YouTube oynatma listesi ya da bir video adresi yapıştır; tablet hemen oynatmaya başlar. Tablette video widget’ı olan sayfaya geçilir.</p>
+        <form id="cast-form">
+          <label>Adres <input name="url" type="url" required maxlength="2048" placeholder="https://www.youtube.com/playlist?list=…"></label>
+          <button type="submit">Tablette oynat</button>
+        </form>
+        <form id="upload-form">
+          <label>Bu Mac’ten video dosyası <input id="upload-file" type="file" accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/3gpp,.mp4,.m4v,.mov,.webm,.mkv,.3gp" required></label>
+          <button type="submit">Yükle ve oynat</button>
+          <progress id="upload-progress" max="100" value="0" hidden></progress>
+        </form>
+        <p id="cast-message" role="status"></p>
+      </div>
       <p id="shared-videos"></p>
+      <ul id="video-files"></ul>
+      <h3>Kayıtlı bağlantılar</h3>
       <form id="video-form">
         <label>Başlık <input name="title" required maxlength="100"></label>
         <label>Kaynak türü <select name="kind"><option value="web">YouTube veya web sayfası</option><option value="stream">Doğrudan video</option></select></label>

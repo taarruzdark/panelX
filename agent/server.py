@@ -15,7 +15,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from ai_bridge import Bridge
 from ai_sessions import AiSessions
@@ -38,7 +38,7 @@ from usage import Usage
 from apps import Apps
 from repos import Repos, valid as valid_repo
 from tls_identity import first_certificate, persistent_identity
-from videos import VideoLibrary, send_video, valid_link
+from videos import VIDEO_TYPES, VideoLibrary, send_video, valid_link
 
 GUI = Path(__file__).resolve().parents[1] / "gui"
 ICONS = frozenset(path.name for path in (GUI / "icons").glob("*.svg"))
@@ -117,6 +117,39 @@ class Agent:
             self.save(data)
             self.data = data
             return True
+
+    # ---- sending a video to the tablets ---------------------------------------------------------
+
+    def cast(self, body):
+        """Builds a play-now request from a pasted address, a saved link or a file in the video folder.
+
+        Tablets see it in their status for two minutes and play it once. Returns the source, or None."""
+        source = None
+        if isinstance(body.get("url"), str):
+            url = body["url"].strip()
+            path = urlsplit(url).path.lower() if url else ""
+            kind = "stream" if path.endswith((".mp4", ".m4v", ".mov", ".webm", ".mkv", ".m3u8", ".mpd")) else "web"
+            if valid_link(url, kind):
+                title = str(body.get("title") or "").strip()[:100] or url
+                source = {"url": url, "kind": kind, "title": title}
+        elif isinstance(body.get("link"), str):
+            source = next(({"url": link["url"], "kind": link["kind"], "title": link["title"]}
+                           for link in self.links() if link["id"] == body["link"]), None)
+        elif isinstance(body.get("file"), str):
+            found = self.library.find(body["file"])
+            if found:
+                source = {"path": "/v1/video/" + quote(found.name, safe=""), "title": found.name}
+        if source:
+            with self.lock:
+                self.casting = {"id": secrets.token_hex(8), "source": source, "at": time.time()}
+        return source
+
+    def current_cast(self):
+        with self.lock:
+            cast = getattr(self, "casting", None)
+        if not cast or time.time() - cast["at"] > 120:
+            return None
+        return {"id": cast["id"], "source": cast["source"], "age": int(time.time() - cast["at"])}
 
     def delete_link(self, key):
         with self.lock:
@@ -448,6 +481,7 @@ class Handler(BaseHTTPRequestHandler):
                               "usage": self.agent.usage.snapshot(),
                               "apps": self.agent.apps.snapshot(),
                               "repos": self.agent.repos.snapshot(),
+                              "cast": self.agent.current_cast(),
                               "update": self.agent.updater.tablet_update()}
                     return self.respond(demo.apply(status) if demo.ENABLED else status)
                 if self.path == "/v1/videos":
@@ -490,12 +524,50 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond({"cancelled": True})
         return self.respond({"error": "Bulunamadı."}, 404)
 
+    def upload_video(self):
+        """Saves a video picked on the management page into the video folder, then sends it to the tablets."""
+        root = self.agent.library.root
+        name = Path(unquote(parse_qs(urlsplit(self.path).query).get("name", [""])[0])).name
+        stem, suffix = Path(name).stem, Path(name).suffix.lower()
+        if not root or suffix not in VIDEO_TYPES:
+            return self.respond({"error": "Bu dosya türü desteklenmiyor."}, 400)
+        try:
+            size = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            size = 0
+        if not 0 < size <= 16 * 1024 ** 3:
+            return self.respond({"error": "Dosya boş ya da çok büyük."}, 400)
+        clean = "".join(ch for ch in stem if ch.isalnum() or ch in " ._-()").strip()[:80] or "video"
+        target = root / f"{clean}{suffix}"
+        counter = 2
+        while target.exists():
+            target = root / f"{clean} {counter}{suffix}"
+            counter += 1
+        part = target.with_name(target.name + ".part")
+        left = size
+        try:
+            with open(part, "wb") as stream:
+                while left > 0:
+                    chunk = self.rfile.read(min(1 << 20, left))
+                    if not chunk:
+                        raise OSError("bağlantı kesildi")
+                    stream.write(chunk)
+                    left -= len(chunk)
+            part.replace(target)
+        except OSError:
+            part.unlink(missing_ok=True)
+            return self.respond({"error": "Dosya kaydedilemedi."}, 500)
+        source = self.agent.cast({"file": target.name})
+        return self.respond({"saved": target.name, "sent": source})
+
     def do_POST(self):
         if self.server.admin and self.path.startswith("/hook/"):
             return self.hook()
         if self.server.admin and (not self.admin_host()
                                   or self.headers.get("Origin") != f"http://{self.headers.get('Host')}"):
             return self.respond({"error": "Yerel yönetim arayüzünü kullan."}, 403)
+        if self.server.admin and self.path.startswith("/api/video-upload"):
+            return self.upload_video()
         try:
             if self.headers.get("Content-Type") != "application/json":
                 raise ValueError
@@ -539,6 +611,11 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/shortcut":
                 updated = self.agent.set_shortcut(body.get("id"), body.get("enabled"))
                 return self.respond({"updated": updated}, 200 if updated else 400)
+            if self.path == "/api/cast":
+                source = self.agent.cast(body)
+                if not source:
+                    return self.respond({"error": "Bu adres oynatılamıyor. https:// ile başlayan bir video, YouTube ya da oynatma listesi adresi gir."}, 400)
+                return self.respond({"sent": source})
             if self.path == "/api/video-link":
                 saved = self.agent.save_link(body.get("title"), body.get("url"), body.get("kind", "web"))
                 return self.respond({"saved": saved}, 201 if saved else 400)

@@ -27,4 +27,45 @@ final class VideoLink {
         return first == 10 || (first == 172 && second >= 16 && second <= 31) ||
                 (first == 192 && second == 168);
     }
+
+    private static final String ID = "[A-Za-z0-9_-]{6,64}";
+
+    /**
+     * The embedded-player address for a YouTube video, playlist, Short or live link, or null for other addresses.
+     * Playlists play through in order; a video opened from a playlist keeps the rest of the list after it.
+     */
+    static String youtubeEmbed(String value) {
+        URI uri;
+        try { uri = new URI(value); }
+        catch (URISyntaxException invalid) { return null; }
+        String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
+        if (host.startsWith("www.") || host.startsWith("m.")) host = host.substring(host.indexOf('.') + 1);
+        if (host.startsWith("music.")) host = host.substring(6);
+        String path = uri.getPath() == null ? "" : uri.getPath();
+        String video = null, list = null;
+        String query = uri.getRawQuery() == null ? "" : uri.getRawQuery();
+        for (String pair : query.split("&")) {
+            int eq = pair.indexOf('=');
+            if (eq <= 0) continue;
+            String key = pair.substring(0, eq), val = pair.substring(eq + 1);
+            if ("v".equals(key)) video = val;
+            else if ("list".equals(key)) list = val;
+        }
+        if ("youtu.be".equals(host)) {
+            video = path.replaceFirst("^/", "");
+        } else if ("youtube.com".equals(host) || "youtube-nocookie.com".equals(host)) {
+            for (String prefix : new String[]{"/shorts/", "/live/", "/embed/"}) {
+                if (path.startsWith(prefix)) video = path.substring(prefix.length()).replaceFirst("/.*", "");
+            }
+            if ("/embed/videoseries".equals(path)) video = null;
+        } else {
+            return null;
+        }
+        boolean hasVideo = video != null && video.matches(ID), hasList = list != null && list.matches(ID);
+        if (!hasVideo && !hasList) return null;
+        StringBuilder embed = new StringBuilder("https://www.youtube-nocookie.com/embed/")
+                .append(hasVideo ? video : "videoseries").append("?autoplay=1&playsinline=1&rel=0&modestbranding=1");
+        if (hasList) embed.append("&list=").append(list);
+        return embed.toString();
+    }
 }

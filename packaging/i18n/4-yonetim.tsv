@@ -43,3 +43,14 @@ Sürümde gerekli bir dosya eksik.	A required file is missing from the release.	
 Henüz yayımlanmış sürüm yok.	No release has been published yet.	Noch keine Version veröffentlicht.	Aucune version publiée pour l’instant.	Aún no se ha publicado ninguna versión.
 GitHub isteği reddetti.	GitHub refused the request.	GitHub hat die Anfrage abgelehnt.	GitHub a refusé la requête.	GitHub rechazó la solicitud.
 GitHub’a ulaşılamadı.	Could not reach GitHub.	GitHub nicht erreichbar.	Impossible de joindre GitHub.	No se pudo conectar con GitHub.
+Tablete gönder	Send to tablet	An das Tablet senden	Envoyer à la tablette	Enviar a la tableta
+YouTube videosu, YouTube oynatma listesi ya da bir video adresi yapıştır; tablet hemen oynatmaya başlar. Tablette video widget’ı olan sayfaya geçilir.	Paste a YouTube video, a YouTube playlist or a video address; the tablet starts playing it right away and moves to the page with the video widget.	Füge ein YouTube-Video, eine YouTube-Playlist oder eine Videoadresse ein; das Tablet spielt sie sofort ab und wechselt zur Seite mit dem Video-Widget.	Collez une vidéo YouTube, une playlist YouTube ou une adresse vidéo ; la tablette la lance aussitôt et passe à la page du widget vidéo.	Pega un vídeo de YouTube, una lista de YouTube o una dirección de vídeo; la tableta lo reproduce enseguida y pasa a la página con el widget de vídeo.
+Tablette oynat	Play on tablet	Auf dem Tablet abspielen	Lire sur la tablette	Reproducir en la tableta
+Bu Mac’ten video dosyası	Video file from this Mac	Videodatei von diesem Mac	Fichier vidéo de ce Mac	Archivo de vídeo de este Mac
+Yükle ve oynat	Upload and play	Hochladen und abspielen	Envoyer et lire	Subir y reproducir
+Kayıtlı bağlantılar	Saved links	Gespeicherte Links	Liens enregistrés	Enlaces guardados
+Tablete gönderildi: {0}	Sent to the tablet: {0}	An das Tablet gesendet: {0}	Envoyé à la tablette : {0}	Enviado a la tableta: {0}
+Dosya kaydedilemedi.	Couldn’t save the file.	Datei konnte nicht gespeichert werden.	Impossible d’enregistrer le fichier.	No se pudo guardar el archivo.
+Bu dosya türü desteklenmiyor.	This file type isn’t supported.	Dieser Dateityp wird nicht unterstützt.	Ce type de fichier n’est pas pris en charge.	Este tipo de archivo no es compatible.
+Dosya boş ya da çok büyük.	The file is empty or too large.	Die Datei ist leer oder zu groß.	Le fichier est vide ou trop volumineux.	El archivo está vacío o es demasiado grande.
+Bu adres oynatılamıyor. https:// ile başlayan bir video, YouTube ya da oynatma listesi adresi gir.	This address can’t be played. Enter a video, YouTube or playlist address starting with https://.	Diese Adresse kann nicht abgespielt werden. Gib eine Video-, YouTube- oder Playlist-Adresse mit https:// ein.	Cette adresse ne peut pas être lue. Saisissez une adresse de vidéo, YouTube ou playlist commençant par https://.	Esta dirección no se puede reproducir. Introduce una dirección de vídeo, YouTube o lista que empiece por https://.

@@ -114,8 +114,9 @@ mover, tira de la esquina para cambiar el tamaño y elige entre 45 widgets o pla
 | Personal | Nota, lista de tareas, contador, ejercicio de respiración, batería de la tableta, título |
 | Tiempo, datos y hogar | El tiempo (ahora, por horas, 7 días, amanecer y atardecer), calidad del aire, valores de webhook, Home Assistant |
 
-También: vídeos desde la tableta, desde una carpeta del Mac (en streaming, nunca copiados), YouTube o cualquier
-página web; varios ordenadores vinculados entre los que cambiar; y cinco idiomas (English, Türkçe, Deutsch,
+También: vídeos desde la tableta, desde una carpeta del Mac (en streaming, nunca copiados), vídeos y listas de
+YouTube dentro del widget, o cualquier dirección de vídeo. **Enviar a la tableta**, en la página de administración
+del Mac, reproduce al momento en la tableta un enlace, una lista o un archivo elegido allí; varios ordenadores vinculados entre los que cambiar; y cinco idiomas (English, Türkçe, Deutsch,
 Français, Español).
 
 ## 🚀 Instalación
