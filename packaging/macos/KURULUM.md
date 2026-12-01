@@ -4,7 +4,7 @@
 
 ## Kurulum
 
-1. ZIP’i aç ve **Kumanda.app**’i Uygulamalar klasörüne taşı.
+1. **Kumanda-<sürüm>.dmg**’yi aç ve **Kumanda**’yı yanındaki **Applications** (Uygulamalar) klasörüne sürükle.
 2. Uygulamaya sağ tıkla, **Aç**’ı seç ve gelen uyarıda yeniden **Aç**’a bas. Uygulama imzalı bir geliştirici sürümü olmadığı için macOS ilk açılışta bunu sorar.
 3. İlk açılışta uygulama ajanı kurar. Bu işlem bir dakika kadar sürer ve Python paketlerini bir kez indirir. Ardından yönetim ekranı tarayıcıda açılır.
 4. **Kumanda.apk**’yı tablete kur ve yönetim ekranında **Kod oluştur** ile eşleştir.
@@ -24,12 +24,13 @@ Yeni sürümün **Kumanda.app**’ini eskisinin yerine koy ve aç. Uygulama yaln
 | `~/.yerel-panel` | Ajan kimliği, TLS sertifikası, eşleşmeler, webhook kartları, Claude hook sırrı |
 | `~/Library/Application Support/Kumanda` | Uygulama kodu ve Python ortamı |
 | `~/Library/LaunchAgents/tr.yerelpanel.agent.plist` | Girişte başlatma |
+| `~/Library/Application Support/Kumanda/Kumanda Agent.app` | Arka plan servisinin çalıştırdığı yardımcı; izin pencerelerinde ve Giriş Öğeleri’nde “Kumanda” adıyla görünür |
 | `~/Library/Logs/Kumanda` | Kayıtlar |
 | `~/Movies/Kumanda` | Tabletlere açılan videolar |
 
 ## İzinler
 
-- **Touch Bar** widget’ının klavye kısayolları için Mac’te **Sistem Ayarları › Gizlilik ve Güvenlik › Erişilebilirlik** listesine ajanın Python’unu ekle. İlk tuşta macOS sorabilir. **Claude Code’a tabletten cevap** ek izin istemez.
+- İzinleri **Kumanda** adıyla ister. Yönetim ekranındaki kurulum adımı Erişilebilirlik ve Otomasyon izinlerini sırayla ister; Sistem Ayarları’nda listede **Kumanda**’yı aç. Bu izinler güncellemelerde korunur. **Claude Code’a tabletten cevap** ek izin istemez.
 - Claude Code hook’larını yönetim ekranından kurduysan ve uygulamayı başka bir konumdan çalıştırmaya başladıysan, yönetim ekranı bunu söyler. **Kaldır** ve yeniden **Kur** yeterli.
 
 ## Kaldırma

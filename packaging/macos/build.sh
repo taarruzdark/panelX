@@ -1,6 +1,8 @@
 #!/bin/bash
-# Builds dist/Kumanda-Mac-<version>.zip: Kumanda.app, the tablet APK (if built), install notes and the
-# uninstaller. The app's version carries a hash of its agent files, so any code change counts as an update.
+# Builds dist/Kumanda-<version>.dmg (and a .zip): Kumanda.app, the tablet APK (if built), install notes and the
+# uninstaller. The app's version carries a hash of its agent files, launcher and helper, so any change counts as
+# an update. "Kumanda Agent.app" inside the app is the helper the background service runs; it is built so its
+# signature stays the same between releases, which keeps the macOS permissions granted to it.
 #   packaging/macos/build.sh [--wheels DIR]   (DIR: optional offline Python wheels to bundle)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -18,7 +20,8 @@ mkdir -p "$APP/Contents/MacOS" "$PAYLOAD"
 
 rsync -a --exclude '__pycache__' --exclude '*.pyc' --exclude '.gitkeep' "$ROOT/agent" "$ROOT/gui" "$PAYLOAD/"
 cp "$ROOT/README.md" "$PAYLOAD/"
-HASH="$(cd "$PAYLOAD" && find . -type f -print0 | sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -c1-10)"
+HASH="$( (cd "$PAYLOAD" && find . -type f -print0 | sort -z | xargs -0 shasum -a 256; \
+          shasum -a 256 "$HERE/launcher.sh" "$HERE/agent_helper.c" | awk '{print $1}') | shasum -a 256 | cut -c1-10)"
 VERSION="$PRODUCT+$HASH"
 printf '%s\n' "$VERSION" > "$PAYLOAD/VERSION"
 
@@ -33,6 +36,36 @@ for size in 16 32 128 256 512; do
 done
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/Kumanda.icns"
 rm -rf "$ICONWORK"
+
+# Helper app: the background service starts Python through it, so macOS shows "Kumanda" in permission prompts
+# and Login Items. Its own version never changes with the payload, keeping its signature stable.
+HELPER="$APP/Contents/Helpers/Kumanda Agent.app"
+mkdir -p "$HELPER/Contents/MacOS" "$HELPER/Contents/Resources"
+clang -O2 -Wall -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 \
+  -o "$HELPER/Contents/MacOS/Kumanda Agent" "$HERE/agent_helper.c"
+cp "$APP/Contents/Resources/Kumanda.icns" "$HELPER/Contents/Resources/Kumanda.icns"
+cat > "$HELPER/Contents/Info.plist" <<HELPERPLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Kumanda</string>
+  <key>CFBundleDisplayName</key><string>Kumanda</string>
+  <key>CFBundleIdentifier</key><string>tr.yerelpanel.agent</string>
+  <key>CFBundleExecutable</key><string>Kumanda Agent</string>
+  <key>CFBundleIconFile</key><string>Kumanda</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>1</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>LSBackgroundOnly</key><true/>
+  <key>NSLocalNetworkUsageDescription</key><string>Kumanda, eşleştirilmiş tabletlerin bu Mac’i yerel ağda bulup bağlanması için yerel ağı kullanır.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Kumanda, Touch Bar tuşlarını öndeki uygulamaya iletmek için System Events’i kullanır.</string>
+  <key>NSBonjourServices</key><array><string>_yerelpanel._tcp</string></array>
+</dict>
+</plist>
+HELPERPLIST
+codesign --force --sign - --identifier tr.yerelpanel.agent "$HELPER" >/dev/null
 
 cp "$HERE/launcher.sh" "$APP/Contents/MacOS/Kumanda"
 chmod 755 "$APP/Contents/MacOS/Kumanda"
@@ -59,7 +92,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
-codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || echo "Uyarı: ad-hoc imza atılamadı."
+# The helper is already signed; signing the app seals it without re-signing it.
+codesign --force --sign - --identifier tr.yerelpanel.mac "$APP" >/dev/null 2>&1 || echo "Uyarı: ad-hoc imza atılamadı."
 
 cp "$HERE/KURULUM.md" "$STAGE/KURULUM.md"
 cp "$HERE/uninstall.command" "$STAGE/Kumanda Kaldır.command"
@@ -69,4 +103,15 @@ chmod 755 "$STAGE/Kumanda Kaldır.command"
 ZIP="$OUT/Kumanda-Mac-$PRODUCT.zip"
 rm -f "$ZIP"
 (cd "$OUT" && ditto -c -k --keepParent "Kumanda" "$ZIP")
-echo "$ZIP ($VERSION)"
+
+# Disk image: the usual window with the app next to a link to Applications.
+DMG="$OUT/Kumanda-$PRODUCT.dmg"
+DMGROOT="$(mktemp -d)/Kumanda"
+mkdir -p "$DMGROOT"
+ditto "$STAGE" "$DMGROOT"
+ln -s /Applications "$DMGROOT/Applications"
+rm -f "$DMG"
+hdiutil create -quiet -volname "Kumanda $PRODUCT" -srcfolder "$DMGROOT" -fs HFS+ -format UDZO -ov "$DMG"
+rm -rf "$(dirname "$DMGROOT")"
+echo "$DMG ($VERSION)"
+echo "$ZIP"

@@ -18,6 +18,9 @@ VIDEOS="${YEREL_PANEL_VIDEOS:-$HOME/Movies/Kumanda}"
 # Test switches (development only): YEREL_PANEL_STATE puts the identity elsewhere, YEREL_PANEL_NO_LAUNCHD runs the
 # agent as a plain background process instead of a LaunchAgent, YEREL_PANEL_NO_OPEN skips opening the browser.
 STATE="${YEREL_PANEL_STATE:-}"
+# The service runs Python through this helper so macOS names Kumanda, not Python, in permission prompts.
+HELPER_SOURCE="$RESOURCES/../Helpers/Kumanda Agent.app"
+HELPER="$BASE/Kumanda Agent.app"
 
 service_stop() {
   if [ -n "${YEREL_PANEL_NO_LAUNCHD:-}" ]; then
@@ -149,12 +152,14 @@ agent_running() {
 
 write_plist() {
   mkdir -p "$(dirname "$PLIST")" "$VIDEOS"
-  "$VENV/bin/python" - "$PLIST" "$VENV/bin/python" "$APP/agent/server.py" "$LOGS" "$VIDEOS" "$LABEL" "$STATE" <<'PY'
+  "$VENV/bin/python" - "$PLIST" "$VENV/bin/python" "$APP/agent/server.py" "$LOGS" "$VIDEOS" "$LABEL" "$STATE" \
+      "$HELPER/Contents/MacOS/Kumanda Agent" <<'PY'
 import plistlib, sys
-path, python, server, logs, videos, label, state = sys.argv[1:8]
+path, python, server, logs, videos, label, state, helper = sys.argv[1:9]
 plist = {
     "Label": label,
-    "ProgramArguments": [python, "-B", server, "--wifi", "--videos", videos] + (["--state", state] if state else []),
+    "ProgramArguments": [helper, python, "-B", server, "--wifi", "--videos", videos] + (["--state", state] if state else []),
+    "AssociatedBundleIdentifiers": ["tr.yerelpanel.mac", "tr.yerelpanel.agent"],
     "RunAtLoad": True,
     "KeepAlive": {"SuccessfulExit": False},
     "ThrottleInterval": 10,
@@ -185,6 +190,7 @@ if [ "$NEW_VERSION" != "$OLD_VERSION" ] || [ ! -x "$VENV/bin/python" ]; then
   service_stop
   # VERSION is written last, so an install cut short is retried on the next open instead of looking complete.
   /usr/bin/rsync -a --delete --exclude VERSION "$RESOURCES/payload/" "$APP/" || { alert "$(message copy) $(message details) $LOGS/launcher.log"; exit 1; }
+  rm -rf "$HELPER" && /usr/bin/ditto "$HELPER_SOURCE" "$HELPER" || { alert "$(message copy) $(message details) $LOGS/launcher.log"; exit 1; }
   if [ ! -x "$VENV/bin/python" ]; then
     "$PYTHON" -m venv "$VENV" || { alert "$(message venv) $(message details) $LOGS/launcher.log"; exit 1; }
   fi
