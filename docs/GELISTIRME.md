@@ -1,6 +1,6 @@
 # PanelX — geliştirici rehberi
 
-*Mac’in kumandası, masandaki tablette.* Tanıtım ve kurulum için [README](../README.tr.md).
+*Mac’in kumandası, masandaki tablette.* Tanıtım ve kurulum için [README](../README.tr.md), kullanım için [kılavuz](guide/tr.md).
 
 PanelX (0.18.0’a kadar Kumanda, geliştirme adıyla Yerel Panel), eski bir Android tableti aynı ağdaki bilgisayarlar için dokunmatik kontrol ve video paneline dönüştüren proje. İlk test cihazı Android 13 / LineageOS çalıştıran Samsung Galaxy Tab S 10.5 LTE (SM‑T805).
 

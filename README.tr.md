@@ -120,6 +120,9 @@ Deutsch, Français, Español).
 
 ## 🚀 Kurulum
 
+📖 **Ayrıntılı kurulum ve kullanım kılavuzu:** [docs/guide/tr.md](docs/guide/tr.md) (eşleştirme, tüm widget’lar, Tablete gönder, sorun giderme, kaldırma).
+
+
 1. [Son sürümden](https://github.com/taarruzdark/panelX/releases/latest) **PanelX-x.y.z.dmg** dosyasını indir,
    **PanelX**’i Uygulamalar klasörüne sürükle ve aç. Kendi Python’unu taşıdığı için başka bir şey gerekmez.
 2. Kurulum sayfası macOS izinlerinde (Erişilebilirlik ve Otomasyon, **PanelX** adıyla) sana yol gösterir ve her

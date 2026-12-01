@@ -125,6 +125,9 @@ Français, Español).
 
 ## 🚀 Installation
 
+📖 **Guide complet d’installation et d’utilisation :** [docs/guide/fr.md](docs/guide/fr.md) (association, tous les widgets, Envoyer à la tablette, dépannage, désinstallation).
+
+
 1. Téléchargez **PanelX-x.y.z.dmg** depuis la [dernière version](https://github.com/taarruzdark/panelX/releases/latest),
    glissez **PanelX** dans Applications et ouvrez-le. Il embarque son propre Python : rien d’autre n’est nécessaire.
 2. La page de configuration vous guide pour les autorisations macOS (Accessibilité et Automatisation, affichées sous

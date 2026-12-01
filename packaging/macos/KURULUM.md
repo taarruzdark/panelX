@@ -1,5 +1,7 @@
 # PanelX
 
+Ayrıntılı kılavuz / full guide (TR, EN, DE, FR, ES): https://github.com/taarruzdark/panelX/tree/main/docs/guide
+
 *Mac’in kumandası, masandaki tablette.*
 
 ## Kurulum

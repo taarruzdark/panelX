@@ -121,6 +121,9 @@ Español).
 
 ## 🚀 Installation
 
+📖 **Ausführliches Installations- und Benutzerhandbuch:** [docs/guide/de.md](docs/guide/de.md) (Kopplung, alle Widgets, An das Tablet senden, Fehlerbehebung, Deinstallation).
+
+
 1. Lade **PanelX-x.y.z.dmg** aus der [neuesten Version](https://github.com/taarruzdark/panelX/releases/latest),
    ziehe **PanelX** in den Ordner Programme und öffne es. Es bringt sein eigenes Python mit, sonst wird nichts
    benötigt.

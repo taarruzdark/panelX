@@ -118,6 +118,9 @@ several paired computers you can switch between; and five languages (English, T�
 
 ## 🚀 Install
 
+📖 **Full installation and user guide:** [docs/guide/en.md](docs/guide/en.md) (pairing, every widget, Send to tablet, troubleshooting, uninstall).
+
+
 1. Download **PanelX-x.y.z.dmg** from the [latest release](https://github.com/taarruzdark/panelX/releases/latest),
    drag **PanelX** to Applications and open it. It carries its own Python, so nothing else is needed.
 2. The setup page walks you through the macOS permissions (Accessibility and Automation, shown as **PanelX**) and
