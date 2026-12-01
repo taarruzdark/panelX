@@ -794,7 +794,10 @@ public final class MainActivity extends Activity implements Widgets.Host {
             dispatch();
             return;
         }
-        snapshot.computerName = row.name;
+        // The Mac's current name; the one saved at pairing may be out of date.
+        JSONObject agentInfo = connected.data == null ? null : connected.data.optJSONObject("agent");
+        String liveName = agentInfo == null ? "" : agentInfo.optString("name", "").trim();
+        snapshot.computerName = liveName.isEmpty() ? row.name : liveName;
         snapshot.transport = connected.transport();
         snapshot.state = L.t("Bağlı");
         snapshot.data = connected.data;

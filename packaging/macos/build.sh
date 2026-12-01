@@ -21,7 +21,7 @@ rm -rf "$STAGE"
 mkdir -p "$APP/Contents/MacOS" "$PAYLOAD"
 
 rsync -a --exclude '__pycache__' --exclude '*.pyc' --exclude '.gitkeep' "$ROOT/agent" "$ROOT/gui" "$PAYLOAD/"
-cp "$ROOT/README.md" "$PAYLOAD/"
+cp "$ROOT/README.md" "$ROOT/docs/GELISTIRME.md" "$PAYLOAD/"
 HASH="$( (cd "$PAYLOAD" && find . -type f -print0 | sort -z | xargs -0 shasum -a 256; \
           shasum -a 256 "$HERE/launcher.sh" "$HERE/agent_helper.c" | awk '{print $1}'; cat "$RUNTIME_CACHE/STAMP") \
           | shasum -a 256 | cut -c1-10)"

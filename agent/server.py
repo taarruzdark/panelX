@@ -20,6 +20,7 @@ from urllib.parse import unquote
 from ai_bridge import Bridge
 from ai_sessions import AiSessions
 import audio
+import demo
 import desktop_actions
 import pairing_qr
 import webhooks
@@ -365,15 +366,16 @@ class Handler(BaseHTTPRequestHandler):
                 if not self.agent.authorized(self.headers.get("Authorization", "")):
                     return self.respond({"error": "Eşleşme gerekli."}, 401)
                 if self.path == "/v1/status":
-                    return self.respond({"agent": self.agent.identify(), "cpuCount": os.cpu_count() or 1,
-                                         "desktopAudio": bool(audio.backend()[0]),
-                                         "metrics": self.agent.metrics.snapshot,
-                                         "shortcuts": self.agent.list_shortcuts(enabled_only=True),
-                                         "webhooks": self.agent.webhook_cards(), "home": self.agent.home_status(),
-                                         "ai": {**self.agent.ai.snapshot(), "requests": self.agent.bridge.public()},
-                                         "touchbar": self.agent.touchbar.status(),
-                                         "extras": self.agent.extras.snapshot(),
-                                         "update": self.agent.updater.tablet_update()})
+                    status = {"agent": self.agent.identify(), "cpuCount": os.cpu_count() or 1,
+                              "desktopAudio": bool(audio.backend()[0]),
+                              "metrics": self.agent.metrics.snapshot,
+                              "shortcuts": self.agent.list_shortcuts(enabled_only=True),
+                              "webhooks": self.agent.webhook_cards(), "home": self.agent.home_status(),
+                              "ai": {**self.agent.ai.snapshot(), "requests": self.agent.bridge.public()},
+                              "touchbar": self.agent.touchbar.status(),
+                              "extras": self.agent.extras.snapshot(),
+                              "update": self.agent.updater.tablet_update()}
+                    return self.respond(demo.apply(status) if demo.ENABLED else status)
                 if self.path == "/v1/videos":
                     return self.respond({"files": self.agent.library.items(), "links": self.agent.links()})
                 path = self.agent.library.find(unquote(self.path[len("/v1/video/"):]))
