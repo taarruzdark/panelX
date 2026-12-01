@@ -50,6 +50,10 @@ PY
 }
 
 mkdir -p "$BASE" "$LOGS"
+# The updater finds the app here to replace it with a newer release.
+(cd "$RESOURCES/../.." && pwd) > "$BASE/app-bundle"
+# Opened by the updater: install quietly, without bringing up the management page.
+[ "${1:-}" = "--no-page" ] && YEREL_PANEL_NO_OPEN=1
 exec >>"$LOGS/launcher.log" 2>&1
 echo "--- $(date '+%Y-%m-%d %H:%M:%S') açılış"
 

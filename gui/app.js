@@ -549,3 +549,36 @@ byId('setup-skip').addEventListener('click', () => {
 window.addEventListener('hashchange', () => { setupAdvanced = false; refreshPermissions(); });
 refreshPermissions();
 setupTimer = setInterval(() => { if (!byId('kurulum').hidden || location.hash === '#kurulum') refreshPermissions(); }, 2000);
+
+// ---- updates -----------------------------------------------------------------------------
+const updateLabels = {idle: 'Henüz denetlenmedi.', checking: 'Denetleniyor…', downloading: 'İndiriliyor ve doğrulanıyor…',
+  ready: 'Güncelleme indirildi ve doğrulandı.', current: 'Bu Mac güncel.', installing: 'Kuruluyor; Kumanda birazdan yeniden başlar.',
+  error: 'Denetlenemedi.'};
+
+function renderUpdate(state) {
+  byId('update-versions').textContent = f('Kurulu sürüm {0} · Son sürüm {1}', state.current, state.latest || '—');
+  let text = translateOne(updateLabels[state.status] || state.status);
+  if (state.message) text += ' ' + translateOne(state.message);
+  byId('update-status').textContent = text;
+  byId('update-install').hidden = !(state.status === 'ready' && state.installable);
+  byId('update-check').disabled = ['checking', 'downloading', 'installing'].includes(state.status);
+  byId('update-auto-check').checked = state.check;
+  byId('update-auto-install').checked = state.install;
+}
+
+function f(pattern, ...values) {
+  return values.reduce((text, value, index) => text.replaceAll('{' + index + '}', value), translateOne(pattern));
+}
+
+async function refreshUpdate() {
+  try { renderUpdate(await request('/api/update')); } catch (error) { /* shown again on the next poll */ }
+}
+
+byId('update-check').addEventListener('click', async () => renderUpdate(await request('/api/update', {action: 'check'})));
+byId('update-install').addEventListener('click', async () => renderUpdate(await request('/api/update', {action: 'install'})));
+for (const id of ['update-auto-check', 'update-auto-install']) {
+  byId(id).addEventListener('change', async () => renderUpdate(await request('/api/update', {action: 'settings',
+    check: byId('update-auto-check').checked, install: byId('update-auto-install').checked})));
+}
+refreshUpdate();
+setInterval(refreshUpdate, 4000);

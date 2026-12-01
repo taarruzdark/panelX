@@ -9,3 +9,37 @@ Her sayfa 12 × 6 bir ızgaradır. Panelde sayfalar arasında parmağınla kayd�
 Burada	Here	Hier	Ici	Aquí
 {0} sa	{0} h	{0} Std.	{0} h	{0} h
 {0} sa {1} dk {2} sn	{0} h {1} min {2} s	{0} Std. {1} Min. {2} Sek.	{0} h {1} min {2} s	{0} h {1} min {2} s
+Tableti güncelle	Update tablet	Tablet aktualisieren	Mettre à jour la tablette	Actualizar tableta
+Tableti güncelle ({0})	Update tablet ({0})	Tablet aktualisieren ({0})	Mettre à jour la tablette ({0})	Actualizar tableta ({0})
+Tablet uygulamasının {0} sürümü hazır. Kurmak için dokun.	Tablet app {0} is ready. Tap to install.	Tablet-App {0} ist bereit. Zum Installieren tippen.	L’app tablette {0} est prête. Touchez pour l’installer.	La app de la tableta {0} está lista. Toca para instalarla.
+Güncelleme indiriliyor…	Downloading the update…	Update wird geladen …	Téléchargement de la mise à jour…	Descargando la actualización…
+Güncelleme indirilemedi.	The update could not be downloaded.	Das Update konnte nicht geladen werden.	Impossible de télécharger la mise à jour.	No se pudo descargar la actualización.
+Güncelleme kurulamadı.	The update could not be installed.	Das Update konnte nicht installiert werden.	Impossible d’installer la mise à jour.	No se pudo instalar la actualización.
+Güncelleme iptal edildi.	Update cancelled.	Update abgebrochen.	Mise à jour annulée.	Actualización cancelada.
+Tablet uygulaması güncellendi.	Tablet app updated.	Tablet-App aktualisiert.	App tablette mise à jour.	App de la tableta actualizada.
+Bu sürüm başka bir anahtarla imzalanmış. Tablet uygulamasını bir kez kaldırıp yeni sürümü kur.	This version is signed with a different key. Uninstall the tablet app once and install the new version.	Diese Version ist mit einem anderen Schlüssel signiert. Deinstalliere die Tablet-App einmal und installiere die neue Version.	Cette version est signée avec une autre clé. Désinstallez une fois l’app tablette puis installez la nouvelle version.	Esta versión está firmada con otra clave. Desinstala una vez la app de la tableta e instala la nueva versión.
+Güncellemeler	Updates	Updates	Mises à jour	Actualizaciones
+Kumanda yeni sürümleri GitHub’daki proje sayfasından denetler. Sürüm bilgisi imzayla doğrulanmadan hiçbir şey indirilmez ya da kurulmaz. Tablet uygulamasının yeni sürümü tablete bu bilgisayar üzerinden, yerel ağdan gelir.	Kumanda checks for new versions on its GitHub project page. Nothing is downloaded or installed until the release information passes its signature check. New tablet versions reach the tablet through this computer, over the local network.	Kumanda sucht auf seiner GitHub-Projektseite nach neuen Versionen. Nichts wird geladen oder installiert, bevor die Versionsangaben die Signaturprüfung bestehen. Neue Tablet-Versionen erreichen das Tablet über diesen Computer im lokalen Netzwerk.	Kumanda vérifie les nouvelles versions sur sa page de projet GitHub. Rien n’est téléchargé ni installé avant que les informations de version aient passé la vérification de signature. Les nouvelles versions de la tablette lui parviennent par cet ordinateur, via le réseau local.	Kumanda busca versiones nuevas en su página de proyecto de GitHub. No se descarga ni instala nada hasta que la información de la versión supera la comprobación de firma. Las versiones nuevas de la tableta le llegan a través de este ordenador, por la red local.
+Şimdi denetle	Check now	Jetzt prüfen	Vérifier maintenant	Comprobar ahora
+Güncellemeyi kur	Install update	Update installieren	Installer la mise à jour	Instalar actualización
+Güncellemeleri kendiliğinden denetle	Check for updates automatically	Automatisch nach Updates suchen	Rechercher les mises à jour automatiquement	Buscar actualizaciones automáticamente
+Bulunan güncellemeyi kendiliğinden kur	Install updates automatically	Updates automatisch installieren	Installer les mises à jour automatiquement	Instalar actualizaciones automáticamente
+Henüz denetlenmedi.	Not checked yet.	Noch nicht geprüft.	Pas encore vérifié.	Aún no se ha comprobado.
+Denetleniyor…	Checking…	Wird geprüft …	Vérification…	Comprobando…
+İndiriliyor ve doğrulanıyor…	Downloading and verifying…	Wird geladen und geprüft …	Téléchargement et vérification…	Descargando y verificando…
+Güncelleme indirildi ve doğrulandı.	The update is downloaded and verified.	Das Update ist geladen und geprüft.	La mise à jour est téléchargée et vérifiée.	La actualización está descargada y verificada.
+Bu Mac güncel.	This Mac is up to date.	Dieser Mac ist auf dem neuesten Stand.	Ce Mac est à jour.	Este Mac está actualizado.
+Kuruluyor; Kumanda birazdan yeniden başlar.	Installing; Kumanda will restart shortly.	Wird installiert; Kumanda startet gleich neu.	Installation ; Kumanda va redémarrer.	Instalando; Kumanda se reiniciará en breve.
+Denetlenemedi.	Could not check.	Prüfung nicht möglich.	Vérification impossible.	No se pudo comprobar.
+Kurulu sürüm {0} · Son sürüm {1}	Installed {0} · Latest {1}	Installiert {0} · Neueste {1}	Installée {0} · Dernière {1}	Instalada {0} · Última {1}
+Kurulacak bir güncelleme yok.	There is no update to install.	Kein Update zum Installieren.	Aucune mise à jour à installer.	No hay ninguna actualización que instalar.
+Bu Mac zaten güncel.	This Mac is already up to date.	Dieser Mac ist bereits aktuell.	Ce Mac est déjà à jour.	Este Mac ya está actualizado.
+Dosya beklenenden büyük.	The file is larger than expected.	Die Datei ist größer als erwartet.	Le fichier est plus volumineux que prévu.	El archivo es más grande de lo esperado.
+İndirilen dosyanın özeti uyuşmuyor.	The downloaded file’s checksum does not match.	Die Prüfsumme der geladenen Datei stimmt nicht.	La somme de contrôle du fichier téléchargé ne correspond pas.	La suma de comprobación del archivo descargado no coincide.
+Bu sürümde imzalı sürüm bilgisi yok.	This release has no signed release information.	Diese Version enthält keine signierten Versionsangaben.	Cette version n’a pas d’informations de version signées.	Esta versión no tiene información de versión firmada.
+Sürüm bilgisinin imzası doğrulanamadı.	The release information failed its signature check.	Die Signatur der Versionsangaben ist ungültig.	La signature des informations de version est invalide.	La firma de la información de la versión no es válida.
+Sürüm bilgisi sürüm etiketiyle uyuşmuyor.	The release information does not match the release tag.	Die Versionsangaben passen nicht zum Versions-Tag.	Les informations de version ne correspondent pas à l’étiquette.	La información de la versión no coincide con la etiqueta.
+Sürümde gerekli bir dosya eksik.	A required file is missing from the release.	In der Version fehlt eine benötigte Datei.	Un fichier requis manque dans la version.	Falta un archivo necesario en la versión.
+Henüz yayımlanmış sürüm yok.	No release has been published yet.	Noch keine Version veröffentlicht.	Aucune version publiée pour l’instant.	Aún no se ha publicado ninguna versión.
+GitHub isteği reddetti.	GitHub refused the request.	GitHub hat die Anfrage abgelehnt.	GitHub a refusé la requête.	GitHub rechazó la solicitud.
+GitHub’a ulaşılamadı.	Could not reach GitHub.	GitHub nicht erreichbar.	Impossible de joindre GitHub.	No se pudo conectar con GitHub.

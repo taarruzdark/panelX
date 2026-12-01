@@ -1,0 +1,88 @@
+# Publishes a Kumanda release when a v<major>.<minor>.<patch> tag is pushed (the tag must match VERSION).
+# Installed copies follow the latest release: they check kumanda-update.json against its Ed25519 signature,
+# then fetch the disk image and APK it names. Repository secrets used here:
+#   KUMANDA_KEYSTORE_BASE64   base64 of the Android release keystore (PKCS12, alias "kumanda")
+#   KUMANDA_KEYSTORE_PASSWORD its password
+#   KUMANDA_UPDATE_KEY        the Ed25519 private key (PEM) that signs kumanda-update.json
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    env:
+      ZXING_URL: https://repo1.maven.org/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar
+      ZXING_SHA256: 8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag against VERSION
+        run: |
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          [ "v$VERSION" = "$GITHUB_REF_NAME" ] || { echo "Etiket $GITHUB_REF_NAME, VERSION $VERSION ile uyuşmuyor."; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Android SDK pieces
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+          curl -fsSL -o "$RUNNER_TEMP/zxing-core.jar" "$ZXING_URL"
+          echo "$ZXING_SHA256  $RUNNER_TEMP/zxing-core.jar" | shasum -a 256 -c -
+          {
+            echo "ANDROID_JAR=$SDK/platforms/android-35/android.jar"
+            echo "ANDROID_BUILD_TOOLS=$SDK/build-tools/35.0.0"
+            echo "ZXING_JAR=$RUNNER_TEMP/zxing-core.jar"
+          } >> "$GITHUB_ENV"
+
+      - name: Build the tablet APK
+        env:
+          KUMANDA_KEYSTORE_BASE64: ${{ secrets.KUMANDA_KEYSTORE_BASE64 }}
+          KUMANDA_KEYSTORE_PASSWORD: ${{ secrets.KUMANDA_KEYSTORE_PASSWORD }}
+        run: |
+          [ -n "$KUMANDA_KEYSTORE_BASE64" ] || { echo "KUMANDA_KEYSTORE_BASE64 sırrı tanımlı değil."; exit 1; }
+          export KUMANDA_KEYSTORE="$RUNNER_TEMP/kumanda-release.jks"
+          echo "$KUMANDA_KEYSTORE_BASE64" | base64 --decode > "$KUMANDA_KEYSTORE"
+          android/build.sh
+          rm -f "$KUMANDA_KEYSTORE"
+
+      - uses: actions/cache@v4
+        with:
+          path: build/python-runtime
+          key: python-runtime-${{ hashFiles('packaging/macos/prepare_runtime.sh', 'packaging/macos/requirements*.txt', 'agent/requirements*.txt') }}
+
+      - name: Build the Mac app and disk image
+        run: packaging/macos/build.sh
+
+      - name: Write and sign the update manifest
+        env:
+          KUMANDA_UPDATE_KEY: ${{ secrets.KUMANDA_UPDATE_KEY }}
+        run: |
+          python3 -m pip install --quiet cryptography
+          python3 packaging/release/make_manifest.py "$VERSION" "dist/Kumanda-$VERSION.dmg" "dist/Kumanda-$VERSION.apk" dist
+          python3 - <<'PY'
+          import sys
+          sys.path.insert(0, "agent")
+          from updater import verify
+          body = open("dist/kumanda-update.json", "rb").read()
+          sig = open("dist/kumanda-update.json.sig").read()
+          sys.exit(0 if verify(body, sig) else "İmza agent/updater.py içindeki açık anahtarla doğrulanmadı.")
+          PY
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --title "Kumanda $VERSION" --generate-notes \
+            "dist/Kumanda-$VERSION.dmg" "dist/Kumanda-$VERSION.apk" "dist/Kumanda-Mac-$VERSION.zip" \
+            dist/kumanda-update.json dist/kumanda-update.json.sig

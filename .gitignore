@@ -26,3 +26,9 @@ home-assistant.json
 
 # Copied from gui/i18n at build time
 android/assets/i18n/
+
+# Local development handoff notes (paths and devices of one machine)
+DEVIR.md
+# Release signing keys never go into the repository
+*.pem.key
+release-keys/

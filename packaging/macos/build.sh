@@ -13,7 +13,7 @@ OUT="$ROOT/dist"
 RUNTIME_CACHE="${KUMANDA_RUNTIME_CACHE:-$ROOT/build/python-runtime}"
 "$HERE/prepare_runtime.sh" "$RUNTIME_CACHE"
 
-PRODUCT="$(grep -o 'version-name [0-9.]*' "$ROOT/android/build.sh" | awk '{print $2}')"
+PRODUCT="$(tr -d '[:space:]' < "$ROOT/VERSION")"
 STAGE="$OUT/Kumanda"
 APP="$STAGE/Kumanda.app"
 PAYLOAD="$APP/Contents/Resources/payload"
@@ -30,7 +30,12 @@ printf '%s\n' "$VERSION" > "$PAYLOAD/VERSION"
 
 # App icon: render the brand SVG with Quick Look, then build an .icns with every size macOS asks for.
 ICONWORK="$(mktemp -d)"
-qlmanage -t -s 1024 -o "$ICONWORK" "$HERE/../brand/kumanda.svg" >/dev/null 2>&1
+# The committed 1024 px render is used as is; Quick Look draws it only when it is missing (it needs a GUI session).
+if [ -f "$HERE/../brand/kumanda-1024.png" ]; then
+  cp "$HERE/../brand/kumanda-1024.png" "$ICONWORK/kumanda.svg.png"
+else
+  qlmanage -t -s 1024 -o "$ICONWORK" "$HERE/../brand/kumanda.svg" >/dev/null 2>&1
+fi
 ICONSET="$ICONWORK/Kumanda.iconset"
 mkdir -p "$ICONSET"
 for size in 16 32 128 256 512; do
@@ -44,9 +49,17 @@ rm -rf "$ICONWORK"
 # and Login Items. Its own version never changes with the payload, keeping its signature stable.
 HELPER="$APP/Contents/Helpers/Kumanda Agent.app"
 mkdir -p "$HELPER/Contents/MacOS" "$HELPER/Contents/Resources"
-clang -O2 -Wall -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 \
-  -o "$HELPER/Contents/MacOS/Kumanda Agent" "$HERE/agent_helper.c"
-cp "$APP/Contents/Resources/Kumanda.icns" "$HELPER/Contents/Resources/Kumanda.icns"
+# macOS ties granted permissions to the helper's exact bytes (its ad-hoc signature hash), and another compiler or
+# icon tool would change them. So packaging/macos/helper holds the released build of agent_helper.c and its icon;
+# KUMANDA_REBUILD_HELPER=1 compiles a new one (users then grant the permissions once more).
+if [ "${KUMANDA_REBUILD_HELPER:-0}" = 1 ] || [ ! -f "$HERE/helper/Kumanda Agent" ]; then
+  clang -O2 -Wall -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 \
+    -o "$HELPER/Contents/MacOS/Kumanda Agent" "$HERE/agent_helper.c"
+  cp "$APP/Contents/Resources/Kumanda.icns" "$HELPER/Contents/Resources/Kumanda.icns"
+else
+  cp "$HERE/helper/Kumanda Agent" "$HELPER/Contents/MacOS/Kumanda Agent"
+  cp "$HERE/helper/Kumanda.icns" "$HELPER/Contents/Resources/Kumanda.icns"
+fi
 cat > "$HELPER/Contents/Info.plist" <<HELPERPLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -102,6 +115,7 @@ cp "$HERE/KURULUM.md" "$STAGE/KURULUM.md"
 cp "$HERE/uninstall.command" "$STAGE/Kumanda Kaldır.command"
 chmod 755 "$STAGE/Kumanda Kaldır.command"
 [ -f "$ROOT/android/build/Yerel-Panel.apk" ] && cp "$ROOT/android/build/Yerel-Panel.apk" "$STAGE/Kumanda.apk"
+[ -f "$ROOT/android/build/Yerel-Panel.apk" ] && cp "$ROOT/android/build/Yerel-Panel.apk" "$OUT/Kumanda-$PRODUCT.apk"
 
 ZIP="$OUT/Kumanda-Mac-$PRODUCT.zip"
 rm -f "$ZIP"

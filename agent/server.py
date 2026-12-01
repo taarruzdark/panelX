@@ -28,6 +28,7 @@ from metrics import Metrics
 from touchbar import TouchBar
 from extras import Extras
 from permissions import Permissions
+from updater import Updater
 from tls_identity import first_certificate, persistent_identity
 from videos import VideoLibrary, send_video, valid_link
 
@@ -64,6 +65,7 @@ class Agent:
         self.extras = Extras()
         self.bridge = None
         self.permissions = Permissions()
+        self.updater = None
         self.path = path
         self.lock = threading.Lock()
         self.code = ""
@@ -328,6 +330,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond({"error": "QR kodunun süresi doldu."}, 404)
             if self.path == "/api/permissions":
                 return self.respond({"permissions": self.agent.permissions.status()})
+            if self.path == "/api/update":
+                return self.respond(self.agent.updater.public())
             if self.path == "/api/admin":
                 return self.respond({"agent": self.agent.identify(), "devices": self.agent.list_devices(),
                                      "transport": self.server.transport, "links": self.agent.links(),
@@ -350,6 +354,13 @@ class Handler(BaseHTTPRequestHandler):
                 self.agent.permissions.note_wifi_client()  # proves macOS lets the agent use the local network
             if self.path == "/v1/identify":
                 return self.respond(self.agent.identify())
+            if self.path == "/v1/update/apk":
+                if not self.agent.authorized(self.headers.get("Authorization", "")):
+                    return self.respond({"error": "Eşleşme gerekli."}, 401)
+                apk = self.agent.updater.apk_file if self.agent.updater.tablet_update() else None
+                if not apk:
+                    return self.respond({"error": "Bulunamadı."}, 404)
+                return self.send_bytes(apk.read_bytes(), "application/vnd.android.package-archive")
             if self.path in ("/v1/status", "/v1/videos") or self.path.startswith("/v1/video/"):
                 if not self.agent.authorized(self.headers.get("Authorization", "")):
                     return self.respond({"error": "Eşleşme gerekli."}, 401)
@@ -361,7 +372,8 @@ class Handler(BaseHTTPRequestHandler):
                                          "webhooks": self.agent.webhook_cards(), "home": self.agent.home_status(),
                                          "ai": {**self.agent.ai.snapshot(), "requests": self.agent.bridge.public()},
                                          "touchbar": self.agent.touchbar.status(),
-                                         "extras": self.agent.extras.snapshot()})
+                                         "extras": self.agent.extras.snapshot(),
+                                         "update": self.agent.updater.tablet_update()})
                 if self.path == "/v1/videos":
                     return self.respond({"files": self.agent.library.items(), "links": self.agent.links()})
                 path = self.agent.library.find(unquote(self.path[len("/v1/video/"):]))
@@ -422,6 +434,17 @@ class Handler(BaseHTTPRequestHandler):
         if self.server.admin:
             if self.path == "/api/code":
                 return self.respond(self.agent.create_code())
+            if self.path == "/api/update":
+                action = body.get("action")
+                if action == "check":
+                    threading.Thread(target=self.agent.updater.check, daemon=True).start()
+                elif action == "install":
+                    self.agent.updater.install()
+                elif action == "settings":
+                    self.agent.updater.configure(body.get("check"), body.get("install"))
+                else:
+                    return self.respond({"error": "Geçersiz istek."}, 400)
+                return self.respond(self.agent.updater.public())
             if self.path == "/api/permissions" and isinstance(body.get("id"), str):
                 done = self.agent.permissions.request(body["id"])
                 return self.respond({"requested": done, "permissions": self.agent.permissions.status()}, 200 if done else 400)
@@ -550,6 +573,8 @@ def main():
         usb = stack.enter_context(build_server(("127.0.0.1", args.port), agent, False))
         admin = stack.enter_context(build_server(("127.0.0.1", args.admin_port), agent, True))
         agent.bridge = Bridge(agent.path.parent, admin.server_port)
+        agent.updater = Updater(agent.path.parent)
+        agent.updater.start()
         if agent.bridge.installed():
             agent.bridge.write_config()  # keep the hook pointed at this run's port
         listeners = [usb]

@@ -62,6 +62,22 @@ Tablet, yönetim ekranı ve Mac uygulaması Türkçe, İngilizce, Almanca, Frans
 
 Yönetim ekranındaki **Kurulum** bölümü Erişilebilirlik ve Otomasyon (System Events) izinlerini sırayla ister, izin verildiğini algılayınca kendiliğinden eşleştirme adımına geçer. Yerel Ağ izni tablet Wi-Fi ile ilk bağlandığında doğrulanır. Bölüm `#kurulum` adresiyle yeniden açılır.
 
+### Sürümler ve otomatik güncelleme
+
+Tek sürüm numarası kökteki `VERSION` dosyasıdır (`major.minor.patch`); APK’nın `versionCode` değeri ondan türetilir. `VERSION` yükseltilip `v<sürüm>` etiketi gönderildiğinde `.github/workflows/release.yml` APK’yı sürüm anahtarıyla imzalar, DMG’yi derler, `packaging/release/make_manifest.py` ile `kumanda-update.json` dosyasını ve Ed25519 imzasını (`.sig`) üretir, hepsini GitHub Release olarak yayımlar.
+
+Kurulu Mac uygulaması (`agent/updater.py`) en son sürümü GitHub API’sinden okur, bildirimi `PUBLIC_KEY` ile doğrular, adı geçen DMG ve APK’yı SHA256 ile denetleyerek indirir; Mac güncellemesini kendisi kurar (`.app` yerinde değiştirilir, servis yeni sürümle yeniden başlar). Tablet internete çıkmaz: APK’yı eşleştiği Mac’ten (`/v1/update/apk`) alır, özeti yeniden denetler ve Android’in kurulum onayına verir. Yalnızca GitHub’a, genel bir kullanıcı ajanıyla ve bu bilgisayarla ilgili veri göndermeden bağlanılır. Denetleme ve kurma yönetim ekranındaki **Güncellemeler** bölümünden kapatılabilir; başka bir depoyu izlemek için `KUMANDA_UPDATE_REPOSITORY=sahip/depo`.
+
+Depo ayarlarında **Secrets and variables › Actions** altında şu sırlar gerekir:
+
+| Sır | Değer |
+| --- | --- |
+| `KUMANDA_KEYSTORE_BASE64` | Android sürüm anahtar deposu (PKCS12, takma ad `kumanda`): `base64 -i kumanda-release.jks` |
+| `KUMANDA_KEYSTORE_PASSWORD` | Anahtar deposunun parolası |
+| `KUMANDA_UPDATE_KEY` | Güncelleme bildirimini imzalayan Ed25519 özel anahtarı (PEM dosyasının tamamı) |
+
+Anahtarlar depoya girmez. Güncelleme anahtarı değişirse `agent/updater.py` içindeki `PUBLIC_KEY` da değişmeli; eski sürümler yeni anahtarla imzalanmış bildirimleri kabul etmez. APK sürüm anahtarı değişirse tabletler uygulamayı bir kez kaldırıp yeniden kurmalıdır. Mac yardımcısının (`packaging/macos/helper/`) derlenmiş hâli depoda durur, böylece imza özeti ve verilmiş macOS izinleri sürümler arasında korunur; `KUMANDA_REBUILD_HELPER=1` onu yeniden derler.
+
 ### macOS, Windows ve Linux kurulumu
 
 Python 3.9 veya üzeriyle proje kökünde bir kez `python agent/setup.py` çalıştır. macOS ve Linux’ta komut adın `python3` olabilir. Kurulum yalıtılmış `.venv` dizinini hazırlar ve işletim sistemine uygun başlatma komutunu yazdırır.

@@ -75,6 +75,10 @@ public final class MainActivity extends Activity implements Widgets.Host {
     private int cycle, selection;
     private String selectedId = "";
     private TextView banner;
+    private Runnable bannerAction = () -> {};
+    private Button updateButton;
+    private JSONObject tabletUpdate;
+    private int announcedUpdate;
     private java.util.Set<String> waitingSessions;
     private final java.util.Set<String> knownQuestions = new java.util.HashSet<>();
 
@@ -194,7 +198,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
         banner.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE);
         banner.setOnClickListener(view -> {
             banner.setVisibility(View.GONE);
-            showAiPage();
+            bannerAction.run();
         });
         FrameLayout.LayoutParams top = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
@@ -298,6 +302,13 @@ public final class MainActivity extends Activity implements Widgets.Host {
         brand.addView(style.text("Kumanda", 20, WorkspaceStyle.INK, true));
         brand.addView(style.text("Mac’in kumandası, masandaki tablette.", 13, WorkspaceStyle.MUTED, false));
         bar.addView(brand, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        updateButton = style.pill("Tableti güncelle", false);
+        updateButton.setTextColor(WorkspaceStyle.ACCENT);
+        updateButton.setVisibility(View.GONE);
+        updateButton.setOnClickListener(view -> updateTablet());
+        LinearLayout.LayoutParams beside = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, style.dp(44));
+        beside.setMarginEnd(style.dp(8));
+        bar.addView(updateButton, beside);
         Button done = style.pill("Panele dön", true);
         done.setOnClickListener(view -> closeSettings());
         bar.addView(done, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, style.dp(44)));
@@ -627,6 +638,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
         boolean question = questions > 0;
         banner.setText("●  " + (fresh.size() == 1 ? (question ? first : L.f("{0} cevap bekliyor", first))
                 : L.f("{0} yapay zekâ bildirimi", fresh.size())) + "  ›");
+        bannerAction = this::showAiPage;
         banner.setVisibility(View.VISIBLE);
         banner.bringToFront();
         banner.removeCallbacks(hideBanner);
@@ -641,6 +653,72 @@ public final class MainActivity extends Activity implements Widgets.Host {
     }
 
     private final Runnable hideBanner = () -> banner.setVisibility(View.GONE);
+
+    /** A newer tablet app on the Mac shows once as a banner and stays as a button in Settings. */
+    private void offerTabletUpdate(JSONObject status) {
+        tabletUpdate = TabletUpdate.offered(this, status);
+        updateButton.setVisibility(tabletUpdate == null ? View.GONE : View.VISIBLE);
+        if (tabletUpdate == null) return;
+        updateButton.setText(L.f("Tableti güncelle ({0})", tabletUpdate.optString("version")));
+        int code = tabletUpdate.optInt("versionCode");
+        if (code == announcedUpdate) return;
+        announcedUpdate = code;
+        banner.setText("●  " + L.f("Tablet uygulamasının {0} sürümü hazır. Kurmak için dokun.", tabletUpdate.optString("version")) + "  ›");
+        bannerAction = this::updateTablet;
+        banner.setVisibility(View.VISIBLE);
+        banner.bringToFront();
+        banner.removeCallbacks(hideBanner);
+        banner.postDelayed(hideBanner, 15000);
+    }
+
+    /** Fetches the APK from the paired Mac, checks its digest and hands it to Android's installer. */
+    private void updateTablet() {
+        JSONObject offer = tabletUpdate;
+        ComputerRow row = selectedRow();
+        if (offer == null || row == null || !snapshot.online()) {
+            say("Bilgisayar bağlı değil.");
+            return;
+        }
+        say("Güncelleme indiriliyor…");
+        InetSocketAddress address = "USB".equals(snapshot.transport) ? null : selectedEndpoint();
+        worker.execute(() -> {
+            try {
+                HttpURLConnection http = open(address, "/v1/update/apk", row.pin);
+                http.setRequestProperty("Authorization", "Bearer " + row.token);
+                http.setConnectTimeout(5000);
+                http.setReadTimeout(30000);
+                byte[] apk;
+                try (InputStream stream = http.getInputStream()) {
+                    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                    byte[] buffer = new byte[65536];
+                    int count;
+                    while ((count = stream.read(buffer)) != -1) {
+                        bytes.write(buffer, 0, count);
+                        if (bytes.size() > 100_000_000) throw new IOException("too large");
+                    }
+                    apk = bytes.toByteArray();
+                } finally {
+                    http.disconnect();
+                }
+                if (!TabletUpdate.sha256(apk).equals(offer.optString("sha256"))) throw new IOException("digest mismatch");
+                runOnUiThread(() -> {
+                    try {
+                        TabletUpdate.install(this, apk);
+                    } catch (IOException | RuntimeException failed) {
+                        say("Güncelleme kurulamadı.");
+                    }
+                });
+            } catch (Exception failed) {
+                runOnUiThread(() -> say("Güncelleme indirilemedi."));
+            }
+        });
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        String message = TabletUpdate.handle(this, intent);
+        if (message != null) say(message);
+    }
 
     /** Jumps to the first page that holds the AI sessions widget, where questions can be answered. */
     private void showAiPage() {
@@ -721,6 +799,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
         snapshot.state = L.t("Bağlı");
         snapshot.data = connected.data;
         announceWaiting(connected.data);
+        offerTabletUpdate(connected.data);
         if (metrics != null) {
             snapshot.cpu = push(snapshot.cpu, (float) metrics.optDouble("cpuPercent", 0));
             JSONObject memory = metrics.optJSONObject("memory");

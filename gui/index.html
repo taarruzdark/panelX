@@ -87,6 +87,15 @@
       <ul id="webhook-list"></ul>
       <p id="webhook-message" role="status"></p>
     </section>
+    <section class="library" id="guncellemeler" aria-labelledby="update-title">
+      <h2 id="update-title">Güncellemeler</h2>
+      <p>Kumanda yeni sürümleri GitHub’daki proje sayfasından denetler. Sürüm bilgisi imzayla doğrulanmadan hiçbir şey indirilmez ya da kurulmaz. Tablet uygulamasının yeni sürümü tablete bu bilgisayar üzerinden, yerel ağdan gelir.</p>
+      <p id="update-versions"></p>
+      <p id="update-status" role="status"></p>
+      <div class="setup-actions"><button id="update-check" type="button">Şimdi denetle</button><button id="update-install" type="button" hidden>Güncellemeyi kur</button></div>
+      <label class="toggle"><input id="update-auto-check" type="checkbox"> Güncellemeleri kendiliğinden denetle</label>
+      <label class="toggle"><input id="update-auto-install" type="checkbox"> Bulunan güncellemeyi kendiliğinden kur</label>
+    </section>
     <section class="library" id="tabletten-cevap" aria-labelledby="hook-title">
       <h2 id="hook-title">Claude Code’a tabletten cevap</h2>
       <p>Mac’in başında değilken Claude Code’un izin sorularını tablette onaylar veya reddedersin, turu bitince tabletten yazdığın cevapla devam ettirirsin. Klavye ve fare bir dakikadır kullanılmıyorsa soru tablete gider; Mac’e döndüğün anda terminal devralır.</p>

@@ -13,7 +13,9 @@ Ajan arka planda çalışır ve Mac her açıldığında kendiliğinden başlar.
 
 ## Güncelleme
 
-Yeni sürümün **Kumanda.app**’ini eskisinin yerine koy ve aç. Uygulama yalnızca kendi dosyalarını yeniler, ajanı yeniden başlatır ve yönetim ekranını açar. Ajan kimliği, TLS sertifikası ve eşleşmeler `~/.yerel-panel` içinde durur. Bu yüzden tabletleri yeniden eşleştirmen gerekmez.
+Kumanda yeni sürümleri GitHub’daki sürüm sayfasından kendisi takip eder: açıldıktan bir dakika sonra, sonra altı saatte bir bakar. Yeni sürümü indirir, imzasını ve dosya özetlerini doğrular, uygulamayı arka planda yeniler. Tablete yeni APK’yı bu Mac iletir; tablette **Ayarlar** çubuğunda **Tableti güncelle** belirir ve Android kurulumu onaylamanı ister. Yönetim ekranındaki **Güncellemeler** bölümünden elle denetleyebilir, otomatik denetlemeyi ya da kurmayı kapatabilirsin.
+
+Elle güncellemek için yeni sürümün **Kumanda.app**’ini eskisinin yerine koy ve aç. Uygulama yalnızca kendi dosyalarını yeniler, ajanı yeniden başlatır ve yönetim ekranını açar. Ajan kimliği, TLS sertifikası ve eşleşmeler `~/.yerel-panel` içinde durur. Bu yüzden tabletleri yeniden eşleştirmen gerekmez.
 
 ## Nerede ne var
 
