@@ -21,19 +21,32 @@ jobs:
       ZXING_SHA256: 8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82
     steps:
       - uses: actions/checkout@v4
+        if: env.SKIP != '1'
+
+      - name: Skip a release that was published by hand
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "$GITHUB_REF_NAME zaten yayımlanmış; atlanıyor."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
 
       - name: Check the tag against VERSION
+        if: env.SKIP != '1'
         run: |
           VERSION="$(tr -d '[:space:]' < VERSION)"
           [ "v$VERSION" = "$GITHUB_REF_NAME" ] || { echo "Etiket $GITHUB_REF_NAME, VERSION $VERSION ile uyuşmuyor."; exit 1; }
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@v4
+        if: env.SKIP != '1'
         with:
           distribution: temurin
           java-version: "21"
 
       - name: Android SDK pieces
+        if: env.SKIP != '1'
         run: |
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null
@@ -46,6 +59,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Build the tablet APK
+        if: env.SKIP != '1'
         env:
           KUMANDA_KEYSTORE_BASE64: ${{ secrets.KUMANDA_KEYSTORE_BASE64 }}
           KUMANDA_KEYSTORE_PASSWORD: ${{ secrets.KUMANDA_KEYSTORE_PASSWORD }}
@@ -57,14 +71,17 @@ jobs:
           rm -f "$KUMANDA_KEYSTORE"
 
       - uses: actions/cache@v4
+        if: env.SKIP != '1'
         with:
           path: build/python-runtime
           key: python-runtime-${{ hashFiles('packaging/macos/prepare_runtime.sh', 'packaging/macos/requirements*.txt', 'agent/requirements*.txt') }}
 
       - name: Build the Mac app and disk image
+        if: env.SKIP != '1'
         run: packaging/macos/build.sh
 
       - name: Write and sign the update manifest
+        if: env.SKIP != '1'
         env:
           KUMANDA_UPDATE_KEY: ${{ secrets.KUMANDA_UPDATE_KEY }}
         run: |
@@ -80,6 +97,7 @@ jobs:
           PY
 
       - name: Publish the release
+        if: env.SKIP != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
