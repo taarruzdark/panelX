@@ -116,19 +116,27 @@ def media(action, position=None):
 
 
 TOGGLES = {"dark": True, "mic": False, "awake": False}
-APPS = [("Safari", "com.apple.Safari", (56, 189, 248), (37, 99, 235)), ("Xcode", "com.apple.dt.Xcode", (96, 165, 250), (30, 64, 175)),
-        ("Terminal", "com.apple.Terminal", (75, 85, 99), (17, 24, 39)), ("Music", "com.apple.Music", (251, 113, 133), (225, 29, 72)),
-        ("Notes", "com.apple.Notes", (253, 224, 71), (234, 179, 8)), ("Finder", "com.apple.finder", (125, 211, 252), (59, 130, 246)),
-        ("Mail", "com.apple.mail", (147, 197, 253), (37, 99, 235)), ("Figma", "com.figma.Desktop", (244, 114, 182), (168, 85, 247))]
+# Demo apps use the real icons of these apps on this Mac (Apple's own apps, present on every Mac).
+APPS = [("Safari", "com.apple.Safari", "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app"),
+        ("Xcode", "com.apple.dt.Xcode", "/Applications/Xcode.app"),
+        ("Terminal", "com.apple.Terminal", "/System/Applications/Utilities/Terminal.app"),
+        ("Music", "com.apple.Music", "/System/Applications/Music.app"),
+        ("Notes", "com.apple.Notes", "/System/Applications/Notes.app"),
+        ("Finder", "com.apple.finder", "/System/Library/CoreServices/Finder.app"),
+        ("Mail", "com.apple.mail", "/System/Applications/Mail.app"),
+        ("Calendar", "com.apple.iCal", "/System/Applications/Calendar.app")]
 FRONT = {"bundle": "com.apple.dt.Xcode"}
 
 
 def app_icon(icon):
-    for name, bundle, top, bottom in APPS:
+    import tempfile
+    from apps import icon_png
+    for name, bundle, path in APPS:
         if icon == "demo-" + name.lower():
             key = "icon-" + name
             if key not in _ART:
-                _ART[key] = _png(top, bottom, 96)
+                target = Path(tempfile.gettempdir()) / f"panelx-demo-{name}.png"
+                _ART[key] = target.read_bytes() if icon_png(path, target) else _png((96, 165, 250), (30, 64, 175), 96)
             return _ART[key]
     return None
 
@@ -183,7 +191,7 @@ def apply(status):
     extras["devices"] = []
     extras["processes"] = [{"name": name, "cpu": cpu, "memory": mb * 1_048_576} for name, cpu, mb in (
         ("Xcode", 14.2, 2310), ("Safari", 6.8, 940), ("node", 5.1, 410), ("Docker", 3.7, 1650),
-        ("Music", 1.9, 220), ("Finder", 0.8, 160), ("Mail", 0.6, 310), ("Kumanda", 0.4, 60))]
+        ("Music", 1.9, 220), ("Finder", 0.8, 160), ("Mail", 0.6, 310), ("PanelX", 0.4, 60))]
     extras["docker"] = {"running": True, "containers": [
         {"name": "postgres", "image": "postgres:16", "state": "running", "status": "Up 3 hours"},
         {"name": "redis", "image": "redis:7", "state": "running", "status": "Up 3 hours"}]}
@@ -193,7 +201,7 @@ def apply(status):
     status["usage"] = usage()
     status["repos"] = repos()
     status["apps"] = {"apps": [{"name": name, "bundle": bundle, "front": bundle == FRONT["bundle"],
-                                "icon": "demo-" + name.lower()} for name, bundle, _, _ in APPS]}
+                                "icon": "demo-" + name.lower()} for name, bundle, _ in APPS]}
     status["battery"] = {"present": True, "percent": 76, "charging": True, "external": True, "full": False,
                          "minutesLeft": None, "minutesToFull": 48, "watts": 38.5, "adapterWatts": 70,
                          "cycles": 142, "designCycles": 1000, "condition": "Normal", "capacity": 96}

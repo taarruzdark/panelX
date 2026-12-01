@@ -1,5 +1,5 @@
 #!/bin/bash
-# Prepares the Python runtimes Kumanda.app carries: CPython from astral-sh/python-build-standalone for Apple
+# Prepares the Python runtimes PanelX.app carries: CPython from astral-sh/python-build-standalone for Apple
 # Silicon and Intel, each with the agent's packages installed into its own site-packages. Downloads are checked
 # against the release's SHA256SUMS before they are unpacked.
 #   packaging/macos/prepare_runtime.sh OUTPUT_DIR

@@ -1,4 +1,4 @@
-# Publishes a Kumanda release when a v<major>.<minor>.<patch> tag is pushed (the tag must match VERSION).
+# Publishes a PanelX release when a v<major>.<minor>.<patch> tag is pushed (the tag must match VERSION).
 # Installed copies follow the latest release: they check kumanda-update.json against its Ed25519 signature,
 # then fetch the disk image and APK it names. Repository secrets used here:
 #   KUMANDA_KEYSTORE_BASE64   base64 of the Android release keystore (PKCS12, alias "kumanda")
@@ -86,7 +86,7 @@ jobs:
           KUMANDA_UPDATE_KEY: ${{ secrets.KUMANDA_UPDATE_KEY }}
         run: |
           python3 -m pip install --quiet cryptography
-          python3 packaging/release/make_manifest.py "$VERSION" "dist/Kumanda-$VERSION.dmg" "dist/Kumanda-$VERSION.apk" dist
+          python3 packaging/release/make_manifest.py "$VERSION" "dist/PanelX-$VERSION.dmg" "dist/PanelX-$VERSION.apk" dist
           python3 - <<'PY'
           import sys
           sys.path.insert(0, "agent")
@@ -101,6 +101,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --title "Kumanda $VERSION" --generate-notes \
-            "dist/Kumanda-$VERSION.dmg" "dist/Kumanda-$VERSION.apk" "dist/Kumanda-Mac-$VERSION.zip" \
+          gh release create "$GITHUB_REF_NAME" --title "PanelX $VERSION" --generate-notes \
+            "dist/PanelX-$VERSION.dmg" "dist/PanelX-$VERSION.apk" "dist/PanelX-Mac-$VERSION.zip" \
             dist/kumanda-update.json dist/kumanda-update.json.sig

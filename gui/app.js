@@ -111,7 +111,7 @@ function renderHook(state = {}) {
   if (!byId('hook-status').dataset.busy) {
     byId('hook-status').textContent = !state.installed ? 'Kurulu değil.'
       : state.current ? 'Kurulu. Yeni açılan Claude Code oturumları kullanır; açık oturumlar yeniden başlatılınca devreye girer.'
-      : 'Hook’lar başka bir konumdaki Kumanda kurulumuna işaret ediyor. Kaldır, sonra yeniden Kur.';
+      : 'Hook’lar başka bir konumdaki PanelX kurulumuna işaret ediyor. Kaldır, sonra yeniden Kur.';
   }
 }
 
@@ -592,7 +592,7 @@ setupTimer = setInterval(() => { if (!byId('kurulum').hidden || location.hash ==
 
 // ---- updates -----------------------------------------------------------------------------
 const updateLabels = {idle: 'Henüz denetlenmedi.', checking: 'Denetleniyor…', downloading: 'İndiriliyor ve doğrulanıyor…',
-  ready: 'Güncelleme indirildi ve doğrulandı.', current: 'Bu Mac güncel.', installing: 'Kuruluyor; Kumanda birazdan yeniden başlar.',
+  ready: 'Güncelleme indirildi ve doğrulandı.', current: 'Bu Mac güncel.', installing: 'Kuruluyor; PanelX birazdan yeniden başlar.',
   error: 'Denetlenemedi.'};
 
 function renderUpdate(state) {

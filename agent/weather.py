@@ -18,7 +18,7 @@ HOURS, DAYS = 12, 7
 
 
 def _get(url, params, timeout=8):
-    request = urllib.request.Request(f"{url}?{urllib.parse.urlencode(params)}", headers={"User-Agent": "Kumanda"})
+    request = urllib.request.Request(f"{url}?{urllib.parse.urlencode(params)}", headers={"User-Agent": "PanelX"})
     with urllib.request.urlopen(request, timeout=timeout) as response:
         data = response.read(LIMIT + 1)
     if len(data) > LIMIT:

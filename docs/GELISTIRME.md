@@ -1,8 +1,8 @@
-# Kumanda — geliştirici rehberi
+# PanelX — geliştirici rehberi
 
 *Mac’in kumandası, masandaki tablette.* Tanıtım ve kurulum için [README](../README.tr.md).
 
-Kumanda (geliştirme adıyla Yerel Panel), eski bir Android tableti aynı ağdaki bilgisayarlar için dokunmatik kontrol ve video paneline dönüştüren proje. İlk test cihazı Android 13 / LineageOS çalıştıran Samsung Galaxy Tab S 10.5 LTE (SM‑T805).
+PanelX (0.18.0’a kadar Kumanda, geliştirme adıyla Yerel Panel), eski bir Android tableti aynı ağdaki bilgisayarlar için dokunmatik kontrol ve video paneline dönüştüren proje. İlk test cihazı Android 13 / LineageOS çalıştıran Samsung Galaxy Tab S 10.5 LTE (SM‑T805).
 
 ## Proje yapısı
 
@@ -35,10 +35,10 @@ Proje MIT lisanslıdır ([LICENSE](../LICENSE)). Uygulamalarla birlikte dağıt�
 
 | Bileşen | Nerede | Lisans |
 | --- | --- | --- |
-| CPython 3.12 ([python-build-standalone](https://github.com/astral-sh/python-build-standalone) derlemesi) | Kumanda.app | PSF-2.0 (derleme: MPL-2.0) |
-| cryptography, cffi, pycparser | Kumanda.app | Apache-2.0 veya BSD-3-Clause, MIT-0, BSD-3-Clause |
-| ifaddr, psutil, qrcode, zeroconf, pip | Kumanda.app | MIT, BSD-3-Clause, BSD-3-Clause, LGPL-2.1-or-later, MIT |
-| [ZXing core](https://github.com/zxing/zxing) 3.5.3 | Kumanda.apk | Apache-2.0 |
+| CPython 3.12 ([python-build-standalone](https://github.com/astral-sh/python-build-standalone) derlemesi) | PanelX.app | PSF-2.0 (derleme: MPL-2.0) |
+| cryptography, cffi, pycparser | PanelX.app | Apache-2.0 veya BSD-3-Clause, MIT-0, BSD-3-Clause |
+| ifaddr, psutil, qrcode, zeroconf, pip | PanelX.app | MIT, BSD-3-Clause, BSD-3-Clause, LGPL-2.1-or-later, MIT |
+| [ZXing core](https://github.com/zxing/zxing) 3.5.3 | PanelX.apk | Apache-2.0 |
 
 Sürümler ve kaynak adresleriyle tam liste [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) dosyasında. Yeni bir bağımlılık eklendiğinde bu tabloyu ve o dosyayı güncelle.
 
@@ -60,7 +60,7 @@ Tablet, yönetim ekranı ve Mac uygulaması Türkçe, İngilizce, Almanca, Frans
 
 ### Mac uygulaması
 
-`packaging/macos/build.sh` komutu `dist/Kumanda-<sürüm>.dmg` (ve aynı içerikte bir `.zip`) üretir: **Kumanda.app**, tablet APK’sı (`Kumanda.apk`), `KURULUM.md` ve **Kumanda Kaldır.command**. Uygulama kendi Python’unu taşır (python-build-standalone CPython 3.12, Apple Silicon ve Intel, ajanın paketleriyle birlikte); Mac’te Python, Xcode veya internet gerekmez. `packaging/macos/prepare_runtime.sh` bu çalışma ortamlarını indirir, SHA256 ile doğrular ve paketleri kurar; derleme bunu kendisi çağırır, önbellek `build/python-runtime` (ya da `KUMANDA_RUNTIME_CACHE`). Arka plan servisi Python’u uygulamanın içindeki **Kumanda Agent** yardımcısı üzerinden başlatır; macOS izinleri ve Giriş Öğeleri bu yüzden **Kumanda** adıyla görünür, yardımcının imzası sürümden sürüme değişmediği için verilen izinler güncellemelerde korunur. Uygulama ilk açılışta ajanı ve Python’u `~/Library/Application Support/Kumanda` altına kurar, ajanı bir LaunchAgent olarak arka planda ve her girişte çalıştırır, yönetim ekranını izin sihirbazıyla açar. Sonraki açılışlarda yalnızca yönetim ekranını açar; paket daha yeni bir sürüm taşıyorsa önce kodu yeniler. Kimlik, TLS sertifikası ve eşleşmeler `~/.yerel-panel` içinde kaldığı için güncellemede tabletler yeniden eşleştirilmez. Elle çalıştırılmış bir ajanın kimliğini bu konuma taşımak için `python agent/migrate.py --state ESKİ.json --cert cert.pem --key key.pem` kullan; hedefte kimlik varsa hiçbir şeyin üzerine yazmaz.
+`packaging/macos/build.sh` komutu `dist/PanelX-<sürüm>.dmg` (ve aynı içerikte bir `.zip`) üretir: **PanelX.app**, tablet APK’sı (`PanelX.apk`), `KURULUM.md` ve **PanelX Kaldır.command**. Uygulama kendi Python’unu taşır (python-build-standalone CPython 3.12, Apple Silicon ve Intel, ajanın paketleriyle birlikte); Mac’te Python, Xcode veya internet gerekmez. `packaging/macos/prepare_runtime.sh` bu çalışma ortamlarını indirir, SHA256 ile doğrular ve paketleri kurar; derleme bunu kendisi çağırır, önbellek `build/python-runtime` (ya da `KUMANDA_RUNTIME_CACHE`). Arka plan servisi Python’u uygulamanın içindeki **PanelX Agent** yardımcısı üzerinden başlatır; macOS izinleri ve Giriş Öğeleri bu yüzden **PanelX** adıyla görünür, yardımcının imzası sürümden sürüme değişmediği için verilen izinler güncellemelerde korunur. Uygulama ilk açılışta ajanı ve Python’u `~/Library/Application Support/PanelX` altına kurar, ajanı bir LaunchAgent olarak arka planda ve her girişte çalıştırır, yönetim ekranını izin sihirbazıyla açar. Sonraki açılışlarda yalnızca yönetim ekranını açar; paket daha yeni bir sürüm taşıyorsa önce kodu yeniler. Kimlik, TLS sertifikası ve eşleşmeler `~/.yerel-panel` içinde kaldığı için güncellemede tabletler yeniden eşleştirilmez. Elle çalıştırılmış bir ajanın kimliğini bu konuma taşımak için `python agent/migrate.py --state ESKİ.json --cert cert.pem --key key.pem` kullan; hedefte kimlik varsa hiçbir şeyin üzerine yazmaz.
 
 Yönetim ekranındaki **Kurulum** bölümü Erişilebilirlik ve Otomasyon (System Events) izinlerini sırayla ister, izin verildiğini algılayınca kendiliğinden eşleştirme adımına geçer. Yerel Ağ izni tablet Wi-Fi ile ilk bağlandığında doğrulanır. Bölüm `#kurulum` adresiyle yeniden açılır.
 
@@ -145,7 +145,7 @@ Hook yalnızca Mac’in klavye ve faresi bir dakikadır kullanılmıyorsa devrey
 
 ## Şimdi çalıyor
 
-**Şimdi çalıyor** widget’ı Mac’te Müzik ya da Spotify’da çalan parçayı kapağı, sanatçı ve albümüyle gösterir; önceki, oynat/duraklat, sonraki düğmeleri ve sürüklenebilir ilerleme çubuğu oynatıcıyı doğrudan yönetir (`agent/nowplaying.py`, `/v1/media`, `/v1/media/art/<id>`). macOS sistem genelindeki “şimdi çalıyor” bilgisini yalnızca Apple imzalı uygulamalara açtığı için ajan iki oynatıcının kendi AppleScript sözlüğünü kullanır; bir uygulamaya yalnızca zaten çalışıyorsa (`lsappinfo`) sorulur, yani hiçbir şey açılmaz. İlk istekte macOS **Kumanda**’nın Müzik’i ya da Spotify’ı denetlemesi için bir kez izin ister. Kapaklar parçaya göre önbelleğe alınır; Spotify kapağı Spotify’ın görsel sunucusundan (`i.scdn.co`) indirilir. Tarayıcıda çalan içerik bu yolla okunamaz; onun için Touch Bar şeridi ve ses tuşları kalır.
+**Şimdi çalıyor** widget’ı Mac’te Müzik ya da Spotify’da çalan parçayı kapağı, sanatçı ve albümüyle gösterir; önceki, oynat/duraklat, sonraki düğmeleri ve sürüklenebilir ilerleme çubuğu oynatıcıyı doğrudan yönetir (`agent/nowplaying.py`, `/v1/media`, `/v1/media/art/<id>`). macOS sistem genelindeki “şimdi çalıyor” bilgisini yalnızca Apple imzalı uygulamalara açtığı için ajan iki oynatıcının kendi AppleScript sözlüğünü kullanır; bir uygulamaya yalnızca zaten çalışıyorsa (`lsappinfo`) sorulur, yani hiçbir şey açılmaz. İlk istekte macOS **PanelX**’in Müzik’i ya da Spotify’ı denetlemesi için bir kez izin ister. Kapaklar parçaya göre önbelleğe alınır; Spotify kapağı Spotify’ın görsel sunucusundan (`i.scdn.co`) indirilir. Tarayıcıda çalan içerik bu yolla okunamaz; onun için Touch Bar şeridi ve ses tuşları kalır.
 
 ## Hava durumu
 
@@ -158,6 +158,16 @@ Hook yalnızca Mac’in klavye ve faresi bir dakikadır kullanılmıyorsa devrey
 **Hızlı anahtarlar** (`agent/toggles.py`, `/v1/toggle`) sabit bir listedir: karanlık mod (System Events, Otomasyon izni), mikrofonu kapat/aç (giriş sesi 0’a iner, eski düzeye döner), uyku engeli (ajana bağlı bir `caffeinate -di`; ajan durursa kalkar), ekranı uyut (`pmset displaysleepnow`) ve kilitle (Ctrl-Cmd-Q, Erişilebilirlik izni). Tablet yalnızca bu listeden bir kimlik gönderir.
 
 **Mac pili** (`agent/power.py`) şarjı, şarj durumunu, kalan ya da dolmaya kalan süreyi, çekilen gücü, adaptör gücünü, döngü sayısını ve sağlığı gösterir; değerler `ioreg` ve saatte bir `system_profiler SPPowerDataType` ile yerelde okunur. Masaüstü Mac’lerde “pil yok” yazar.
+
+## Hava kalitesi, yapay zekâ kullanımı, Git depoları, açık uygulamalar
+
+**Hava kalitesi** Avrupa hava kalitesi endeksini (bant rengiyle), PM2,5, PM10, ozon, NO₂, ABD AQI, UV ve sonraki saatleri gösterir; veri Open-Meteo’dan Mac üzerinden gelir (`/v1/weather/air`), konum hava durumu widget’ıyla aynı pencereden seçilir.
+
+**Yapay zekâ kullanımı** (`agent/usage.py`) Claude Code’un `~/.claude/projects` ve Codex’in `~/.codex/sessions` günlüklerinden yalnızca token sayılarını ve zamanları okur; Claude yanıtları mesaj kimliğiyle bir kez sayılır, dosyalar kaldığı yerden okunur. Bugünün toplamı ve son 7 günün yığılmış çubuk grafiği görünür.
+
+**Git depoları** (`agent/repos.py`) yönetim ekranındaki **Git depoları** bölümünden eklenen (ev klasöründeki) depoların dalını, değişikliklerini, çakışmalarını, ileride/geride durumunu ve son commit’ini `git status` ve `git log -1` ile okur; uzak sunucuya bağlanmaz. Git yalnızca gerçekten kuruluysa çalıştırılır.
+
+**Açık uygulamalar** (`agent/apps.py`, `/v1/apps`, `/v1/apps/icon/<id>`) Dock’taki uygulamaları `lsappinfo` ile listeler, her birinin kendi simgesini `.icns` dosyasından PNG’ye çevirip önbelleğe alır; dokununca uygulama `open -b` ile öne gelir.
 
 ## Touch Bar
 

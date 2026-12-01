@@ -2,7 +2,7 @@
 
 Switches report their state: dark mode, microphone muted, keep awake. Actions do one thing: put the display to
 sleep, lock the screen. Like the Touch Bar keys, the tablet only names an item from this list; it never sends
-commands. Dark mode goes through System Events (the Automation permission Kumanda already asks for), locking the
+commands. Dark mode goes through System Events (the Automation permission PanelX already asks for), locking the
 screen sends its keyboard shortcut (Accessibility), the rest needs no permission.
 """
 import os

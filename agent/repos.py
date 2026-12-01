@@ -85,7 +85,7 @@ class Repos:
         with self.lock:
             self.wanted = time.monotonic()
             if self.thread is None or not self.thread.is_alive():
-                self.thread = threading.Thread(target=self._loop, name="kumanda-repos", daemon=True)
+                self.thread = threading.Thread(target=self._loop, name="panelx-repos", daemon=True)
                 self.thread.start()
             return self.cached
 

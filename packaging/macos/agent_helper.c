@@ -1,12 +1,12 @@
 /*
- * Kumanda Agent: starts the Python agent as its child so macOS attributes the agent to Kumanda.
+ * PanelX Agent: starts the Python agent as its child so macOS attributes the agent to PanelX.
  *
  * macOS asks for privacy permissions (Accessibility, Automation, Local Network) in the name of the
  * "responsible" process. Run directly, the agent is a Python interpreter and the prompts name Python.
- * Started from this small binary inside "Kumanda Agent.app", the interpreter stays the responsible
- * child of Kumanda, so the prompts and the Login Items list show Kumanda instead.
+ * Started from this small binary inside "PanelX Agent.app", the interpreter stays the responsible
+ * child of PanelX, so the prompts and the Login Items list show PanelX instead.
  *
- * Usage (from the LaunchAgent): Kumanda Agent <python> <arguments for python...>
+ * Usage (from the LaunchAgent): PanelX Agent <python> <arguments for python...>
  * Signals are passed to the child; the exit status is the child's.
  */
 #include <errno.h>
@@ -37,7 +37,7 @@ int main(int argc, char *argv[]) {
 
     int result = posix_spawn(&child, argv[1], NULL, NULL, &argv[1], environ);
     if (result != 0) {
-        fprintf(stderr, "Kumanda ajanı başlatılamadı: %s\n", strerror(result));
+        fprintf(stderr, "PanelX ajanı başlatılamadı: %s\n", strerror(result));
         return 70;
     }
     int status = 0;

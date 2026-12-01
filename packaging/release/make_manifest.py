@@ -4,7 +4,7 @@
       python3 packaging/release/make_manifest.py VERSION DMG APK OUTPUT_DIR
 
 The manifest names the release files with their sizes and SHA256 digests. Its Ed25519 signature goes to
-kumanda-update.json.sig (base64). Installed copies of Kumanda only act on a manifest whose signature matches the
+kumanda-update.json.sig (base64). Installed copies of PanelX only act on a manifest whose signature matches the
 public key in agent/updater.py, so the private key must stay a GitHub secret.
 """
 import base64

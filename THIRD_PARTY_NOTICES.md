@@ -1,11 +1,11 @@
 # Third-party software
 
-Kumanda itself is released under the [MIT license](LICENSE). The Mac app and the tablet app also ship the
+PanelX itself is released under the [MIT license](LICENSE). The Mac app and the tablet app also ship the
 components below, each under its own license. They are included unmodified.
 
-## Mac app (Kumanda.app)
+## Mac app (PanelX.app)
 
-Kumanda.app carries a Python runtime for Apple Silicon and Intel in `Contents/Resources/runtime/`, with these
+PanelX.app carries a Python runtime for Apple Silicon and Intel in `Contents/Resources/runtime/`, with these
 packages installed from PyPI (see `agent/requirements.txt` and `agent/requirements-wifi.txt`).
 
 | Component | Version | License | Source |
@@ -28,7 +28,7 @@ are in `lib/python3.12/LICENSE.txt` inside each runtime folder. Every package ke
 zeroconf is used as a separate, unmodified library; it can be replaced with another build of the same version
 by swapping its folder in `site-packages`.
 
-## Tablet app (Kumanda.apk)
+## Tablet app (PanelX.apk)
 
 | Component | Version | License | Source |
 | --- | --- | --- | --- |
@@ -51,5 +51,5 @@ The Android SDK, its build tools and a JDK are used to build the APK and are not
 
 Mac, macOS, MacBook Pro, Touch Bar, Finder, Safari, Music and Keynote are trademarks of Apple Inc. Claude and
 Claude Code are trademarks of Anthropic. Codex and ChatGPT are trademarks of OpenAI. Other product names belong
-to their owners. They are named only to describe compatibility; Kumanda is an independent project and is not
+to their owners. They are named only to describe compatibility; PanelX is an independent project and is not
 affiliated with or endorsed by any of these companies.

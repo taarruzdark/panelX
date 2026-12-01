@@ -1,10 +1,12 @@
 <p align="center">
-  <img src="packaging/brand/kumanda-1024.png" width="112" alt="Icône de Kumanda">
+  <img src="packaging/brand/panelx-1024.png" width="112" alt="Icône de PanelX">
 </p>
 
-<h1 align="center">Kumanda</h1>
+<h1 align="center">PanelX</h1>
 
 <p align="center"><b>La télécommande de votre Mac, sur la tablette posée sur votre bureau.</b></p>
+
+<p align="center"><sub>PanelX s’appelait Kumanda jusqu’à la version 0.18.0.</sub></p>
 
 <p align="center">
   <a href="README.md">English</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.de.md">Deutsch</a> · <b>Français</b> · <a href="README.es.md">Español</a>
@@ -17,7 +19,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-blue" alt="Licence MIT"></a>
 </p>
 
-Kumanda transforme une vieille tablette Android en panneau tactile pour votre Mac : jauges système en direct, une
+PanelX transforme une vieille tablette Android en panneau tactile pour votre Mac : jauges système en direct, une
 Touch Bar qui suit l’app que vous utilisez, vos sessions Claude Code et Codex avec leur quota restant, touches
 multimédia, raccourcis, horloges, minuteurs et plus encore. Tout reste sur votre propre réseau : la tablette ne parle
 qu’au Mac auquel elle est associée, par une connexion chiffrée.
@@ -26,7 +28,7 @@ qu’au Mac auquel elle est associée, par une connexion chiffrée.
 
 ## ✨ La Touch Bar, de retour sur votre bureau
 
-Vous vous souvenez de la Touch Bar des anciens MacBook Pro ? Kumanda la ramène sous forme de large bande sur la
+Vous vous souvenez de la Touch Bar des anciens MacBook Pro ? PanelX la ramène sous forme de large bande sur la
 tablette, et elle fonctionne de la même manière : **les touches changent d’elles-mêmes selon l’app au premier plan
 sur votre Mac.** Dans Safari, vous avez Précédent, Suivant, Actualiser et Nouvel onglet ; dans Terminal, Effacer,
 ^C et la commande précédente ; dans Musique, la bande devient une télécommande multimédia. Les touches de volume
@@ -60,13 +62,13 @@ restent à droite, comme sur l’original.
   réponse où vous choisissez une réponse ou écrivez la vôtre. Dès que vous revenez au clavier, le terminal reprend
   la main.
 - **Quota restant :** l’utilisation restante de Claude et Codex sur les fenêtres de 5 heures et hebdomadaire,
-  actualisée chaque minute, avec le temps avant chaque réinitialisation. Kumanda lit les valeurs fournies par les
+  actualisée chaque minute, avec le temps avant chaque réinitialisation. PanelX lit les valeurs fournies par les
   outils eux-mêmes et ne consomme aucun jeton.
 
 ## 🧩 Pages et widgets
 
 Balayez entre les pages. Chaque page est une grille de 12 × 6 que vous organisez directement sur la tablette :
-glissez pour déplacer, tirez le coin pour redimensionner, choisissez parmi 41 widgets ou des modèles prêts à
+glissez pour déplacer, tirez le coin pour redimensionner, choisissez parmi 45 widgets ou des modèles prêts à
 l’emploi.
 
 <table>
@@ -100,15 +102,21 @@ l’emploi.
   <tr>
     <td colspan="2" align="center">Centre de contrôle : raccourcis rapides, batterie du Mac, en cours de lecture, volume, soleil et lune</td>
   </tr>
+  <tr>
+    <td colspan="2"><img src="docs/images/developer.png" alt="Page Développeur"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">Développeur : utilisation de l’IA sur la semaine, dépôts Git, apps ouvertes et quota restant</td>
+  </tr>
 </table>
 
 | Groupe | Widgets |
 | --- | --- |
 | Temps | Horloge, horloge analogique, horloge en mots, horloges mondiales, calendrier, soleil et lune, progression du temps, compte à rebours, minuteur rapide, Pomodoro, chronomètre |
-| Ordinateur | Jauges circulaires, graphiques processeur et réseau, mémoire et volumes, matériel, processus, volume sonore, conteneurs Docker, batteries des appareils, batterie du Mac, raccourcis rapides (mode sombre, micro, empêcher la veille, éteindre l’écran, verrouiller), ordinateurs, raccourcis, en cours de lecture, vidéo, Touch Bar |
-| IA | Sessions Claude Code et Codex, quota restant |
+| Ordinateur | Jauges circulaires, graphiques processeur et réseau, mémoire et volumes, matériel, processus, volume sonore, conteneurs Docker, batteries des appareils, batterie du Mac, raccourcis rapides (mode sombre, micro, empêcher la veille, éteindre l’écran, verrouiller), ordinateurs, raccourcis, apps ouvertes (avec leurs propres icônes), dépôts Git, en cours de lecture, vidéo, Touch Bar |
+| IA | Sessions Claude Code et Codex, quota restant, utilisation du jour et de la semaine |
 | Personnel | Note, liste de contrôle, compteur, exercice de respiration, batterie de la tablette, titre |
-| Météo, données et maison | Météo (maintenant, heure par heure, 7 jours, lever et coucher du soleil), valeurs de webhook, Home Assistant |
+| Météo, données et maison | Météo (maintenant, heure par heure, 7 jours, lever et coucher du soleil), qualité de l’air, valeurs de webhook, Home Assistant |
 
 Également : vidéos depuis la tablette, depuis un dossier du Mac (en streaming, jamais copiées), YouTube ou toute
 page web ; plusieurs ordinateurs associés entre lesquels basculer ; et cinq langues (English, Türkçe, Deutsch,
@@ -116,22 +124,22 @@ Français, Español).
 
 ## 🚀 Installation
 
-1. Téléchargez **Kumanda-x.y.z.dmg** depuis la [dernière version](https://github.com/taarruzdark/panelX/releases/latest),
-   glissez **Kumanda** dans Applications et ouvrez-le. Il embarque son propre Python : rien d’autre n’est nécessaire.
+1. Téléchargez **PanelX-x.y.z.dmg** depuis la [dernière version](https://github.com/taarruzdark/panelX/releases/latest),
+   glissez **PanelX** dans Applications et ouvrez-le. Il embarque son propre Python : rien d’autre n’est nécessaire.
 2. La page de configuration vous guide pour les autorisations macOS (Accessibilité et Automatisation, affichées sous
-   le nom **Kumanda**) et avance d’elle-même dès que chacune est accordée.
-3. Installez **Kumanda-x.y.z.apk** sur la tablette (Android 7 ou plus récent), puis associez-la en scannant le code
+   le nom **PanelX**) et avance d’elle-même dès que chacune est accordée.
+3. Installez **PanelX-x.y.z.apk** sur la tablette (Android 7 ou plus récent), puis associez-la en scannant le code
    QR de la page de configuration.
 
-Kumanda tourne en arrière-plan et démarre à l’ouverture de session. Rouvrez l’app quand vous voulez la page de
+PanelX tourne en arrière-plan et démarre à l’ouverture de session. Rouvrez l’app quand vous voulez la page de
 gestion.
 
-> Kumanda n’est pas encore notarisé par Apple. Si macOS refuse de l’ouvrir la première fois, faites un clic droit
+> PanelX n’est pas encore notarisé par Apple. Si macOS refuse de l’ouvrir la première fois, faites un clic droit
 > sur l’app, choisissez **Ouvrir**, puis confirmez.
 
 ## 🔄 Mises à jour automatiques
 
-Kumanda suit les versions publiées de ce dépôt. Le Mac vérifie une minute après le démarrage puis toutes les six
+PanelX suit les versions publiées de ce dépôt. Le Mac vérifie une minute après le démarrage puis toutes les six
 heures, contrôle la signature Ed25519 et les empreintes des fichiers de chaque version, et se met à jour en
 arrière-plan. La tablette ne va jamais sur Internet : elle reçoit le nouvel APK du Mac et l’installe après votre
 confirmation. La vérification et l’installation se désactivent sous **Mises à jour** sur la page de gestion.
@@ -152,7 +160,7 @@ Le guide du développeur (en turc) couvre l’agent, la compilation Android sans
 publication : [docs/GELISTIRME.md](docs/GELISTIRME.md). En bref :
 
 ```bash
-packaging/macos/build.sh   # Kumanda.app, DMG et ZIP dans dist/
+packaging/macos/build.sh   # PanelX.app, DMG et ZIP dans dist/
 android/build.sh           # APK de la tablette (JDK, SDK Android 35 et ZXing core requis)
 ```
 
@@ -165,5 +173,5 @@ ZXing ; chacun conserve sa propre licence. La liste complète, avec licences et 
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Mac, Touch Bar et les autres noms de produits Apple sont des marques d’Apple Inc. ; Claude est une marque
-d’Anthropic ; Codex et ChatGPT sont des marques d’OpenAI. Kumanda est un projet indépendant, sans lien avec ces
+d’Anthropic ; Codex et ChatGPT sont des marques d’OpenAI. PanelX est un projet indépendant, sans lien avec ces
 entreprises.

@@ -38,7 +38,7 @@ if [[ -n "${KUMANDA_KEYSTORE:-}" ]]; then
 else
   if [[ ! -f build/debug.jks ]]; then
     "$JAVA_HOME/bin/keytool" -genkeypair -keystore build/debug.jks -storepass android \
-      -keypass android -alias androiddebugkey -dname 'CN=Kumanda Debug' \
+      -keypass android -alias androiddebugkey -dname 'CN=PanelX Debug' \
       -keyalg RSA -keysize 2048 -validity 3650
   fi
   "$ANDROID_BUILD_TOOLS/apksigner" sign --ks build/debug.jks --ks-pass pass:android \

@@ -24,6 +24,22 @@ def _run(args, timeout=4):
     return result.stdout
 
 
+def icon_png(bundle, target):
+    """Writes the app's own icon (from its .icns) as a small PNG; False when the app has none."""
+    try:
+        info = plistlib.loads((Path(bundle) / "Contents" / "Info.plist").read_bytes())
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        return False
+    names = [str(info.get(key) or "") for key in ("CFBundleIconFile", "CFBundleIconName")]
+    resources = Path(bundle) / "Contents" / "Resources"
+    for name in filter(None, names):
+        source = resources / (name if name.endswith(".icns") else name + ".icns")
+        if source.exists():
+            _run(["/usr/bin/sips", "-s", "format", "png", "-Z", str(ICON_SIZE), str(source), "--out", str(target)], timeout=10)
+            return target.exists() and target.stat().st_size > 0
+    return False
+
+
 def _field(text, name):
     match = re.search(rf'{name}="([^"]*)"', text)
     return match.group(1) if match else ""
@@ -69,17 +85,9 @@ class Apps:
 
     def _make_icon(self, icon, bundle):
         try:
-            info = plistlib.loads((bundle / "Contents" / "Info.plist").read_bytes())
-            name = str(info.get("CFBundleIconFile") or info.get("CFBundleIconName") or "")
-            if not name:
-                return
-            source = bundle / "Contents" / "Resources" / (name if name.endswith(".icns") else name + ".icns")
-            if not source.exists():
-                return
             self.icon_dir.mkdir(parents=True, exist_ok=True)
             target = self.icon_dir / f"{icon}.png"
-            _run(["/usr/bin/sips", "-s", "format", "png", "-Z", str(ICON_SIZE), str(source), "--out", str(target)], timeout=10)
-            if target.exists() and target.stat().st_size > 0:
+            if icon_png(bundle, target):
                 with self.lock:
                     self.icons[icon] = target
                     self.cached = None

@@ -2,7 +2,7 @@
 
 macOS keeps its system-wide "now playing" information for Apple-signed apps, so this module asks the two players
 that publish their own AppleScript dictionaries. Each app is only asked while it is already running (checked with
-lsappinfo), so nothing is launched. The first request makes macOS ask once whether Kumanda may control the app.
+lsappinfo), so nothing is launched. The first request makes macOS ask once whether PanelX may control the app.
 Sampling runs only while a tablet asked within the last minute.
 
 Cover art: Music hands over the image bytes; Spotify gives an image address on its own CDN (i.scdn.co), which the
@@ -89,7 +89,7 @@ class NowPlaying:
         with self.lock:
             self.wanted = time.monotonic()
             if self.thread is None or not self.thread.is_alive():
-                self.thread = threading.Thread(target=self._loop, name="kumanda-nowplaying", daemon=True)
+                self.thread = threading.Thread(target=self._loop, name="panelx-nowplaying", daemon=True)
                 self.thread.start()
             return dict(self.data) if self.data else None
 
@@ -157,7 +157,7 @@ close access f''', timeout=8)
             else:
                 if not re.fullmatch(r"https://i\.scdn\.co/image/[A-Za-z0-9]+", hint):
                     return
-                request = urllib.request.Request(hint, headers={"User-Agent": "Kumanda"})
+                request = urllib.request.Request(hint, headers={"User-Agent": "PanelX"})
                 with urllib.request.urlopen(request, timeout=8) as response:
                     data = response.read(ART_LIMIT + 1)
                 if len(data) > ART_LIMIT:

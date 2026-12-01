@@ -57,7 +57,7 @@ final class TabletUpdate {
         params.setAppPackageName(activity.getPackageName());
         int id = installer.createSession(params);
         try (PackageInstaller.Session session = installer.openSession(id)) {
-            try (OutputStream out = session.openWrite("kumanda.apk", 0, apk.length)) {
+            try (OutputStream out = session.openWrite("panelx.apk", 0, apk.length)) {
                 out.write(apk);
                 session.fsync(out);
             }

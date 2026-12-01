@@ -1,4 +1,4 @@
-"""Follows Kumanda releases on GitHub and installs them.
+"""Follows PanelX releases on GitHub and installs them.
 
 Every release carries ``kumanda-update.json`` and its Ed25519 signature ``kumanda-update.json.sig``. Nothing is
 trusted until that signature checks out against the public key below, whose private half only the project's
@@ -26,7 +26,7 @@ REPOSITORY = os.environ.get("KUMANDA_UPDATE_REPOSITORY", "taarruzdark/panelX")
 PUBLIC_KEY = "WgUUzte8fOcDdNIl/zyPidynpl9PB+MghWrP1fqAgNY="
 MANIFEST, SIGNATURE = "kumanda-update.json", "kumanda-update.json.sig"
 FIRST_CHECK, INTERVAL = 60, 6 * 3600
-USER_AGENT = "Kumanda-Updater"
+USER_AGENT = "PanelX-Updater"
 AGENT = Path(__file__).resolve().parent
 
 
@@ -147,7 +147,7 @@ class Updater:
 
     def start(self):
         if self.thread is None:
-            self.thread = threading.Thread(target=self._loop, name="kumanda-updater", daemon=True)
+            self.thread = threading.Thread(target=self._loop, name="panelx-updater", daemon=True)
             self.thread.start()
 
     def _loop(self):
@@ -229,7 +229,7 @@ class Updater:
     # ---- installing on this Mac ------------------------------------------------------------
 
     def app_bundle(self):
-        """Where Kumanda.app lives; the launcher records it. None in a development checkout."""
+        """Where PanelX.app lives; the launcher records it. None in a development checkout."""
         try:
             path = Path((AGENT.parents[1] / "app-bundle").read_text(encoding="utf-8").strip())
         except (OSError, IndexError):
@@ -268,18 +268,22 @@ info = plistlib.loads(subprocess.run(["/usr/bin/hdiutil", "attach", "-nobrowse",
                                      check=True, capture_output=True).stdout)
 mount = next(e["mount-point"] for e in info["system-entities"] if e.get("mount-point"))
 try:
-    source = Path(mount) / "Kumanda.app"
-    staged = bundle.with_name(bundle.name + ".update")
+    # The app in the image may have a new name (Kumanda became PanelX); it takes that name in the same folder.
+    source = next(p for p in sorted(Path(mount).iterdir()) if p.suffix == ".app")
+    target = bundle.with_name(source.name)
+    staged = target.with_name(target.name + ".update")
     shutil.rmtree(staged, ignore_errors=True)
     subprocess.run(["/usr/bin/ditto", str(source), str(staged)], check=True)
     old = bundle.with_name(bundle.name + ".old")
     shutil.rmtree(old, ignore_errors=True)
     bundle.rename(old)
-    staged.rename(bundle)
+    if target.exists():
+        shutil.rmtree(target)
+    staged.rename(target)
     shutil.rmtree(old, ignore_errors=True)
 finally:
     subprocess.run(["/usr/bin/hdiutil", "detach", "-quiet", mount])
 # The new app installs its code and restarts the background service; -g keeps it in the background.
-subprocess.run(["/usr/bin/open", "-g", str(bundle), "--args", "--no-page"], check=True)
+subprocess.run(["/usr/bin/open", "-g", str(target), "--args", "--no-page"], check=True)
 print("tamam", flush=True)
 '''

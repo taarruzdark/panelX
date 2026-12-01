@@ -1,4 +1,4 @@
-"""Claude Code hook for Kumanda (formerly Yerel Panel): lets the paired tablet answer while you are away from the Mac.
+"""Claude Code hook for PanelX (formerly Yerel Panel): lets the paired tablet answer while you are away from the Mac.
 
 Usage (written into ~/.claude/settings.json by the management page):
     python yerel_panel_claude_hook.py permission|stop|prompt|tool /path/to/claude-hook.json
@@ -110,7 +110,7 @@ def main():
                 call(config, "cancel", {"id": ident}, timeout=3)
         if answer and isinstance(answer.get("allow"), bool):
             decision = {"behavior": "allow"} if answer["allow"] else {
-                "behavior": "deny", "message": "Kullanıcı Kumanda tabletinden reddetti."}
+                "behavior": "deny", "message": "Kullanıcı PanelX tabletinden reddetti."}
             print(json.dumps({"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": decision}}))
         return
 
@@ -127,7 +127,7 @@ def main():
             if answer is None:
                 call(config, "cancel", {"id": ident}, timeout=3)
         if answer and isinstance(answer.get("reply"), str) and answer["reply"].strip():
-            print(json.dumps({"decision": "block", "reason": "Kullanıcının Kumanda tabletinden cevabı: "
+            print(json.dumps({"decision": "block", "reason": "Kullanıcının PanelX tabletinden cevabı: "
                               + answer["reply"].strip()}, ensure_ascii=False))
 
 

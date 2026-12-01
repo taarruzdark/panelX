@@ -1,10 +1,12 @@
 <p align="center">
-  <img src="packaging/brand/kumanda-1024.png" width="112" alt="Kumanda simgesi">
+  <img src="packaging/brand/panelx-1024.png" width="112" alt="PanelX simgesi">
 </p>
 
-<h1 align="center">Kumanda</h1>
+<h1 align="center">PanelX</h1>
 
 <p align="center"><b>Mac’in kumandası, masandaki tablette.</b></p>
+
+<p align="center"><sub>PanelX’in 0.18.0 sürümüne kadarki adı Kumanda’ydı.</sub></p>
 
 <p align="center">
   <a href="README.md">English</a> · <b>Türkçe</b> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a>
@@ -17,7 +19,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/lisans-MIT-blue" alt="MIT lisansı"></a>
 </p>
 
-Kumanda eski bir Android tableti Mac’in için dokunmatik bir panele dönüştürür: canlı sistem göstergeleri, kullandığın
+PanelX eski bir Android tableti Mac’in için dokunmatik bir panele dönüştürür: canlı sistem göstergeleri, kullandığın
 uygulamaya göre değişen bir Touch Bar, kalan kotalarıyla birlikte Claude Code ve Codex oturumların, medya tuşları,
 kısayollar, saatler, zamanlayıcılar ve daha fazlası. Her şey kendi ağında kalır: tablet yalnızca eşleştiği Mac’le,
 şifreli bir bağlantı üzerinden konuşur.
@@ -26,7 +28,7 @@ kısayollar, saatler, zamanlayıcılar ve daha fazlası. Her şey kendi ağında
 
 ## ✨ Touch Bar yeniden masanda
 
-Eski MacBook Pro’lardaki Touch Bar’ı hatırlıyor musun? Kumanda onu tablette geniş bir şerit olarak geri getirir ve
+Eski MacBook Pro’lardaki Touch Bar’ı hatırlıyor musun? PanelX onu tablette geniş bir şerit olarak geri getirir ve
 aynı mantıkla çalışır: **tuşlar Mac’te öndeki uygulamaya göre kendiliğinden değişir.** Safari’ye geçince Geri,
 İleri, Yenile ve Yeni sekme; Terminal’e geçince Temizle, ^C ve önceki komut gelir; Müzik’i açınca şerit bir medya
 kumandasına döner. Ses tuşları tıpkı orijinalindeki gibi sağda durur.
@@ -62,7 +64,7 @@ kumandasına döner. Ses tuşları tıpkı orijinalindeki gibi sağda durur.
 ## 🧩 Sayfalar ve widget’lar
 
 Sayfalar arasında parmağınla kaydır. Her sayfa tabletin kendisinde düzenlediğin 12 × 6 bir ızgaradır: sürükleyerek
-taşı, köşesinden çekerek boyutlandır, 41 widget’tan ya da hazır şablonlardan seç.
+taşı, köşesinden çekerek boyutlandır, 45 widget’tan ya da hazır şablonlardan seç.
 
 <table>
   <tr>
@@ -95,15 +97,21 @@ taşı, köşesinden çekerek boyutlandır, 41 widget’tan ya da hazır şablon
   <tr>
     <td colspan="2" align="center">Kontrol merkezi: hızlı anahtarlar, Mac pili, şimdi çalıyor, ses, güneş ve ay</td>
   </tr>
+  <tr>
+    <td colspan="2"><img src="docs/images/developer.png" alt="Geliştirici sayfası"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">Geliştirici: haftalık yapay zekâ kullanımı, Git depoları, açık uygulamalar ve kalan kota</td>
+  </tr>
 </table>
 
 | Grup | Widget’lar |
 | --- | --- |
 | Zaman | Saat, analog saat, kelime saati, dünya saatleri, takvim, güneş ve ay, zaman ilerlemesi, geri sayım, hızlı zamanlayıcı, Pomodoro, kronometre |
-| Bilgisayar | Halka göstergeler, işlemci ve ağ grafikleri, bellek ve diskler, donanım, süreçler, ses düzeyi, Docker konteynerleri, cihaz pilleri, Mac pili, hızlı anahtarlar (karanlık mod, mikrofon, uyku engeli, ekranı uyut, kilitle), bilgisayarlar, kısayollar, şimdi çalıyor, video, Touch Bar |
-| Yapay zekâ | Claude Code ve Codex oturumları, kalan kota |
+| Bilgisayar | Halka göstergeler, işlemci ve ağ grafikleri, bellek ve diskler, donanım, süreçler, ses düzeyi, Docker konteynerleri, cihaz pilleri, Mac pili, hızlı anahtarlar (karanlık mod, mikrofon, uyku engeli, ekranı uyut, kilitle), bilgisayarlar, kısayollar, açık uygulamalar (kendi simgeleriyle), Git depoları, şimdi çalıyor, video, Touch Bar |
+| Yapay zekâ | Claude Code ve Codex oturumları, kalan kota, bugünkü ve haftalık kullanım |
 | Kişisel | Not, kontrol listesi, sayaç, nefes egzersizi, tablet pili, başlık |
-| Hava, veri ve ev | Hava durumu (şimdi, saatlik, 7 gün, gün doğumu ve batımı), webhook değerleri, Home Assistant |
+| Hava, veri ve ev | Hava durumu (şimdi, saatlik, 7 gün, gün doğumu ve batımı), hava kalitesi, webhook değerleri, Home Assistant |
 
 Ayrıca: tabletteki, Mac’teki bir klasördeki (kopyalanmadan akış olarak), YouTube’daki ya da herhangi bir web
 sayfasındaki videolar; arasında geçiş yapabileceğin birden fazla eşleşmiş bilgisayar; ve beş dil (English, Türkçe,
@@ -111,21 +119,21 @@ Deutsch, Français, Español).
 
 ## 🚀 Kurulum
 
-1. [Son sürümden](https://github.com/taarruzdark/panelX/releases/latest) **Kumanda-x.y.z.dmg** dosyasını indir,
-   **Kumanda**’yı Uygulamalar klasörüne sürükle ve aç. Kendi Python’unu taşıdığı için başka bir şey gerekmez.
-2. Kurulum sayfası macOS izinlerinde (Erişilebilirlik ve Otomasyon, **Kumanda** adıyla) sana yol gösterir ve her
+1. [Son sürümden](https://github.com/taarruzdark/panelX/releases/latest) **PanelX-x.y.z.dmg** dosyasını indir,
+   **PanelX**’i Uygulamalar klasörüne sürükle ve aç. Kendi Python’unu taşıdığı için başka bir şey gerekmez.
+2. Kurulum sayfası macOS izinlerinde (Erişilebilirlik ve Otomasyon, **PanelX** adıyla) sana yol gösterir ve her
    izin verildiğinde kendiliğinden ilerler.
-3. **Kumanda-x.y.z.apk** dosyasını tablete kur (Android 7 veya üzeri), sonra kurulum sayfasındaki QR kodunu okutarak
+3. **PanelX-x.y.z.apk** dosyasını tablete kur (Android 7 veya üzeri), sonra kurulum sayfasındaki QR kodunu okutarak
    eşleştir.
 
-Kumanda arka planda çalışır ve oturum açtığında başlar. Yönetim ekranı için uygulamayı yeniden açman yeterli.
+PanelX arka planda çalışır ve oturum açtığında başlar. Yönetim ekranı için uygulamayı yeniden açman yeterli.
 
-> Kumanda henüz Apple tarafından onaylanmadı (notarization). macOS ilk açılışta izin vermezse uygulamaya sağ tıkla,
+> PanelX henüz Apple tarafından onaylanmadı (notarization). macOS ilk açılışta izin vermezse uygulamaya sağ tıkla,
 > **Aç**’ı seç ve onayla.
 
 ## 🔄 Otomatik güncelleme
 
-Kumanda bu deponun sürümlerini takip eder. Mac açılıştan bir dakika sonra ve altı saatte bir denetler, her sürümün
+PanelX bu deponun sürümlerini takip eder. Mac açılıştan bir dakika sonra ve altı saatte bir denetler, her sürümün
 Ed25519 imzasını ve dosya özetlerini doğrular, kendini arka planda günceller. Tablet internete hiç çıkmaz: yeni
 APK’yı Mac’ten alır ve sen onayladıktan sonra kurar. Denetleme ve kurma yönetim ekranındaki **Güncellemeler**
 bölümünden kapatılabilir.
@@ -146,7 +154,7 @@ Ajan, Gradle’sız Android derlemesi, paketleme ve sürüm iş akışı gelişt
 [docs/GELISTIRME.md](docs/GELISTIRME.md). Kısaca:
 
 ```bash
-packaging/macos/build.sh   # dist/ içinde Kumanda.app, DMG ve ZIP
+packaging/macos/build.sh   # dist/ içinde PanelX.app, DMG ve ZIP
 android/build.sh           # tablet APK’sı (JDK, Android 35 SDK ve ZXing core gerekir)
 ```
 
@@ -159,4 +167,4 @@ taşır; her biri kendi lisansıyla gelir. Lisansları ve kaynaklarıyla tam lis
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) dosyasında.
 
 Mac, Touch Bar ve diğer Apple ürün adları Apple Inc.’in, Claude Anthropic’in, Codex ve ChatGPT OpenAI’ın ticari
-markalarıdır. Kumanda bağımsız bir projedir ve bu şirketlerin hiçbiriyle bağlantılı değildir.
+markalarıdır. PanelX bağımsız bir projedir ve bu şirketlerin hiçbiriyle bağlantılı değildir.

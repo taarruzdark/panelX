@@ -1,26 +1,26 @@
 #!/bin/bash
-# Kumanda.app entry point.
-# First open: copies the agent and the bundled Python into ~/Library/Application Support/Kumanda and
+# PanelX.app entry point.
+# First open: copies the agent and the bundled Python into ~/Library/Application Support/PanelX and
 # registers a per-user LaunchAgent so the agent runs in the background and at every login.
 # Later opens: updates the code if this app carries a newer version, makes sure the agent runs, opens the admin page.
 # Identity, TLS certificate and pairings live in ~/.yerel-panel and are never touched here, so updates keep pairings.
 set -u
 
 RESOURCES="$(cd "$(dirname "$0")/../Resources" && pwd)"
-BASE="${YEREL_PANEL_HOME:-$HOME/Library/Application Support/Kumanda}"
+BASE="${YEREL_PANEL_HOME:-$HOME/Library/Application Support/PanelX}"
 APP="$BASE/app"
 VENV="$BASE/venv"
-LOGS="${YEREL_PANEL_LOGS:-$HOME/Library/Logs/Kumanda}"
+LOGS="${YEREL_PANEL_LOGS:-$HOME/Library/Logs/PanelX}"
 LABEL="tr.yerelpanel.agent"
 PLIST="${YEREL_PANEL_PLIST:-$HOME/Library/LaunchAgents/$LABEL.plist}"
 ADMIN="http://127.0.0.1:8766"
-VIDEOS="${YEREL_PANEL_VIDEOS:-$HOME/Movies/Kumanda}"
+VIDEOS="${YEREL_PANEL_VIDEOS:-$HOME/Movies/PanelX}"
 # Test switches (development only): YEREL_PANEL_STATE puts the identity elsewhere, YEREL_PANEL_NO_LAUNCHD runs the
 # agent as a plain background process instead of a LaunchAgent, YEREL_PANEL_NO_OPEN skips opening the browser.
 STATE="${YEREL_PANEL_STATE:-}"
-# The service runs Python through this helper so macOS names Kumanda, not Python, in permission prompts.
-HELPER_SOURCE="$RESOURCES/../Helpers/Kumanda Agent.app"
-HELPER="$BASE/Kumanda Agent.app"
+# The service runs Python through this helper so macOS names PanelX, not Python, in permission prompts.
+HELPER_SOURCE="$RESOURCES/../Helpers/PanelX Agent.app"
+HELPER="$BASE/PanelX Agent.app"
 # Python carried inside the app for this Mac's architecture; development builds without it fall back to a venv.
 RUNTIME_SOURCE="$RESOURCES/runtime/$(/usr/bin/uname -m)/python"
 RUNTIME="$BASE/python"
@@ -49,6 +49,29 @@ PY
   fi
 }
 
+# PanelX was called Kumanda before 0.18.0. Its folders move once to the new names, and a link stays at each old
+# path for anything that still points there (Claude Code hooks, an older LaunchAgent until it is rewritten).
+move_once() {  # old new
+  if [ -d "$1" ] && [ ! -L "$1" ] && [ ! -e "$2" ]; then
+    mkdir -p "$(dirname "$2")" && mv "$1" "$2" && ln -s "$2" "$1"
+  fi
+}
+if [ -z "${YEREL_PANEL_HOME:-}" ] && [ -d "$HOME/Library/Application Support/Kumanda" ] \
+    && [ ! -L "$HOME/Library/Application Support/Kumanda" ] && [ ! -e "$BASE" ]; then
+  /bin/launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null  # the running agent lives in the old folder
+  move_once "$HOME/Library/Application Support/Kumanda" "$BASE"
+  rm -rf "$BASE/Kumanda Agent.app"
+fi
+[ -z "${YEREL_PANEL_LOGS:-}" ] && move_once "$HOME/Library/Logs/Kumanda" "$LOGS"
+[ -z "${YEREL_PANEL_VIDEOS:-}" ] && move_once "$HOME/Movies/Kumanda" "$VIDEOS"
+# A Kumanda.app left in Applications by a manual install goes to the Trash (it is this same app, renamed).
+OLD_APP="/Applications/Kumanda.app"
+THIS_APP="$(cd "$RESOURCES/../.." && pwd)"
+if [ -d "$OLD_APP" ] && [ "$OLD_APP" != "$THIS_APP" ] \
+    && [ "$(/usr/bin/defaults read "$OLD_APP/Contents/Info" CFBundleIdentifier 2>/dev/null)" = "tr.yerelpanel.mac" ]; then
+  mv "$OLD_APP" "$HOME/.Trash/Kumanda $(date '+%Y%m%d-%H%M%S').app" 2>/dev/null
+fi
+
 mkdir -p "$BASE" "$LOGS"
 # The updater finds the app here to replace it with a newer release.
 (cd "$RESOURCES/../.." && pwd) > "$BASE/app-bundle"
@@ -65,7 +88,7 @@ message() {
   case "$LANGUAGE" in
     tr)
       case "$1" in
-        no_python) printf 'Python 3.9 veya üzeri bulunamadı. python.org adresinden Python’u ya da Terminal’de '\''xcode-select --install'\'' ile Apple geliştirici araçlarını kur, sonra Kumanda’yı yeniden aç.' "${2:-}" ;;
+        no_python) printf 'Python 3.9 veya üzeri bulunamadı. python.org adresinden Python’u ya da Terminal’de '\''xcode-select --install'\'' ile Apple geliştirici araçlarını kur, sonra PanelX’i yeniden aç.' "${2:-}" ;;
         first) printf 'İlk kurulum yapılıyor. Bu bir dakika sürebilir.' "${2:-}" ;;
         update) printf 'Sürüm %s kuruluyor.' "${2:-}" ;;
         copy) printf 'Dosyalar kopyalanamadı.' "${2:-}" ;;
@@ -73,12 +96,12 @@ message() {
         pip) printf 'Python paketleri kurulamadı. İlk kurulum için internet bağlantısı gerekebilir.' "${2:-}" ;;
         plist) printf 'Arka plan servisi yazılamadı.' "${2:-}" ;;
         start) printf 'Arka plan servisi başlatılamadı.' "${2:-}" ;;
-        not_running) printf 'Ajan başlamadı. Başka bir Kumanda kopyası 8766 portunu kullanıyor olabilir.' "${2:-}" ;;
+        not_running) printf 'Ajan başlamadı. Başka bir PanelX kopyası 8766 portunu kullanıyor olabilir.' "${2:-}" ;;
         details) printf 'Ayrıntı:' "${2:-}" ;;
       esac ;;
     en)
       case "$1" in
-        no_python) printf 'Python 3.9 or later was not found. Install Python from python.org, or Apple’s developer tools with '\''xcode-select --install'\'' in Terminal, then open Kumanda again.' "${2:-}" ;;
+        no_python) printf 'Python 3.9 or later was not found. Install Python from python.org, or Apple’s developer tools with '\''xcode-select --install'\'' in Terminal, then open PanelX again.' "${2:-}" ;;
         first) printf 'Setting up for the first time. This can take a minute.' "${2:-}" ;;
         update) printf 'Installing version %s.' "${2:-}" ;;
         copy) printf 'The files could not be copied.' "${2:-}" ;;
@@ -86,12 +109,12 @@ message() {
         pip) printf 'The Python packages could not be installed. The first setup may need an internet connection.' "${2:-}" ;;
         plist) printf 'The background service could not be written.' "${2:-}" ;;
         start) printf 'The background service could not be started.' "${2:-}" ;;
-        not_running) printf 'The agent did not start. Another copy of Kumanda may be using port 8766.' "${2:-}" ;;
+        not_running) printf 'The agent did not start. Another copy of PanelX may be using port 8766.' "${2:-}" ;;
         details) printf 'Details:' "${2:-}" ;;
       esac ;;
     de)
       case "$1" in
-        no_python) printf 'Python 3.9 oder neuer wurde nicht gefunden. Installiere Python von python.org oder Apples Entwicklerwerkzeuge mit '\''xcode-select --install'\'' im Terminal und öffne Kumanda dann erneut.' "${2:-}" ;;
+        no_python) printf 'Python 3.9 oder neuer wurde nicht gefunden. Installiere Python von python.org oder Apples Entwicklerwerkzeuge mit '\''xcode-select --install'\'' im Terminal und öffne PanelX dann erneut.' "${2:-}" ;;
         first) printf 'Ersteinrichtung läuft. Das kann eine Minute dauern.' "${2:-}" ;;
         update) printf 'Version %s wird installiert.' "${2:-}" ;;
         copy) printf 'Die Dateien konnten nicht kopiert werden.' "${2:-}" ;;
@@ -99,12 +122,12 @@ message() {
         pip) printf 'Die Python-Pakete konnten nicht installiert werden. Die Ersteinrichtung braucht eventuell eine Internetverbindung.' "${2:-}" ;;
         plist) printf 'Der Hintergrunddienst konnte nicht geschrieben werden.' "${2:-}" ;;
         start) printf 'Der Hintergrunddienst konnte nicht gestartet werden.' "${2:-}" ;;
-        not_running) printf 'Der Agent ist nicht gestartet. Eventuell nutzt eine andere Kumanda-Kopie den Port 8766.' "${2:-}" ;;
+        not_running) printf 'Der Agent ist nicht gestartet. Eventuell nutzt eine andere PanelX-Kopie den Port 8766.' "${2:-}" ;;
         details) printf 'Details:' "${2:-}" ;;
       esac ;;
     fr)
       case "$1" in
-        no_python) printf 'Python 3.9 ou ultérieur est introuvable. Installez Python depuis python.org, ou les outils de développement d’Apple avec '\''xcode-select --install'\'' dans le Terminal, puis rouvrez Kumanda.' "${2:-}" ;;
+        no_python) printf 'Python 3.9 ou ultérieur est introuvable. Installez Python depuis python.org, ou les outils de développement d’Apple avec '\''xcode-select --install'\'' dans le Terminal, puis rouvrez PanelX.' "${2:-}" ;;
         first) printf 'Première installation en cours. Cela peut prendre une minute.' "${2:-}" ;;
         update) printf 'Installation de la version %s.' "${2:-}" ;;
         copy) printf 'Les fichiers n’ont pas pu être copiés.' "${2:-}" ;;
@@ -112,12 +135,12 @@ message() {
         pip) printf 'Les paquets Python n’ont pas pu être installés. La première installation peut nécessiter une connexion Internet.' "${2:-}" ;;
         plist) printf 'Le service d’arrière-plan n’a pas pu être écrit.' "${2:-}" ;;
         start) printf 'Le service d’arrière-plan n’a pas pu démarrer.' "${2:-}" ;;
-        not_running) printf 'L’agent n’a pas démarré. Une autre copie de Kumanda utilise peut-être le port 8766.' "${2:-}" ;;
+        not_running) printf 'L’agent n’a pas démarré. Une autre copie de PanelX utilise peut-être le port 8766.' "${2:-}" ;;
         details) printf 'Détails :' "${2:-}" ;;
       esac ;;
     es)
       case "$1" in
-        no_python) printf 'No se encontró Python 3.9 o posterior. Instala Python desde python.org, o las herramientas de desarrollo de Apple con '\''xcode-select --install'\'' en Terminal, y vuelve a abrir Kumanda.' "${2:-}" ;;
+        no_python) printf 'No se encontró Python 3.9 o posterior. Instala Python desde python.org, o las herramientas de desarrollo de Apple con '\''xcode-select --install'\'' en Terminal, y vuelve a abrir PanelX.' "${2:-}" ;;
         first) printf 'Instalando por primera vez. Puede tardar un minuto.' "${2:-}" ;;
         update) printf 'Instalando la versión %s.' "${2:-}" ;;
         copy) printf 'No se pudieron copiar los archivos.' "${2:-}" ;;
@@ -125,18 +148,18 @@ message() {
         pip) printf 'No se pudieron instalar los paquetes de Python. La primera instalación puede necesitar conexión a internet.' "${2:-}" ;;
         plist) printf 'No se pudo escribir el servicio en segundo plano.' "${2:-}" ;;
         start) printf 'No se pudo iniciar el servicio en segundo plano.' "${2:-}" ;;
-        not_running) printf 'El agente no se inició. Puede que otra copia de Kumanda esté usando el puerto 8766.' "${2:-}" ;;
+        not_running) printf 'El agente no se inició. Puede que otra copia de PanelX esté usando el puerto 8766.' "${2:-}" ;;
         details) printf 'Detalles:' "${2:-}" ;;
       esac ;;
   esac
 }
 
 alert() {
-  /usr/bin/osascript -e "display alert \"Kumanda\" message \"$1\" as critical" >/dev/null 2>&1
+  /usr/bin/osascript -e "display alert \"PanelX\" message \"$1\" as critical" >/dev/null 2>&1
 }
 
 notify() {
-  /usr/bin/osascript -e "display notification \"$1\" with title \"Kumanda\"" >/dev/null 2>&1
+  /usr/bin/osascript -e "display notification \"$1\" with title \"PanelX\"" >/dev/null 2>&1
 }
 
 pick_python() {
@@ -161,7 +184,7 @@ agent_running() {
 write_plist() {
   mkdir -p "$(dirname "$PLIST")" "$VIDEOS"
   "$AGENT_PYTHON" - "$PLIST" "$AGENT_PYTHON" "$APP/agent/server.py" "$LOGS" "$VIDEOS" "$LABEL" "$STATE" \
-      "$HELPER/Contents/MacOS/Kumanda Agent" <<'PY'
+      "$HELPER/Contents/MacOS/PanelX Agent" <<'PY'
 import plistlib, sys
 path, python, server, logs, videos, label, state, helper = sys.argv[1:9]
 plist = {

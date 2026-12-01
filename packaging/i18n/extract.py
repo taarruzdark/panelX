@@ -28,18 +28,18 @@ GUI_PATTERNS = ["{0} saniye kaldı", "Yerel Wi-Fi adı · {0}", "{0} cihaz", "{0
 INTERNAL = {"Wrong agent", "Wrong USB agent", "Ajan isteği reddetti", "Yanıt çok büyük", "Bearer ", "Content-Type",
             "Authorization", "HH:mm", "EEEE, MMMM d", "Camera unavailable", "Türkçe", "English", "Deutsch", "Français",
             "Español", "Claude Code", "Home Assistant", "Touch Bar", "Codex", "Claude", "Docker", "Mac", "Normal", "Disk",
-            "Kumanda", "Spotify", "Safari", "Finder"}
+            "PanelX", "Spotify", "Safari", "Finder"}
 TERMINAL_ONLY = {"migrate.py", "setup.py"}
 # Same in every language, shown only in a terminal, read by Claude rather than a person, or date patterns.
 INTERNAL |= {"Enter", "Esc", "Mission Control", "Spotlight", "Terminal", "Pomodoro", "Tablet", "Video", "Wi‑Fi",
              "New York", "Paris", "San Francisco", "Tokyo", "Toronto", "LLLL yyyy", "d MMMM EEEE", "Saat %d:%02d",
-             "shortcut-chip enabled", "Kullanıcı Kumanda tabletinden reddetti.",
-             "Kullanıcının Kumanda tabletinden cevabı: ", "--cert ve --key birlikte verilmeli",
+             "shortcut-chip enabled", "Kullanıcı PanelX tabletinden reddetti.",
+             "Kullanıcının PanelX tabletinden cevabı: ", "--cert ve --key birlikte verilmeli",
              "--videos mevcut bir dizin olmalı", "Panelde gösterilecek bilgisayar adı", "Tabletlere açılacak video dizini",
              "TLS dosyasında PEM sertifikası bulunamadı.", "TLS kimliği için: python -m pip install -r agent/requirements-wifi.txt",
              "Wi-Fi TLS sertifikası (PEM)", "Wi-Fi TLS özel anahtarı (PEM)",
              "Wi-Fi için: python -m pip install -r agent/requirements-wifi.txt", "Yerel Wi-Fi ve kalıcı TLS kimliğini aç",
-             "İsteğe bağlı yerel Home Assistant JSON ayarı", "Bearer", "Kullanıcının Kumanda tabletinden cevabı:", "Linux", "Windows", "macOS", "EEEE d MMMM", "EEEE, d 'de' MMMM", "EEEE, d. MMMM", "güncelleme", "tamam", "digest mismatch", "too large", "· Open-Meteo"}
+             "İsteğe bağlı yerel Home Assistant JSON ayarı", "Bearer", "Kullanıcının PanelX tabletinden cevabı:", "Linux", "Windows", "macOS", "EEEE d MMMM", "EEEE, d 'de' MMMM", "EEEE, d. MMMM", "güncelleme", "tamam", "digest mismatch", "too large", "· Open-Meteo"}
 
 
 def java_literals(text):

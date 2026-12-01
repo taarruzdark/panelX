@@ -1,4 +1,4 @@
-"""Writes the Kumanda icon for Android from one geometric definition, matching packaging/brand/kumanda.svg.
+"""Writes the PanelX icon for Android from one geometric definition, matching packaging/brand/panelx.svg.
 
     python3 packaging/brand/make_icons.py
 

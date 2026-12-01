@@ -1,10 +1,12 @@
 <p align="center">
-  <img src="packaging/brand/kumanda-1024.png" width="112" alt="Kumanda icon">
+  <img src="packaging/brand/panelx-1024.png" width="112" alt="PanelX icon">
 </p>
 
-<h1 align="center">Kumanda</h1>
+<h1 align="center">PanelX</h1>
 
 <p align="center"><b>Your Mac’s remote, on the tablet on your desk.</b></p>
+
+<p align="center"><sub>PanelX was called Kumanda until version 0.18.0.</sub></p>
 
 <p align="center">
   <b>English</b> · <a href="README.tr.md">Türkçe</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a>
@@ -17,7 +19,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
 </p>
 
-Kumanda turns an old Android tablet into a touch panel for your Mac: live system gauges, a Touch Bar that follows
+PanelX turns an old Android tablet into a touch panel for your Mac: live system gauges, a Touch Bar that follows
 the app you are using, your Claude Code and Codex sessions with their remaining quota, media keys, shortcuts,
 clocks, timers and more. Everything stays on your own network: the tablet talks only to the Mac it is paired with,
 over an encrypted connection.
@@ -26,7 +28,7 @@ over an encrypted connection.
 
 ## ✨ The Touch Bar, back on your desk
 
-Remember the Touch Bar on older MacBook Pros? Kumanda brings it back, as a wide strip on the tablet, and it works
+Remember the Touch Bar on older MacBook Pros? PanelX brings it back, as a wide strip on the tablet, and it works
 the same way: **the keys change by themselves with the app in front on your Mac.** Switch to Safari and you get
 Back, Forward, Reload and New tab; switch to Terminal and you get Clear, ^C and the previous command; open Music
 and it becomes a media remote. Volume keys stay on the right, just like the original.
@@ -62,7 +64,7 @@ and it becomes a media remote. Volume keys stay on the right, just like the orig
 ## 🧩 Pages and widgets
 
 Swipe between pages. Each page is a 12 × 6 grid you arrange on the tablet itself: drag to move, pull the corner to
-resize, and pick from 41 widgets or a ready-made template.
+resize, and pick from 45 widgets or a ready-made template.
 
 <table>
   <tr>
@@ -95,36 +97,42 @@ resize, and pick from 41 widgets or a ready-made template.
   <tr>
     <td colspan="2" align="center">Control center: quick toggles, Mac battery, now playing, volume, sun and moon</td>
   </tr>
+  <tr>
+    <td colspan="2"><img src="docs/images/developer.png" alt="Developer page"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">Developer: AI usage over the week, Git repositories, open apps and quota left</td>
+  </tr>
 </table>
 
 | Group | Widgets |
 | --- | --- |
 | Time | Clock, analog clock, word clock, world clocks, calendar, sun and moon, time progress, countdown, quick timer, Pomodoro, stopwatch |
-| Computer | Ring gauges, CPU and network charts, memory and disks, hardware, processes, volume, Docker containers, device batteries, Mac battery, quick toggles (dark mode, microphone, keep awake, display sleep, lock), computers, shortcuts, now playing, video, Touch Bar |
-| AI | Claude Code and Codex sessions, quota left |
+| Computer | Ring gauges, CPU and network charts, memory and disks, hardware, processes, volume, Docker containers, device batteries, Mac battery, quick toggles (dark mode, microphone, keep awake, display sleep, lock), computers, shortcuts, open apps (with their own icons), Git repositories, now playing, video, Touch Bar |
+| AI | Claude Code and Codex sessions, quota left, usage today and over the week |
 | Personal | Note, checklist, counter, breathing exercise, tablet battery, heading |
-| Weather, data and home | Weather (now, hourly, 7 days, sunrise and sunset), webhook values, Home Assistant |
+| Weather, data and home | Weather (now, hourly, 7 days, sunrise and sunset), air quality, webhook values, Home Assistant |
 
 Also included: video from the tablet, from a folder on your Mac (streamed, never copied), YouTube or any web page;
 several paired computers you can switch between; and five languages (English, Türkçe, Deutsch, Français, Español).
 
 ## 🚀 Install
 
-1. Download **Kumanda-x.y.z.dmg** from the [latest release](https://github.com/taarruzdark/panelX/releases/latest),
-   drag **Kumanda** to Applications and open it. It carries its own Python, so nothing else is needed.
-2. The setup page walks you through the macOS permissions (Accessibility and Automation, shown as **Kumanda**) and
+1. Download **PanelX-x.y.z.dmg** from the [latest release](https://github.com/taarruzdark/panelX/releases/latest),
+   drag **PanelX** to Applications and open it. It carries its own Python, so nothing else is needed.
+2. The setup page walks you through the macOS permissions (Accessibility and Automation, shown as **PanelX**) and
    moves on by itself once each is granted.
-3. Install **Kumanda-x.y.z.apk** on the tablet (Android 7 or later), then pair it by scanning the QR code on the
+3. Install **PanelX-x.y.z.apk** on the tablet (Android 7 or later), then pair it by scanning the QR code on the
    setup page.
 
-Kumanda runs in the background and starts when you log in. Open the app again whenever you want the management page.
+PanelX runs in the background and starts when you log in. Open the app again whenever you want the management page.
 
-> Kumanda is not notarized by Apple yet. If macOS refuses to open it the first time, right-click the app,
+> PanelX is not notarized by Apple yet. If macOS refuses to open it the first time, right-click the app,
 > choose **Open**, then confirm.
 
 ## 🔄 Automatic updates
 
-Kumanda follows this repository’s releases. The Mac checks one minute after start-up and every six hours,
+PanelX follows this repository’s releases. The Mac checks one minute after start-up and every six hours,
 verifies each release’s Ed25519 signature and file digests, and updates itself in the background. The tablet
 never goes online: it receives the new APK from the Mac and installs it after you confirm. Checking and installing
 can be switched off under **Updates** on the management page.
@@ -144,7 +152,7 @@ The developer guide (in Turkish) covers the agent, the Android build without Gra
 workflow: [docs/GELISTIRME.md](docs/GELISTIRME.md). In short:
 
 ```bash
-packaging/macos/build.sh   # Kumanda.app, DMG and ZIP in dist/
+packaging/macos/build.sh   # PanelX.app, DMG and ZIP in dist/
 android/build.sh           # tablet APK (needs JDK, Android 35 SDK and ZXing core)
 ```
 
@@ -157,4 +165,4 @@ each keeps its own license. The full list with licenses and sources is in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Mac, Touch Bar and other Apple product names are trademarks of Apple Inc.; Claude is a trademark of Anthropic;
-Codex and ChatGPT are trademarks of OpenAI. Kumanda is an independent project, not affiliated with any of them.
+Codex and ChatGPT are trademarks of OpenAI. PanelX is an independent project, not affiliated with any of them.

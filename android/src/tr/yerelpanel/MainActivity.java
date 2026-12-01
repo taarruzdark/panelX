@@ -299,7 +299,7 @@ public final class MainActivity extends Activity implements Widgets.Host {
         bar.addView(mark, new LinearLayout.LayoutParams(style.dp(34), style.dp(34)));
         LinearLayout brand = style.column();
         brand.setPadding(style.dp(12), 0, 0, 0);
-        brand.addView(style.text("Kumanda", 20, WorkspaceStyle.INK, true));
+        brand.addView(style.text("PanelX", 20, WorkspaceStyle.INK, true));
         brand.addView(style.text("Mac’in kumandası, masandaki tablette.", 13, WorkspaceStyle.MUTED, false));
         bar.addView(brand, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         updateButton = style.pill("Tableti güncelle", false);
