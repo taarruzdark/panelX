@@ -59,7 +59,9 @@ def verify(manifest_bytes, signature_text, public_key=PUBLIC_KEY):
 
 
 def fetch(url, limit, timeout=60):
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/octet-stream"})
+    # The releases API answers JSON only; release files are plain downloads.
+    accept = "application/vnd.github+json" if url.startswith("https://api.github.com/") else "application/octet-stream"
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
     with urllib.request.urlopen(request, timeout=timeout) as response:
         data = response.read(limit + 1)
     if len(data) > limit:
