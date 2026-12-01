@@ -112,6 +112,8 @@ PLIST
 codesign --force --sign - --identifier tr.yerelpanel.mac "$APP" >/dev/null 2>&1 || echo "Uyarı: ad-hoc imza atılamadı."
 
 cp "$HERE/KURULUM.md" "$STAGE/KURULUM.md"
+cp "$ROOT/LICENSE" "$STAGE/LICENSE.txt"
+cp "$ROOT/THIRD_PARTY_NOTICES.md" "$STAGE/THIRD_PARTY_NOTICES.md"
 cp "$HERE/uninstall.command" "$STAGE/Kumanda Kaldır.command"
 chmod 755 "$STAGE/Kumanda Kaldır.command"
 [ -f "$ROOT/android/build/Yerel-Panel.apk" ] && cp "$ROOT/android/build/Yerel-Panel.apk" "$STAGE/Kumanda.apk"

@@ -32,3 +32,5 @@ DEVIR.md
 # Release signing keys never go into the repository
 *.pem.key
 release-keys/
+android/assets/LICENSE.txt
+android/assets/THIRD_PARTY_NOTICES.md

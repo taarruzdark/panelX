@@ -136,7 +136,9 @@ Releases are built by GitHub Actions when a `v*` tag is pushed.
 
 ## License
 
-[MIT](LICENSE). Kumanda bundles third-party software under its own licenses: the Python runtime from
-[python-build-standalone](https://github.com/astral-sh/python-build-standalone) (Python Software Foundation
-License and others), [ZXing](https://github.com/zxing/zxing) (Apache 2.0) and the Python packages listed in
-`agent/requirements*.txt`.
+[MIT](LICENSE). The Mac app ships a Python runtime and a few Python packages, and the tablet app ships ZXing;
+each keeps its own license. The full list with licenses and sources is in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Mac, Touch Bar and other Apple product names are trademarks of Apple Inc.; Claude is a trademark of Anthropic;
+Codex and ChatGPT are trademarks of OpenAI. Kumanda is an independent project, not affiliated with any of them.

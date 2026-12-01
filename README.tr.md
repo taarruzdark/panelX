@@ -139,7 +139,9 @@ Sürümler bir `v*` etiketi gönderildiğinde GitHub Actions ile derlenir.
 
 ## Lisans
 
-[MIT](LICENSE). Kumanda üçüncü taraf yazılımları kendi lisanslarıyla birlikte taşır:
-[python-build-standalone](https://github.com/astral-sh/python-build-standalone) Python çalışma ortamı (Python
-Software Foundation Lisansı ve diğerleri), [ZXing](https://github.com/zxing/zxing) (Apache 2.0) ve
-`agent/requirements*.txt` dosyalarındaki Python paketleri.
+[MIT](LICENSE). Mac uygulaması bir Python çalışma ortamı ve birkaç Python paketi, tablet uygulaması ZXing
+taşır; her biri kendi lisansıyla gelir. Lisansları ve kaynaklarıyla tam liste
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) dosyasında.
+
+Mac, Touch Bar ve diğer Apple ürün adları Apple Inc.’in, Claude Anthropic’in, Codex ve ChatGPT OpenAI’ın ticari
+markalarıdır. Kumanda bağımsız bir projedir ve bu şirketlerin hiçbiriyle bağlantılı değildir.

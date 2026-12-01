@@ -29,6 +29,19 @@ Kumanda (geliştirme adıyla Yerel Panel), eski bir Android tableti aynı ağdak
 | Geliştirici ve otomasyon | Yerel kodlama oturumu durumu, yerel webhook verileri ve isteğe bağlı yerel Home Assistant bağlantısı. |
 | Video | Tabletteki dosyaları ve eşleşmiş bilgisayarın seçili klasöründeki videoları oynatma. |
 
+## Kaynaklar ve lisanslar
+
+Proje MIT lisanslıdır ([LICENSE](../LICENSE)). Uygulamalarla birlikte dağıtılan üçüncü taraf bileşenler ve lisansları:
+
+| Bileşen | Nerede | Lisans |
+| --- | --- | --- |
+| CPython 3.12 ([python-build-standalone](https://github.com/astral-sh/python-build-standalone) derlemesi) | Kumanda.app | PSF-2.0 (derleme: MPL-2.0) |
+| cryptography, cffi, pycparser | Kumanda.app | Apache-2.0 veya BSD-3-Clause, MIT-0, BSD-3-Clause |
+| ifaddr, psutil, qrcode, zeroconf, pip | Kumanda.app | MIT, BSD-3-Clause, BSD-3-Clause, LGPL-2.1-or-later, MIT |
+| [ZXing core](https://github.com/zxing/zxing) 3.5.3 | Kumanda.apk | Apache-2.0 |
+
+Sürümler ve kaynak adresleriyle tam liste [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) dosyasında. Yeni bir bağımlılık eklendiğinde bu tabloyu ve o dosyayı güncelle.
+
 ## Yönetim prototipini çalıştır
 
 Depo kökünde Python 3.9 veya üzeri ile `python3 agent/server.py` komutunu çalıştır. Yönetim ekranı [127.0.0.1:8766](http://127.0.0.1:8766) adresinde açılır. Buradan iki dakika geçerli tek kullanımlık eşleşme kodu üretebilir ve cihazların erişimini kaldırabilirsin. Yönetim ve USB bağlantıları ayrı portlarda geri döngü adresinde çalışır. Fiziksel tablette geliştirme bağlantısı için `adb reverse tcp:8767 tcp:8767` kullan.
