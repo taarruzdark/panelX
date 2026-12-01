@@ -62,7 +62,7 @@ and it becomes a media remote. Volume keys stay on the right, just like the orig
 ## 🧩 Pages and widgets
 
 Swipe between pages. Each page is a 12 × 6 grid you arrange on the tablet itself: drag to move, pull the corner to
-resize, and pick from 38 widgets or a ready-made template.
+resize, and pick from 41 widgets or a ready-made template.
 
 <table>
   <tr>
@@ -89,12 +89,18 @@ resize, and pick from 38 widgets or a ready-made template.
     <td align="center">Weather: now, the next hours and the week, with sunrise and sunset</td>
     <td align="center">Now playing: cover, progress and controls for Music and Spotify on the Mac</td>
   </tr>
+  <tr>
+    <td colspan="2"><img src="docs/images/controls.png" alt="Control center page"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">Control center: quick toggles, Mac battery, now playing, volume, sun and moon</td>
+  </tr>
 </table>
 
 | Group | Widgets |
 | --- | --- |
-| Time | Clock, analog clock, word clock, world clocks, calendar, time progress, countdown, quick timer, Pomodoro, stopwatch |
-| Computer | Ring gauges, CPU and network charts, memory and disks, hardware, processes, volume, Docker containers, device batteries, computers, shortcuts, now playing, video, Touch Bar |
+| Time | Clock, analog clock, word clock, world clocks, calendar, sun and moon, time progress, countdown, quick timer, Pomodoro, stopwatch |
+| Computer | Ring gauges, CPU and network charts, memory and disks, hardware, processes, volume, Docker containers, device batteries, Mac battery, quick toggles (dark mode, microphone, keep awake, display sleep, lock), computers, shortcuts, now playing, video, Touch Bar |
 | AI | Claude Code and Codex sessions, quota left |
 | Personal | Note, checklist, counter, breathing exercise, tablet battery, heading |
 | Weather, data and home | Weather (now, hourly, 7 days, sunrise and sunset), webhook values, Home Assistant |

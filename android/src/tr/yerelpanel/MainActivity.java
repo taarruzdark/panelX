@@ -942,6 +942,15 @@ public final class MainActivity extends Activity implements Widgets.Host {
         } catch (JSONException ignored) {}
     }
 
+    @Override public void toggle(String id) {
+        try {
+            command("/v1/toggle", new JSONObject().put("id", id), "Değiştirilemedi.", message -> {
+                if (message != null) say(message);
+                timer.postDelayed(this::refreshSelected, 400);
+            }, null);
+        } catch (JSONException ignored) {}
+    }
+
     @Override public void fetch(String path, Consumer<JSONObject> done) {
         ComputerRow row = selectedRow();
         if (row == null || !snapshot.online()) {

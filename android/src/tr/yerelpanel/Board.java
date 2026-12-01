@@ -25,6 +25,7 @@ final class Board {
         TIMER("Hızlı zamanlayıcı", TIME, "Hazır sürelerle alarm", 3, 3, 3, 2),
         WORD_CLOCK("Kelime saati", TIME, "Saati Türkçe cümleyle söyler", 4, 3, 3, 2),
         CALENDAR("Takvim", TIME, "Bu ayın takvimi", 4, 4, 3, 3),
+        SUNMOON("Güneş ve ay", TIME, "Gün doğumu, batımı, gün uzunluğu ve ay evresi", 4, 3, 3, 2),
         CPU("İşlemci", COMPUTER, "Halka gösterge", 2, 3, 2, 2),
         MEMORY("Bellek", COMPUTER, "Halka gösterge", 2, 3, 2, 2),
         DISK("Disk", COMPUTER, "Halka gösterge", 2, 3, 2, 2),
@@ -38,6 +39,8 @@ final class Board {
         DOCKER("Konteynerler", COMPUTER, "Docker konteynerlerinin durumu", 4, 3, 3, 2),
         DEVICES("Cihaz pilleri", COMPUTER, "Klavye, fare, kulaklık pilleri", 4, 2, 3, 2),
         COMPUTERS("Bilgisayarlar", COMPUTER, "Eşleşmiş bilgisayarlar arasında geçiş", 4, 2, 3, 1),
+        TOGGLES("Hızlı anahtarlar", COMPUTER, "Karanlık mod, mikrofon, uyku engeli, ekranı uyut, kilitle", 6, 2, 3, 2),
+        BATTERY("Mac pili", COMPUTER, "Şarj, kalan süre, güç, döngü ve sağlık", 4, 3, 3, 2),
         TOUCHBAR("Touch Bar", COMPUTER, "Öndeki Mac uygulamasına göre değişen tuşlar", 12, 1, 6, 1),
         SHORTCUTS("Kısayollar", COMPUTER, "Mac uygulamalarını aç", 6, 3, 2, 1),
         MEDIA("Şimdi çalıyor", COMPUTER, "Mac’te çalan parça, kapak ve kontroller", 6, 2, 4, 1),
@@ -140,9 +143,9 @@ final class Board {
     }
 
     static final String[] TEMPLATES = {"Ana ekran", "Sistem", "Masa", "Medya", "Ev", "Yapay zekâ", "Kontrol", "Zaman", "Mac",
-            "Hava durumu", "Boş sayfa"};
+            "Hava durumu", "Kontrol merkezi", "Boş sayfa"};
     static final int AI_TEMPLATE = 5, CONTROL_TEMPLATE = 6, TIME_TEMPLATE = 7, MAC_TEMPLATE = 8, WEATHER_TEMPLATE = 9,
-            EMPTY_TEMPLATE = 10;
+            CENTER_TEMPLATE = 10, EMPTY_TEMPLATE = 11;
 
     static Board template(int index, String name) {
         Board board = new Board(UUID.randomUUID().toString(), name);
@@ -179,7 +182,10 @@ final class Board {
                         .put(Kind.DEVICES, 8, 3, 4, 3).put(Kind.DISKS, 0, 4, 4, 2).put(Kind.VOLUME, 4, 4, 4, 1)
                         .put(Kind.MEDIA, 4, 5, 4, 1);
             case 9:
-                return board.put(Kind.WEATHER, 0, 0, 8, 6).put(Kind.CLOCK, 8, 0, 4, 3).put(Kind.CALENDAR, 8, 3, 4, 3);
+                return board.put(Kind.WEATHER, 0, 0, 8, 6).put(Kind.CLOCK, 8, 0, 4, 3).put(Kind.SUNMOON, 8, 3, 4, 3);
+            case 10:
+                return board.put(Kind.TOGGLES, 0, 0, 8, 2).put(Kind.BATTERY, 8, 0, 4, 3).put(Kind.MEDIA, 0, 2, 8, 2)
+                        .put(Kind.SUNMOON, 8, 3, 4, 2).put(Kind.VOLUME, 0, 4, 8, 1).put(Kind.TOUCHBAR, 0, 5, 12, 1);
             default:
                 return board;
         }

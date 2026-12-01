@@ -115,6 +115,16 @@ def media(action, position=None):
     return True
 
 
+TOGGLES = {"dark": True, "mic": False, "awake": False}
+
+
+def toggle(item):
+    if item in TOGGLES:
+        TOGGLES[item] = not TOGGLES[item]
+        return True
+    return item in ("display", "lock")
+
+
 def apply(status):
     """Replaces the personal parts of a /v1/status reply."""
     status["agent"] = {**status["agent"], "name": NAME}
@@ -136,6 +146,10 @@ def apply(status):
         {"name": "redis", "image": "redis:7", "state": "running", "status": "Up 3 hours"}]}
     status["extras"] = extras
     status["nowPlaying"] = now_playing()
+    status["toggles"] = dict(TOGGLES)
+    status["battery"] = {"present": True, "percent": 76, "charging": True, "external": True, "full": False,
+                         "minutesLeft": None, "minutesToFull": 48, "watts": 38.5, "adapterWatts": 70,
+                         "cycles": 142, "designCycles": 1000, "condition": "Normal", "capacity": 96}
     if APP_FILE:
         try:
             bundle, name = Path(APP_FILE).read_text(encoding="utf-8").strip().split("|", 1)

@@ -63,7 +63,7 @@ in Musik wird die Leiste zur Medienfernbedienung. Die Lautstärketasten bleiben 
 ## 🧩 Seiten und Widgets
 
 Wische zwischen den Seiten. Jede Seite ist ein 12 × 6-Raster, das du direkt auf dem Tablet anordnest: ziehen zum
-Verschieben, an der Ecke ziehen zum Ändern der Größe, aus 38 Widgets oder fertigen Vorlagen wählen.
+Verschieben, an der Ecke ziehen zum Ändern der Größe, aus 41 Widgets oder fertigen Vorlagen wählen.
 
 <table>
   <tr>
@@ -90,12 +90,18 @@ Verschieben, an der Ecke ziehen zum Ändern der Größe, aus 38 Widgets oder fer
     <td align="center">Wetter: jetzt, die nächsten Stunden und die Woche, mit Sonnenauf- und -untergang</td>
     <td align="center">Läuft gerade: Cover, Fortschritt und Steuerung für Musik und Spotify auf dem Mac</td>
   </tr>
+  <tr>
+    <td colspan="2"><img src="docs/images/controls.png" alt="Seite Kontrollzentrum"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">Kontrollzentrum: Schnellschalter, Mac-Batterie, läuft gerade, Lautstärke, Sonne und Mond</td>
+  </tr>
 </table>
 
 | Gruppe | Widgets |
 | --- | --- |
-| Zeit | Uhr, Analoguhr, Wortuhr, Weltuhren, Kalender, Zeitfortschritt, Countdown, Schnelltimer, Pomodoro, Stoppuhr |
-| Computer | Ringanzeigen, CPU- und Netzwerkdiagramme, Speicher und Volumes, Hardware, Prozesse, Lautstärke, Docker-Container, Gerätebatterien, Computer, Kurzbefehle, läuft gerade, Video, Touch Bar |
+| Zeit | Uhr, Analoguhr, Wortuhr, Weltuhren, Kalender, Sonne und Mond, Zeitfortschritt, Countdown, Schnelltimer, Pomodoro, Stoppuhr |
+| Computer | Ringanzeigen, CPU- und Netzwerkdiagramme, Speicher und Volumes, Hardware, Prozesse, Lautstärke, Docker-Container, Gerätebatterien, Mac-Batterie, Schnellschalter (Dunkelmodus, Mikrofon, wach halten, Bildschirm aus, sperren), Computer, Kurzbefehle, läuft gerade, Video, Touch Bar |
 | KI | Claude-Code- und Codex-Sitzungen, verbleibendes Kontingent |
 | Persönlich | Notiz, Checkliste, Zähler, Atemübung, Tablet-Akku, Überschrift |
 | Wetter, Daten und Zuhause | Wetter (jetzt, stündlich, 7 Tage, Sonnenauf- und -untergang), Webhook-Werte, Home Assistant |

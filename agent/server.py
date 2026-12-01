@@ -32,6 +32,8 @@ from permissions import Permissions
 from updater import Updater
 from nowplaying import NowPlaying
 from weather import Weather
+from power import Power
+from toggles import Toggles
 from tls_identity import first_certificate, persistent_identity
 from videos import VideoLibrary, send_video, valid_link
 
@@ -404,6 +406,8 @@ class Handler(BaseHTTPRequestHandler):
                               "touchbar": self.agent.touchbar.status(),
                               "extras": self.agent.extras.snapshot(),
                               "nowPlaying": self.agent.nowplaying.snapshot(),
+                              "battery": self.agent.power.snapshot(),
+                              "toggles": self.agent.toggles.snapshot(),
                               "update": self.agent.updater.tablet_update()}
                     return self.respond(demo.apply(status) if demo.ENABLED else status)
                 if self.path == "/v1/videos":
@@ -543,6 +547,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond({"error": "Geçersiz ses işlemi."}, 400)
             done = audio.execute(action)
             return self.respond({"applied": done}, 200 if done else 503)
+        elif self.path == "/v1/toggle":
+            if not self.agent.authorized(self.headers.get("Authorization", "")):
+                return self.respond({"error": "Eşleşme gerekli."}, 401)
+            item = body.get("id")
+            if demo.ENABLED:
+                return self.respond({"applied": demo.toggle(item)})
+            done = self.agent.toggles.run(item) if isinstance(item, str) else False
+            return self.respond({"applied": done} if done else {"error": "Değiştirilemedi."}, 200 if done else 409)
         elif self.path == "/v1/media":
             if not self.agent.authorized(self.headers.get("Authorization", "")):
                 return self.respond({"error": "Eşleşme gerekli."}, 401)
@@ -616,6 +628,8 @@ def main():
         agent.updater = Updater(agent.path.parent)
         agent.nowplaying = NowPlaying(agent.path.parent)
         agent.weather = Weather()
+        agent.power = Power()
+        agent.toggles = Toggles()
         agent.updater.start()
         if agent.bridge.installed():
             agent.bridge.write_config()  # keep the hook pointed at this run's port

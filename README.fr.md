@@ -66,7 +66,7 @@ restent à droite, comme sur l’original.
 ## 🧩 Pages et widgets
 
 Balayez entre les pages. Chaque page est une grille de 12 × 6 que vous organisez directement sur la tablette :
-glissez pour déplacer, tirez le coin pour redimensionner, choisissez parmi 38 widgets ou des modèles prêts à
+glissez pour déplacer, tirez le coin pour redimensionner, choisissez parmi 41 widgets ou des modèles prêts à
 l’emploi.
 
 <table>
@@ -94,12 +94,18 @@ l’emploi.
     <td align="center">Météo : maintenant, les prochaines heures et la semaine, avec lever et coucher du soleil</td>
     <td align="center">En cours de lecture : pochette, progression et commandes pour Musique et Spotify sur le Mac</td>
   </tr>
+  <tr>
+    <td colspan="2"><img src="docs/images/controls.png" alt="Page Centre de contrôle"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">Centre de contrôle : raccourcis rapides, batterie du Mac, en cours de lecture, volume, soleil et lune</td>
+  </tr>
 </table>
 
 | Groupe | Widgets |
 | --- | --- |
-| Temps | Horloge, horloge analogique, horloge en mots, horloges mondiales, calendrier, progression du temps, compte à rebours, minuteur rapide, Pomodoro, chronomètre |
-| Ordinateur | Jauges circulaires, graphiques processeur et réseau, mémoire et volumes, matériel, processus, volume sonore, conteneurs Docker, batteries des appareils, ordinateurs, raccourcis, en cours de lecture, vidéo, Touch Bar |
+| Temps | Horloge, horloge analogique, horloge en mots, horloges mondiales, calendrier, soleil et lune, progression du temps, compte à rebours, minuteur rapide, Pomodoro, chronomètre |
+| Ordinateur | Jauges circulaires, graphiques processeur et réseau, mémoire et volumes, matériel, processus, volume sonore, conteneurs Docker, batteries des appareils, batterie du Mac, raccourcis rapides (mode sombre, micro, empêcher la veille, éteindre l’écran, verrouiller), ordinateurs, raccourcis, en cours de lecture, vidéo, Touch Bar |
 | IA | Sessions Claude Code et Codex, quota restant |
 | Personnel | Note, liste de contrôle, compteur, exercice de respiration, batterie de la tablette, titre |
 | Météo, données et maison | Météo (maintenant, heure par heure, 7 jours, lever et coucher du soleil), valeurs de webhook, Home Assistant |

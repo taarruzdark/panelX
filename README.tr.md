@@ -62,7 +62,7 @@ kumandasına döner. Ses tuşları tıpkı orijinalindeki gibi sağda durur.
 ## 🧩 Sayfalar ve widget’lar
 
 Sayfalar arasında parmağınla kaydır. Her sayfa tabletin kendisinde düzenlediğin 12 × 6 bir ızgaradır: sürükleyerek
-taşı, köşesinden çekerek boyutlandır, 38 widget’tan ya da hazır şablonlardan seç.
+taşı, köşesinden çekerek boyutlandır, 41 widget’tan ya da hazır şablonlardan seç.
 
 <table>
   <tr>
@@ -89,12 +89,18 @@ taşı, köşesinden çekerek boyutlandır, 38 widget’tan ya da hazır şablon
     <td align="center">Hava durumu: şimdi, sonraki saatler ve hafta; gün doğumu ve batımıyla</td>
     <td align="center">Şimdi çalıyor: Mac’teki Müzik ve Spotify için kapak, ilerleme ve kontroller</td>
   </tr>
+  <tr>
+    <td colspan="2"><img src="docs/images/controls.png" alt="Kontrol merkezi sayfası"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">Kontrol merkezi: hızlı anahtarlar, Mac pili, şimdi çalıyor, ses, güneş ve ay</td>
+  </tr>
 </table>
 
 | Grup | Widget’lar |
 | --- | --- |
-| Zaman | Saat, analog saat, kelime saati, dünya saatleri, takvim, zaman ilerlemesi, geri sayım, hızlı zamanlayıcı, Pomodoro, kronometre |
-| Bilgisayar | Halka göstergeler, işlemci ve ağ grafikleri, bellek ve diskler, donanım, süreçler, ses düzeyi, Docker konteynerleri, cihaz pilleri, bilgisayarlar, kısayollar, şimdi çalıyor, video, Touch Bar |
+| Zaman | Saat, analog saat, kelime saati, dünya saatleri, takvim, güneş ve ay, zaman ilerlemesi, geri sayım, hızlı zamanlayıcı, Pomodoro, kronometre |
+| Bilgisayar | Halka göstergeler, işlemci ve ağ grafikleri, bellek ve diskler, donanım, süreçler, ses düzeyi, Docker konteynerleri, cihaz pilleri, Mac pili, hızlı anahtarlar (karanlık mod, mikrofon, uyku engeli, ekranı uyut, kilitle), bilgisayarlar, kısayollar, şimdi çalıyor, video, Touch Bar |
 | Yapay zekâ | Claude Code ve Codex oturumları, kalan kota |
 | Kişisel | Not, kontrol listesi, sayaç, nefes egzersizi, tablet pili, başlık |
 | Hava, veri ve ev | Hava durumu (şimdi, saatlik, 7 gün, gün doğumu ve batımı), webhook değerleri, Home Assistant |

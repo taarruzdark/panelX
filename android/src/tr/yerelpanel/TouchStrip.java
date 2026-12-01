@@ -218,7 +218,8 @@ final class TouchStrip extends LinearLayout implements Widgets.Live {
                 case "trash": case "folder": case "eye": case "save": case "lock": case "copy": case "paste":
                 case "grid": case "camera": case "sidebar": case "panel": case "volume_down": case "volume_up":
                 case "mute": case "info": case "escape": case "command": case "switch": case "clear":
-                case "pause": case "music":
+                case "pause": case "music": case "mic": case "mic_off": case "coffee": case "moon": case "display":
+                case "bolt":
                     return true;
                 default:
                     return false;
@@ -244,6 +245,18 @@ final class TouchStrip extends LinearLayout implements Widgets.Live {
                 case "play": fill(); path.moveTo(8, 5.5f); path.lineTo(18.5f, 12); path.lineTo(8, 18.5f); path.close(); break;
                 case "pause": fill(); path.addRoundRect(6.5f, 5, 10, 19, 1.2f, 1.2f, Path.Direction.CW);
                     path.addRoundRect(14, 5, 17.5f, 19, 1.2f, 1.2f, Path.Direction.CW); break;
+                case "mic": case "mic_off":
+                    path.addRoundRect(9, 3, 15, 14, 3, 3, Path.Direction.CW);
+                    arc(6, 6, 18, 17, 0, 180); line(12, 17, 12, 21); line(8.5f, 21, 15.5f, 21);
+                    if ("mic_off".equals(name)) line(4, 4, 20, 20);
+                    break;
+                case "coffee": path.moveTo(5, 9); path.lineTo(17, 9); path.lineTo(16, 19); path.lineTo(6, 19); path.close();
+                    arc(14.5f, 10.5f, 20.5f, 16, -90, 180); line(9, 3, 9, 6); line(12.5f, 3, 12.5f, 6); break;
+                case "moon": arc(4, 4, 20, 20, 60, 260);
+                    path.moveTo(16.2f, 5.4f); path.quadTo(9, 8, 12, 15); path.quadTo(14.5f, 19.5f, 19.5f, 16.3f); break;
+                case "display": rect(3, 4, 21, 16); line(12, 16, 12, 20); line(8, 20, 16, 20); break;
+                case "bolt": fill(); path.moveTo(13, 2); path.lineTo(5, 13.5f); path.lineTo(11, 13.5f); path.lineTo(10, 22);
+                    path.lineTo(19, 9.5f); path.lineTo(13, 9.5f); path.close(); break;
                 case "music": line(9, 17, 9, 6); line(9, 6, 19, 4); line(19, 4, 19, 15);
                     circle(6.5f, 17, 2.5f); circle(16.5f, 15, 2.5f); break;
                 case "previous": fill(); path.moveTo(18, 6); path.lineTo(18, 18); path.lineTo(9.5f, 12); path.close();

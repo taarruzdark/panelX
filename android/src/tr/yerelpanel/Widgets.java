@@ -53,6 +53,8 @@ final class Widgets {
         void openSettings();
         void touchbar(String bundle, String key, Runnable done);
         void volume(int level);
+        /** Flips one of the Mac's quick toggles or runs its action (ids from Controls.TOGGLES). */
+        void toggle(String id);
         /** GET from the selected Mac; the callback gets the JSON reply, or null when it failed. */
         void fetch(String path, java.util.function.Consumer<JSONObject> done);
         /** Transport command for the Mac's player: playpause, next, previous, or seek to {@code position}. */
@@ -93,6 +95,9 @@ final class Widgets {
                 return More.create(context, style, host, widget);
             case AI_QUOTA: return aiQuota(context, style);
             case WEATHER: return new Weather(context, style, host, widget);
+            case SUNMOON: return new Controls.SunMoon(context, style, widget);
+            case TOGGLES: return new Controls.Toggles(context, style, host);
+            case BATTERY: return new Controls.Battery(context, style);
             default: return Personal.create(context, style, host, widget);
         }
     }

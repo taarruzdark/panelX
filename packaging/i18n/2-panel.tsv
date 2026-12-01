@@ -194,3 +194,39 @@ Açık gökyüzü	Clear	Klar	Dégagé	Despejado
 Madrid	Madrid	Madrid	Madrid	Madrid
 Mexico City	Mexico City	Mexiko-Stadt	Mexico	Ciudad de México
 Gün doğumu {0} · Gün batımı {1} · UV {2}	Sunrise {0} · Sunset {1} · UV {2}	Aufgang {0} · Untergang {1} · UV {2}	Lever {0} · Coucher {1} · UV {2}	Amanecer {0} · Atardecer {1} · UV {2}
+Güneş ve ay	Sun and moon	Sonne und Mond	Soleil et lune	Sol y luna
+Gün doğumu, batımı, gün uzunluğu ve ay evresi	Sunrise, sunset, day length and moon phase	Sonnenauf- und -untergang, Tageslänge und Mondphase	Lever, coucher, durée du jour et phase de la lune	Amanecer, atardecer, duración del día y fase lunar
+Gün {0} sa {1} dk	Day {0} h {1} min	Tag {0} Std. {1} Min.	Jour {0} h {1} min	Día {0} h {1} min
+Güneş bugün doğup batmıyor	No sunrise or sunset today	Heute kein Sonnenauf- oder -untergang	Pas de lever ni de coucher aujourd’hui	Hoy no hay amanecer ni atardecer
+Yeni ay	New moon	Neumond	Nouvelle lune	Luna nueva
+Hilal	Crescent	Mondsichel	Croissant	Creciente
+İlk dördün	First quarter	Erstes Viertel	Premier quartier	Cuarto creciente
+Şişkin ay	Gibbous	Dreiviertelmond	Gibbeuse	Gibosa
+Dolunay	Full moon	Vollmond	Pleine lune	Luna llena
+Son dördün	Last quarter	Letztes Viertel	Dernier quartier	Cuarto menguante
+%{0} aydınlık	{0}% lit	{0} % beleuchtet	{0} % éclairée	{0} % iluminada
+Dolunay {0}	Full moon {0}	Vollmond {0}	Pleine lune {0}	Luna llena {0}
+Hızlı anahtarlar	Quick toggles	Schnellschalter	Raccourcis rapides	Accesos rápidos
+Karanlık mod, mikrofon, uyku engeli, ekranı uyut, kilitle	Dark mode, microphone, keep awake, display sleep, lock	Dunkelmodus, Mikrofon, wach halten, Bildschirm aus, sperren	Mode sombre, micro, empêcher la veille, éteindre l’écran, verrouiller	Modo oscuro, micrófono, mantener despierto, apagar pantalla, bloquear
+Karanlık mod	Dark mode	Dunkelmodus	Mode sombre	Modo oscuro
+Mikrofon	Microphone	Mikrofon	Micro	Micrófono
+Uyku engeli	Keep awake	Wach halten	Empêcher la veille	Mantener despierto
+Ekranı uyut	Display sleep	Bildschirm aus	Éteindre l’écran	Apagar pantalla
+Dokun	Tap	Tippen	Toucher	Tocar
+Yalnızca macOS	macOS only	Nur macOS	macOS uniquement	Solo macOS
+Değiştirilemedi.	Couldn’t change it.	Konnte nicht geändert werden.	Impossible de modifier.	No se pudo cambiar.
+Mac pili	Mac battery	Mac-Batterie	Batterie du Mac	Batería del Mac
+Şarj, kalan süre, güç, döngü ve sağlık	Charge, time left, power, cycles and health	Ladung, Restzeit, Leistung, Zyklen und Zustand	Charge, autonomie, puissance, cycles et santé	Carga, tiempo restante, potencia, ciclos y salud
+Pil bilgisi yok	No battery information	Keine Batterieinfo	Aucune information sur la batterie	Sin información de batería
+Bu Mac pil kullanmıyor	This Mac has no battery	Dieser Mac hat keine Batterie	Ce Mac n’a pas de batterie	Este Mac no tiene batería
+Şarj oluyor · {0} sonra dolu	Charging · full in {0}	Lädt · voll in {0}	En charge · pleine dans {0}	Cargando · llena en {0}
+Dolu · prize takılı	Full · plugged in	Voll · angeschlossen	Pleine · branchée	Llena · enchufada
+Prize takılı, şarj beklemede	Plugged in, charging on hold	Angeschlossen, Laden pausiert	Branchée, charge en attente	Enchufada, carga en pausa
+Pilde · {0} kaldı	On battery · {0} left	Batterie · noch {0}	Sur batterie · {0} restantes	Con batería · quedan {0}
+Pilde · süre hesaplanıyor	On battery · estimating time	Batterie · Zeit wird geschätzt	Sur batterie · estimation en cours	Con batería · calculando el tiempo
+{0} W giriyor	{0} W in	{0} W rein	{0} W en entrée	Entran {0} W
+{0} W harcıyor	Using {0} W	Verbraucht {0} W	Consomme {0} W	Consume {0} W
+{0} W adaptör	{0} W adapter	{0}-W-Netzteil	Adaptateur {0} W	Adaptador de {0} W
+{0} / {1} döngü	{0} / {1} cycles	{0} / {1} Zyklen	{0} / {1} cycles	{0} / {1} ciclos
+Sağlık %{0}	Health {0}%	Zustand {0} %	Santé {0} %	Salud {0} %
+Kontrol merkezi	Control center	Kontrollzentrum	Centre de contrôle	Centro de control

@@ -63,7 +63,7 @@ convierte en un mando multimedia. Las teclas de volumen se quedan a la derecha, 
 ## 🧩 Páginas y widgets
 
 Desliza entre páginas. Cada página es una cuadrícula de 12 × 6 que organizas en la propia tableta: arrastra para
-mover, tira de la esquina para cambiar el tamaño y elige entre 38 widgets o plantillas listas.
+mover, tira de la esquina para cambiar el tamaño y elige entre 41 widgets o plantillas listas.
 
 <table>
   <tr>
@@ -90,12 +90,18 @@ mover, tira de la esquina para cambiar el tamaño y elige entre 38 widgets o pla
     <td align="center">El tiempo: ahora, las próximas horas y la semana, con amanecer y atardecer</td>
     <td align="center">Reproduciendo: portada, progreso y controles para Música y Spotify en el Mac</td>
   </tr>
+  <tr>
+    <td colspan="2"><img src="docs/images/controls.png" alt="Página Centro de control"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">Centro de control: accesos rápidos, batería del Mac, reproduciendo, volumen, sol y luna</td>
+  </tr>
 </table>
 
 | Grupo | Widgets |
 | --- | --- |
-| Tiempo | Reloj, reloj analógico, reloj de palabras, relojes mundiales, calendario, progreso del tiempo, cuenta atrás, temporizador rápido, Pomodoro, cronómetro |
-| Ordenador | Indicadores circulares, gráficos de CPU y red, memoria y volúmenes, hardware, procesos, volumen de sonido, contenedores Docker, baterías de dispositivos, ordenadores, atajos, reproduciendo, vídeo, Touch Bar |
+| Tiempo | Reloj, reloj analógico, reloj de palabras, relojes mundiales, calendario, sol y luna, progreso del tiempo, cuenta atrás, temporizador rápido, Pomodoro, cronómetro |
+| Ordenador | Indicadores circulares, gráficos de CPU y red, memoria y volúmenes, hardware, procesos, volumen de sonido, contenedores Docker, baterías de dispositivos, batería del Mac, accesos rápidos (modo oscuro, micrófono, mantener despierto, apagar pantalla, bloquear), ordenadores, atajos, reproduciendo, vídeo, Touch Bar |
 | IA | Sesiones de Claude Code y Codex, cuota restante |
 | Personal | Nota, lista de tareas, contador, ejercicio de respiración, batería de la tableta, título |
 | Tiempo, datos y hogar | El tiempo (ahora, por horas, 7 días, amanecer y atardecer), valores de webhook, Home Assistant |

@@ -151,6 +151,14 @@ Hook yalnızca Mac’in klavye ve faresi bir dakikadır kullanılmıyorsa devrey
 
 **Hava durumu** widget’ı tahmini Mac üzerinden [Open-Meteo](https://open-meteo.com)’dan alır (`agent/weather.py`, `/v1/weather`, `/v1/weather/search`); tablet internete çıkmaz. Hesap ya da anahtar gerekmez, yanıt 15 dakika önbellekte kalır ve istek yalnızca sayfada bir hava durumu widget’ı varken yapılır. Konum düzenleyicide widget’a dokunup **Ayarlar** ile aranır; seçilmemişse tabletin saat dilimindeki şehir kullanılır. °C/°F aynı pencereden seçilir. Küçük boyutta sıcaklık ve gökyüzü, genişte saatlik tahmin, uzunda 7 günlük tahmin görünür. Open-Meteo verisi CC BY 4.0 lisanslıdır; kart kaynağı “Open-Meteo” olarak yazar.
 
+## Güneş ve ay, hızlı anahtarlar, Mac pili
+
+**Güneş ve ay** tamamen tablette hesaplanır (gün doğumu denklemi ve ay yaşı; ağ isteği yok): gün yayında güneşin şimdiki yeri, doğuş ve batış saati, gün uzunluğu, ay evresi, aydınlanma yüzdesi ve sıradaki dolunay. Konum hava durumu widget’ıyla aynı pencereden seçilir.
+
+**Hızlı anahtarlar** (`agent/toggles.py`, `/v1/toggle`) sabit bir listedir: karanlık mod (System Events, Otomasyon izni), mikrofonu kapat/aç (giriş sesi 0’a iner, eski düzeye döner), uyku engeli (ajana bağlı bir `caffeinate -di`; ajan durursa kalkar), ekranı uyut (`pmset displaysleepnow`) ve kilitle (Ctrl-Cmd-Q, Erişilebilirlik izni). Tablet yalnızca bu listeden bir kimlik gönderir.
+
+**Mac pili** (`agent/power.py`) şarjı, şarj durumunu, kalan ya da dolmaya kalan süreyi, çekilen gücü, adaptör gücünü, döngü sayısını ve sağlığı gösterir; değerler `ioreg` ve saatte bir `system_profiler SPPowerDataType` ile yerelde okunur. Masaüstü Mac’lerde “pil yok” yazar.
+
 ## Touch Bar
 
 Touch Bar widget’ı Mac’te öndeki uygulamaya göre değişen tuşlar gösterir: tarayıcı, Finder, kod düzenleyici, terminal, yapay zekâ sohbeti, Müzik, Spotify, sunum ve diğer uygulamalar için genel sistem tuşları. Sağ uçta ses kontrolleri durur. Tuşlar ajanın sabit listesinden gelir ve yalnızca aynı uygulama hâlâ öndeyken çalışır. Klavye kısayolu gönderen tuşlar için Mac’te ajanı çalıştıran uygulamaya **Sistem Ayarları › Gizlilik ve Güvenlik › Erişilebilirlik** izni ver. Müzik ve Spotify tuşları uygulamanın kendi AppleScript komutlarını kullanır.
