@@ -15,7 +15,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from ai_bridge import Bridge
 from ai_sessions import AiSessions
@@ -31,6 +31,7 @@ from extras import Extras
 from permissions import Permissions
 from updater import Updater
 from nowplaying import NowPlaying
+from weather import Weather
 from tls_identity import first_certificate, persistent_identity
 from videos import VideoLibrary, send_video, valid_link
 
@@ -363,6 +364,25 @@ class Handler(BaseHTTPRequestHandler):
                 if not apk:
                     return self.respond({"error": "Bulunamadı."}, 404)
                 return self.send_bytes(apk.read_bytes(), "application/vnd.android.package-archive")
+            if self.path.startswith("/v1/weather"):
+                if not self.agent.authorized(self.headers.get("Authorization", "")):
+                    return self.respond({"error": "Eşleşme gerekli."}, 401)
+                url = urlsplit(self.path)
+                query = {key: values[0] for key, values in parse_qs(url.query).items()}
+                if url.path == "/v1/weather/search":
+                    places = self.agent.weather.search(query.get("q"), query.get("lang", "en"))
+                    if places is None:
+                        return self.respond({"error": "Hava durumu servisine ulaşılamadı."}, 503)
+                    return self.respond({"places": places})
+                if url.path != "/v1/weather":
+                    return self.respond({"error": "Bulunamadı."}, 404)
+                try:
+                    forecast = self.agent.weather.forecast(query.get("lat"), query.get("lon"), query.get("unit", "c"))
+                except ValueError as error:
+                    return self.respond({"error": str(error)}, 400)
+                if forecast is None:
+                    return self.respond({"error": "Hava durumu servisine ulaşılamadı."}, 503)
+                return self.respond(forecast)
             if self.path.startswith("/v1/media/art/"):
                 if not self.agent.authorized(self.headers.get("Authorization", "")):
                     return self.respond({"error": "Eşleşme gerekli."}, 401)
@@ -595,6 +615,7 @@ def main():
         agent.bridge = Bridge(agent.path.parent, admin.server_port)
         agent.updater = Updater(agent.path.parent)
         agent.nowplaying = NowPlaying(agent.path.parent)
+        agent.weather = Weather()
         agent.updater.start()
         if agent.bridge.installed():
             agent.bridge.write_config()  # keep the hook pointed at this run's port

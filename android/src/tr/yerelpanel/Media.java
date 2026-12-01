@@ -203,6 +203,11 @@ final class Media extends FrameLayout implements Widgets.Live {
         LinearLayout.LayoutParams coverSize = new LinearLayout.LayoutParams(side, side);
         cover.setLayoutParams(coverSize);
         cover.invalidateOutline();
+        // The note stays a modest mark in the middle of the empty cover, whatever its size.
+        int inset = Math.round(side * 0.3f);
+        LayoutParams mark = (LayoutParams) placeholder.getLayoutParams();
+        mark.setMargins(inset, inset, inset, inset);
+        placeholder.setLayoutParams(mark);
         title.setTextSize(tall ? 22 : 17);
         boolean wide = getWidth() >= style.dp(640);
         if (tall) {

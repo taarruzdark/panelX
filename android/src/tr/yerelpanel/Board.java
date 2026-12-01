@@ -51,7 +51,8 @@ final class Board {
         TABLET_BATTERY("Tablet pili", PERSONAL, "Bu tabletin şarjı", 2, 3, 2, 2),
         TITLE("Başlık", PERSONAL, "Sayfanın adı", 4, 1, 2, 1),
         WEBHOOKS("Gelen değerler", DATA, "Webhook ile gönderilen değerler", 6, 2, 2, 1),
-        HOME("Home Assistant", DATA, "Sensörler ve anahtarlar", 6, 2, 2, 1);
+        HOME("Home Assistant", DATA, "Sensörler ve anahtarlar", 6, 2, 2, 1),
+        WEATHER("Hava durumu", DATA, "Şimdi, saatlik ve 7 günlük tahmin", 4, 3, 2, 2);
 
         final String title, category, summary;
         final int width, height, minWidth, minHeight;
@@ -139,8 +140,9 @@ final class Board {
     }
 
     static final String[] TEMPLATES = {"Ana ekran", "Sistem", "Masa", "Medya", "Ev", "Yapay zekâ", "Kontrol", "Zaman", "Mac",
-            "Boş sayfa"};
-    static final int AI_TEMPLATE = 5, CONTROL_TEMPLATE = 6, TIME_TEMPLATE = 7, MAC_TEMPLATE = 8, EMPTY_TEMPLATE = 9;
+            "Hava durumu", "Boş sayfa"};
+    static final int AI_TEMPLATE = 5, CONTROL_TEMPLATE = 6, TIME_TEMPLATE = 7, MAC_TEMPLATE = 8, WEATHER_TEMPLATE = 9,
+            EMPTY_TEMPLATE = 10;
 
     static Board template(int index, String name) {
         Board board = new Board(UUID.randomUUID().toString(), name);
@@ -162,7 +164,7 @@ final class Board {
                         .put(Kind.SHORTCUTS, 8, 3, 4, 2).put(Kind.MEDIA, 0, 5, 12, 1);
             case 4:
                 return board.put(Kind.TITLE, 0, 0, 8, 1).put(Kind.CLOCK, 8, 0, 4, 2)
-                        .put(Kind.HOME, 0, 1, 8, 3).put(Kind.WEBHOOKS, 0, 4, 12, 2);
+                        .put(Kind.HOME, 0, 1, 8, 3).put(Kind.WEATHER, 8, 2, 4, 2).put(Kind.WEBHOOKS, 0, 4, 12, 2);
             case 5:
                 return board.put(Kind.CLOCK, 0, 0, 4, 3).put(Kind.AI_QUOTA, 0, 3, 4, 2)
                         .put(Kind.AI_SESSIONS, 4, 0, 8, 5).put(Kind.TOUCHBAR, 0, 5, 12, 1);
@@ -176,6 +178,8 @@ final class Board {
                 return board.put(Kind.HARDWARE, 0, 0, 4, 4).put(Kind.PROCESSES, 4, 0, 4, 4).put(Kind.DOCKER, 8, 0, 4, 3)
                         .put(Kind.DEVICES, 8, 3, 4, 3).put(Kind.DISKS, 0, 4, 4, 2).put(Kind.VOLUME, 4, 4, 4, 1)
                         .put(Kind.MEDIA, 4, 5, 4, 1);
+            case 9:
+                return board.put(Kind.WEATHER, 0, 0, 8, 6).put(Kind.CLOCK, 8, 0, 4, 3).put(Kind.CALENDAR, 8, 3, 4, 3);
             default:
                 return board;
         }

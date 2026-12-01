@@ -62,7 +62,7 @@ kumandasına döner. Ses tuşları tıpkı orijinalindeki gibi sağda durur.
 ## 🧩 Sayfalar ve widget’lar
 
 Sayfalar arasında parmağınla kaydır. Her sayfa tabletin kendisinde düzenlediğin 12 × 6 bir ızgaradır: sürükleyerek
-taşı, köşesinden çekerek boyutlandır, 37 widget’tan ya da hazır şablonlardan seç.
+taşı, köşesinden çekerek boyutlandır, 38 widget’tan ya da hazır şablonlardan seç.
 
 <table>
   <tr>
@@ -81,15 +81,23 @@ taşı, köşesinden çekerek boyutlandır, 37 widget’tan ya da hazır şablon
     <td align="center">Zaman: kelime saati, dünya saatleri, takvim, geri sayım, zamanlayıcı</td>
     <td align="center">Sayfaları ve widget’ları doğrudan tablette düzenle</td>
   </tr>
+  <tr>
+    <td><img src="docs/images/weather.png" alt="Hava durumu sayfası"></td>
+    <td><img src="docs/images/nowplaying.png" alt="Şimdi çalıyor kartı"></td>
+  </tr>
+  <tr>
+    <td align="center">Hava durumu: şimdi, sonraki saatler ve hafta; gün doğumu ve batımıyla</td>
+    <td align="center">Şimdi çalıyor: Mac’teki Müzik ve Spotify için kapak, ilerleme ve kontroller</td>
+  </tr>
 </table>
 
 | Grup | Widget’lar |
 | --- | --- |
 | Zaman | Saat, analog saat, kelime saati, dünya saatleri, takvim, zaman ilerlemesi, geri sayım, hızlı zamanlayıcı, Pomodoro, kronometre |
-| Bilgisayar | Halka göstergeler, işlemci ve ağ grafikleri, bellek ve diskler, donanım, süreçler, ses düzeyi, Docker konteynerleri, cihaz pilleri, bilgisayarlar, kısayollar, medya tuşları, video, Touch Bar |
+| Bilgisayar | Halka göstergeler, işlemci ve ağ grafikleri, bellek ve diskler, donanım, süreçler, ses düzeyi, Docker konteynerleri, cihaz pilleri, bilgisayarlar, kısayollar, şimdi çalıyor, video, Touch Bar |
 | Yapay zekâ | Claude Code ve Codex oturumları, kalan kota |
 | Kişisel | Not, kontrol listesi, sayaç, nefes egzersizi, tablet pili, başlık |
-| Veri ve ev | Webhook değerleri, Home Assistant |
+| Hava, veri ve ev | Hava durumu (şimdi, saatlik, 7 gün, gün doğumu ve batımı), webhook değerleri, Home Assistant |
 
 Ayrıca: tabletteki, Mac’teki bir klasördeki (kopyalanmadan akış olarak), YouTube’daki ya da herhangi bir web
 sayfasındaki videolar; arasında geçiş yapabileceğin birden fazla eşleşmiş bilgisayar; ve beş dil (English, Türkçe,
@@ -120,8 +128,9 @@ bölümünden kapatılabilir.
 
 - Hesap, bulut ya da analitik yok. Tablet ve Mac yerel ağ (sabitlenmiş sertifikalı TLS) ya da USB üzerinden doğrudan
   konuşur.
-- Tek internet isteği GitHub’a yapılan güncelleme denetimidir; genel bir kullanıcı ajanıyla ve senin hakkında veri
-  göndermeden.
+- Mac internete yalnızca GitHub’daki güncelleme denetimi için ve hava durumu widget’ı eklediysen seçtiğin şehrin
+  tahmini için [Open-Meteo](https://open-meteo.com)’ya (hesap ya da anahtar yok) çıkar. Spotify kapakları Spotify’ın
+  kendi görsel sunucusundan gelir. Bu isteklerin hiçbiri senin hakkında veri taşımaz.
 - Eşleştirme iki dakikada geçerliliğini yitiren tek kullanımlık bir kod ya da QR ile yapılır; her tablet istendiği
   an kaldırılabilir.
 

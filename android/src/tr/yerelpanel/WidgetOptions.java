@@ -27,12 +27,13 @@ final class WidgetOptions {
     static final String[] DEFAULT_CITIES = {"Europe/Istanbul", "Europe/London", "America/New_York", "Asia/Tokyo"};
 
     static boolean configurable(Board.Kind kind) {
-        return kind == Board.Kind.WORLD || kind == Board.Kind.COUNTDOWN;
+        return kind == Board.Kind.WORLD || kind == Board.Kind.COUNTDOWN || kind == Board.Kind.WEATHER;
     }
 
     static void configure(Context context, WorkspaceStyle style, Board.Widget widget, Runnable saved) {
         if (widget.kind == Board.Kind.WORLD) cities(context, widget, saved);
         else if (widget.kind == Board.Kind.COUNTDOWN) countdown(context, style, widget, saved);
+        else if (widget.kind == Board.Kind.WEATHER) weather(context, style, widget, saved);
     }
 
     static JSONArray zones(Board.Widget widget) {
@@ -112,5 +113,85 @@ final class WidgetOptions {
                     }
                     saved.run();
                 }).show();
+    }
+
+    /** Place search (the Mac asks Open-Meteo) and the temperature unit. */
+    private static void weather(Context context, WorkspaceStyle style, Board.Widget widget, Runnable saved) {
+        Widgets.Host host = context instanceof Widgets.Host ? (Widgets.Host) context : null;
+        LinearLayout body = style.column();
+        body.setPadding(style.dp(24), style.dp(8), style.dp(24), 0);
+        android.widget.TextView current = style.text(L.f("Şu an: {0}", (String) Weather.place(widget)[0]), 14,
+                WorkspaceStyle.MUTED, false);
+        body.addView(current);
+        LinearLayout searchRow = new LinearLayout(context);
+        EditText query = style.input("Şehir ara");
+        query.setSingleLine(true);
+        searchRow.addView(query, new LinearLayout.LayoutParams(0, style.dp(52), 1));
+        Button find = style.button("Ara", true);
+        LinearLayout.LayoutParams findSize = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, style.dp(52));
+        findSize.setMarginStart(style.dp(8));
+        searchRow.addView(find, findSize);
+        LinearLayout.LayoutParams rowGap = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        rowGap.topMargin = style.dp(10);
+        body.addView(searchRow, rowGap);
+        LinearLayout results = style.column();
+        body.addView(results, rowGap);
+        String[] unit = {"f".equals(widget.options.optString("unit")) ? "f" : "c"};
+        LinearLayout units = new LinearLayout(context);
+        Button celsius = style.pill("°C", unit[0].equals("c")), fahrenheit = style.pill("°F", unit[0].equals("f"));
+        units.addView(celsius);
+        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        second.setMarginStart(style.dp(8));
+        units.addView(fahrenheit, second);
+        body.addView(units, rowGap);
+        AlertDialog dialog = new AlertDialog.Builder(context).setTitle(L.t("Hava durumu")).setView(body)
+                .setNegativeButton(L.t("Kapat"), null).create();
+        Runnable chooseUnit = () -> {
+            try { widget.options.put("unit", unit[0]); } catch (JSONException ignored) { return; }
+            saved.run();
+            dialog.dismiss();
+        };
+        celsius.setOnClickListener(v -> { unit[0] = "c"; chooseUnit.run(); });
+        fahrenheit.setOnClickListener(v -> { unit[0] = "f"; chooseUnit.run(); });
+        find.setOnClickListener(v -> {
+            String text = query.getText().toString().trim();
+            if (host == null || text.length() < 2) return;
+            results.removeAllViews();
+            results.addView(style.text("Aranıyor…", 14, WorkspaceStyle.MUTED, false));
+            String path = "/v1/weather/search?lang=" + L.code() + "&q=" + android.net.Uri.encode(text);
+            host.fetch(path, reply -> {
+                results.removeAllViews();
+                JSONArray places = reply == null ? null : reply.optJSONArray("places");
+                if (places == null || places.length() == 0) {
+                    results.addView(style.text(reply == null ? "Arama yapılamadı. Mac bağlı mı?" : "Sonuç yok.", 14,
+                            WorkspaceStyle.MUTED, false));
+                    return;
+                }
+                for (int i = 0; i < places.length(); i++) {
+                    JSONObject place = places.optJSONObject(i);
+                    String region = place.optString("region");
+                    Button pick = style.button(place.optString("name") + (region.isEmpty() ? "" : " · " + region), false);
+                    pick.setAllCaps(false);
+                    pick.setOnClickListener(choice -> {
+                        try {
+                            widget.options.put("place", place.optString("name"));
+                            widget.options.put("lat", place.optDouble("lat"));
+                            widget.options.put("lon", place.optDouble("lon"));
+                        } catch (JSONException ignored) {
+                            return;
+                        }
+                        saved.run();
+                        dialog.dismiss();
+                    });
+                    LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT);
+                    gap.topMargin = style.dp(6);
+                    results.addView(pick, gap);
+                }
+            });
+        });
+        dialog.show();
     }
 }

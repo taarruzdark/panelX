@@ -37,6 +37,12 @@ by swapping its folder in `site-packages`.
 ZXing reads the pairing QR code with the tablet’s camera. Its license text travels inside the APK as
 `assets/licenses/ZXing-LICENSE.txt` and is also at https://www.apache.org/licenses/LICENSE-2.0.
 
+## Data services
+
+| Service | Used for | Terms |
+| --- | --- | --- |
+| [Open-Meteo](https://open-meteo.com) | Weather widget: forecast and city search, requested by the Mac only while a weather widget is on a page | Data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the widget shows “Open-Meteo” as its source |
+
 ## Build tools (not shipped)
 
 The Android SDK, its build tools and a JDK are used to build the APK and are not part of either app.

@@ -162,3 +162,35 @@ Mac’te Müzik veya Spotify’da bir şey çal.	Play something in Music or Spot
 Parça konumu	Track position	Position im Titel	Position dans le morceau	Posición en la pista
 Çalan parça kontrol edilemedi.	Couldn’t control the track that is playing.	Der laufende Titel ließ sich nicht steuern.	Impossible de piloter le morceau en cours.	No se pudo controlar la pista en reproducción.
 Çalan bir şey yok.	Nothing is playing.	Es läuft gerade nichts.	Rien n’est en cours de lecture.	No se está reproduciendo nada.
+Hava durumu	Weather	Wetter	Météo	El tiempo
+Şimdi, saatlik ve 7 günlük tahmin	Now, hourly and 7-day forecast	Jetzt, stündlich und 7 Tage	Maintenant, heure par heure et sur 7 jours	Ahora, por horas y a 7 días
+Yükleniyor…	Loading…	Wird geladen …	Chargement…	Cargando…
+Hava durumu alınamadı.	Couldn’t get the weather.	Wetter konnte nicht geladen werden.	Impossible d’obtenir la météo.	No se pudo obtener el tiempo.
+En yüksek {0} · En düşük {1}	High {0} · Low {1}	Höchst {0} · Tiefst {1}	Max {0} · Min {1}	Máx. {0} · Mín. {1}
+Hissedilen {0} · Nem %{1} · Rüzgâr {2} km/sa	Feels like {0} · Humidity {1}% · Wind {2} km/h	Gefühlt {0} · Feuchte {1} % · Wind {2} km/h	Ressenti {0} · Humidité {1} % · Vent {2} km/h	Sensación {0} · Humedad {1} % · Viento {2} km/h
+Şimdi	Now	Jetzt	Maint.	Ahora
+Bugün	Today	Heute	Auj.	Hoy
+%{0}	{0}%	{0} %	{0} %	{0} %
+Çoğunlukla açık	Mostly clear	Überwiegend klar	Plutôt dégagé	Mayormente despejado
+Parçalı bulutlu	Partly cloudy	Teilweise bewölkt	Partiellement nuageux	Parcialmente nublado
+Sisli	Fog	Nebel	Brouillard	Niebla
+Çisenti	Drizzle	Nieselregen	Bruine	Llovizna
+Dondurucu yağmur	Freezing rain	Gefrierender Regen	Pluie verglaçante	Lluvia helada
+Yağmurlu	Rain	Regen	Pluie	Lluvia
+Karlı	Snow	Schnee	Neige	Nieve
+Sağanak	Showers	Schauer	Averses	Chubascos
+Kar sağanağı	Snow showers	Schneeschauer	Averses de neige	Chubascos de nieve
+Gök gürültülü fırtına	Thunderstorm	Gewitter	Orage	Tormenta
+Bilinmiyor	Unknown	Unbekannt	Inconnu	Desconocido
+Şu an: {0}	Now showing: {0}	Aktuell: {0}	Actuellement : {0}	Ahora: {0}
+Şehir ara	Search for a city	Stadt suchen	Rechercher une ville	Buscar una ciudad
+Aranıyor…	Searching…	Suche …	Recherche…	Buscando…
+Arama yapılamadı. Mac bağlı mı?	Search failed. Is the Mac connected?	Suche fehlgeschlagen. Ist der Mac verbunden?	La recherche a échoué. Le Mac est-il connecté ?	No se pudo buscar. ¿Está conectado el Mac?
+Sonuç yok.	No results.	Keine Ergebnisse.	Aucun résultat.	Sin resultados.
+Hava durumu servisine ulaşılamadı.	Couldn’t reach the weather service.	Der Wetterdienst ist nicht erreichbar.	Service météo injoignable.	No se pudo contactar con el servicio del tiempo.
+Geçersiz konum.	Invalid location.	Ungültiger Ort.	Lieu non valide.	Ubicación no válida.
+Açık gökyüzü	Clear	Klar	Dégagé	Despejado
+Çok bulutlu	Overcast	Bedeckt	Couvert	Cubierto
+Madrid	Madrid	Madrid	Madrid	Madrid
+Mexico City	Mexico City	Mexiko-Stadt	Mexico	Ciudad de México
+Gün doğumu {0} · Gün batımı {1} · UV {2}	Sunrise {0} · Sunset {1} · UV {2}	Aufgang {0} · Untergang {1} · UV {2}	Lever {0} · Coucher {1} · UV {2}	Amanecer {0} · Atardecer {1} · UV {2}

@@ -62,7 +62,7 @@ and it becomes a media remote. Volume keys stay on the right, just like the orig
 ## 🧩 Pages and widgets
 
 Swipe between pages. Each page is a 12 × 6 grid you arrange on the tablet itself: drag to move, pull the corner to
-resize, and pick from 37 widgets or a ready-made template.
+resize, and pick from 38 widgets or a ready-made template.
 
 <table>
   <tr>
@@ -81,15 +81,23 @@ resize, and pick from 37 widgets or a ready-made template.
     <td align="center">Time: word clock, world clocks, calendar, countdown, timer</td>
     <td align="center">Arrange pages and widgets right on the tablet</td>
   </tr>
+  <tr>
+    <td><img src="docs/images/weather.png" alt="Weather page"></td>
+    <td><img src="docs/images/nowplaying.png" alt="Now playing card"></td>
+  </tr>
+  <tr>
+    <td align="center">Weather: now, the next hours and the week, with sunrise and sunset</td>
+    <td align="center">Now playing: cover, progress and controls for Music and Spotify on the Mac</td>
+  </tr>
 </table>
 
 | Group | Widgets |
 | --- | --- |
 | Time | Clock, analog clock, word clock, world clocks, calendar, time progress, countdown, quick timer, Pomodoro, stopwatch |
-| Computer | Ring gauges, CPU and network charts, memory and disks, hardware, processes, volume, Docker containers, device batteries, computers, shortcuts, media keys, video, Touch Bar |
+| Computer | Ring gauges, CPU and network charts, memory and disks, hardware, processes, volume, Docker containers, device batteries, computers, shortcuts, now playing, video, Touch Bar |
 | AI | Claude Code and Codex sessions, quota left |
 | Personal | Note, checklist, counter, breathing exercise, tablet battery, heading |
-| Data and home | Webhook values, Home Assistant |
+| Weather, data and home | Weather (now, hourly, 7 days, sunrise and sunset), webhook values, Home Assistant |
 
 Also included: video from the tablet, from a folder on your Mac (streamed, never copied), YouTube or any web page;
 several paired computers you can switch between; and five languages (English, Türkçe, Deutsch, Français, Español).
@@ -119,7 +127,9 @@ can be switched off under **Updates** on the management page.
 
 - No account, no cloud, no analytics. The tablet and the Mac talk directly over your local network (TLS with a
   pinned certificate) or USB.
-- The only internet request is the update check to GitHub, with a generic user agent and no data about you.
+- The Mac goes online only for the update check on GitHub and, if you add a weather widget, the forecast for the
+  city you chose from [Open-Meteo](https://open-meteo.com) (no account or key). Spotify covers come from Spotify’s
+  own image server. None of these requests carries data about you.
 - Pairing uses a one-time code or QR that expires after two minutes, and each tablet can be removed at any time.
 
 ## 🛠️ Build from source

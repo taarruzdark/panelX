@@ -942,6 +942,28 @@ public final class MainActivity extends Activity implements Widgets.Host {
         } catch (JSONException ignored) {}
     }
 
+    @Override public void fetch(String path, Consumer<JSONObject> done) {
+        ComputerRow row = selectedRow();
+        if (row == null || !snapshot.online()) {
+            done.accept(null);
+            return;
+        }
+        InetSocketAddress address = "USB".equals(snapshot.transport) ? null : selectedEndpoint();
+        worker.execute(() -> {
+            JSONObject reply;
+            try {
+                HttpURLConnection http = open(address, path, row.pin);
+                http.setConnectTimeout(4000);
+                http.setReadTimeout(12000);
+                reply = request(http, row.token, null);
+            } catch (Exception failed) {
+                reply = null;
+            }
+            JSONObject result = reply;
+            runOnUiThread(() -> done.accept(result));
+        });
+    }
+
     @Override public void media(String action, double position) {
         try {
             JSONObject body = new JSONObject().put("action", action);
@@ -1105,8 +1127,8 @@ public final class MainActivity extends Activity implements Widgets.Host {
 
     private JSONObject request(HttpURLConnection http, String token, JSONObject body) throws Exception {
         http.setInstanceFollowRedirects(false);
-        http.setConnectTimeout(3000);
-        http.setReadTimeout(3000);
+        if (http.getConnectTimeout() == 0) http.setConnectTimeout(3000);
+        if (http.getReadTimeout() == 0) http.setReadTimeout(3000);
         try {
             if (token != null) http.setRequestProperty("Authorization", "Bearer " + token);
             if (body != null) {

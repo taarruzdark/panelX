@@ -66,7 +66,7 @@ restent à droite, comme sur l’original.
 ## 🧩 Pages et widgets
 
 Balayez entre les pages. Chaque page est une grille de 12 × 6 que vous organisez directement sur la tablette :
-glissez pour déplacer, tirez le coin pour redimensionner, choisissez parmi 37 widgets ou des modèles prêts à
+glissez pour déplacer, tirez le coin pour redimensionner, choisissez parmi 38 widgets ou des modèles prêts à
 l’emploi.
 
 <table>
@@ -86,15 +86,23 @@ l’emploi.
     <td align="center">Temps : horloge en mots, horloges mondiales, calendrier, compte à rebours, minuteur</td>
     <td align="center">Organisez pages et widgets directement sur la tablette</td>
   </tr>
+  <tr>
+    <td><img src="docs/images/weather.png" alt="Page Météo"></td>
+    <td><img src="docs/images/nowplaying.png" alt="Carte En cours de lecture"></td>
+  </tr>
+  <tr>
+    <td align="center">Météo : maintenant, les prochaines heures et la semaine, avec lever et coucher du soleil</td>
+    <td align="center">En cours de lecture : pochette, progression et commandes pour Musique et Spotify sur le Mac</td>
+  </tr>
 </table>
 
 | Groupe | Widgets |
 | --- | --- |
 | Temps | Horloge, horloge analogique, horloge en mots, horloges mondiales, calendrier, progression du temps, compte à rebours, minuteur rapide, Pomodoro, chronomètre |
-| Ordinateur | Jauges circulaires, graphiques processeur et réseau, mémoire et volumes, matériel, processus, volume sonore, conteneurs Docker, batteries des appareils, ordinateurs, raccourcis, touches multimédia, vidéo, Touch Bar |
+| Ordinateur | Jauges circulaires, graphiques processeur et réseau, mémoire et volumes, matériel, processus, volume sonore, conteneurs Docker, batteries des appareils, ordinateurs, raccourcis, en cours de lecture, vidéo, Touch Bar |
 | IA | Sessions Claude Code et Codex, quota restant |
 | Personnel | Note, liste de contrôle, compteur, exercice de respiration, batterie de la tablette, titre |
-| Données et maison | Valeurs de webhook, Home Assistant |
+| Météo, données et maison | Météo (maintenant, heure par heure, 7 jours, lever et coucher du soleil), valeurs de webhook, Home Assistant |
 
 Également : vidéos depuis la tablette, depuis un dossier du Mac (en streaming, jamais copiées), YouTube ou toute
 page web ; plusieurs ordinateurs associés entre lesquels basculer ; et cinq langues (English, Türkçe, Deutsch,
@@ -126,8 +134,9 @@ confirmation. La vérification et l’installation se désactivent sous **Mises 
 
 - Pas de compte, pas de cloud, pas de statistiques. La tablette et le Mac communiquent directement par votre réseau
   local (TLS avec certificat épinglé) ou en USB.
-- La seule requête Internet est la vérification des mises à jour auprès de GitHub, avec un agent utilisateur
-  générique et sans aucune donnée vous concernant.
+- Le Mac ne va sur Internet que pour vérifier les mises à jour sur GitHub et, si vous ajoutez un widget météo,
+  pour la prévision de la ville choisie auprès d’[Open-Meteo](https://open-meteo.com) (sans compte ni clé). Les
+  pochettes Spotify viennent du serveur d’images de Spotify. Aucune de ces requêtes ne contient de données sur vous.
 - L’association utilise un code ou un QR à usage unique qui expire après deux minutes ; chaque tablette peut être
   retirée à tout moment.
 

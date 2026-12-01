@@ -63,7 +63,7 @@ convierte en un mando multimedia. Las teclas de volumen se quedan a la derecha, 
 ## 🧩 Páginas y widgets
 
 Desliza entre páginas. Cada página es una cuadrícula de 12 × 6 que organizas en la propia tableta: arrastra para
-mover, tira de la esquina para cambiar el tamaño y elige entre 37 widgets o plantillas listas.
+mover, tira de la esquina para cambiar el tamaño y elige entre 38 widgets o plantillas listas.
 
 <table>
   <tr>
@@ -82,15 +82,23 @@ mover, tira de la esquina para cambiar el tamaño y elige entre 37 widgets o pla
     <td align="center">Tiempo: reloj de palabras, relojes mundiales, calendario, cuenta atrás, temporizador</td>
     <td align="center">Organiza páginas y widgets directamente en la tableta</td>
   </tr>
+  <tr>
+    <td><img src="docs/images/weather.png" alt="Página del tiempo"></td>
+    <td><img src="docs/images/nowplaying.png" alt="Tarjeta Reproduciendo"></td>
+  </tr>
+  <tr>
+    <td align="center">El tiempo: ahora, las próximas horas y la semana, con amanecer y atardecer</td>
+    <td align="center">Reproduciendo: portada, progreso y controles para Música y Spotify en el Mac</td>
+  </tr>
 </table>
 
 | Grupo | Widgets |
 | --- | --- |
 | Tiempo | Reloj, reloj analógico, reloj de palabras, relojes mundiales, calendario, progreso del tiempo, cuenta atrás, temporizador rápido, Pomodoro, cronómetro |
-| Ordenador | Indicadores circulares, gráficos de CPU y red, memoria y volúmenes, hardware, procesos, volumen de sonido, contenedores Docker, baterías de dispositivos, ordenadores, atajos, teclas multimedia, vídeo, Touch Bar |
+| Ordenador | Indicadores circulares, gráficos de CPU y red, memoria y volúmenes, hardware, procesos, volumen de sonido, contenedores Docker, baterías de dispositivos, ordenadores, atajos, reproduciendo, vídeo, Touch Bar |
 | IA | Sesiones de Claude Code y Codex, cuota restante |
 | Personal | Nota, lista de tareas, contador, ejercicio de respiración, batería de la tableta, título |
-| Datos y hogar | Valores de webhook, Home Assistant |
+| Tiempo, datos y hogar | El tiempo (ahora, por horas, 7 días, amanecer y atardecer), valores de webhook, Home Assistant |
 
 También: vídeos desde la tableta, desde una carpeta del Mac (en streaming, nunca copiados), YouTube o cualquier
 página web; varios ordenadores vinculados entre los que cambiar; y cinco idiomas (English, Türkçe, Deutsch,
@@ -122,8 +130,9 @@ comprobación y la instalación se pueden desactivar en **Actualizaciones**, en 
 
 - Sin cuenta, sin nube, sin analíticas. La tableta y el Mac hablan directamente por tu red local (TLS con
   certificado fijado) o por USB.
-- La única petición a internet es la comprobación de actualizaciones en GitHub, con un agente de usuario genérico y
-  sin datos sobre ti.
+- El Mac solo se conecta a internet para comprobar actualizaciones en GitHub y, si añades un widget del tiempo,
+  para la previsión de la ciudad elegida en [Open-Meteo](https://open-meteo.com) (sin cuenta ni clave). Las portadas
+  de Spotify vienen del servidor de imágenes de Spotify. Ninguna de estas peticiones lleva datos sobre ti.
 - La vinculación usa un código o QR de un solo uso que caduca a los dos minutos; cada tableta se puede quitar en
   cualquier momento.
 

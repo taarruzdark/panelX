@@ -53,6 +53,8 @@ final class Widgets {
         void openSettings();
         void touchbar(String bundle, String key, Runnable done);
         void volume(int level);
+        /** GET from the selected Mac; the callback gets the JSON reply, or null when it failed. */
+        void fetch(String path, java.util.function.Consumer<JSONObject> done);
         /** Transport command for the Mac's player: playpause, next, previous, or seek to {@code position}. */
         void media(String action, double position);
         /** Loads a cover image from the Mac; the callback runs on the UI thread, with null when it failed. */
@@ -90,6 +92,7 @@ final class Widgets {
             case TABLET_BATTERY: case PROCESSES: case VOLUME: case DISKS: case DOCKER: case DEVICES:
                 return More.create(context, style, host, widget);
             case AI_QUOTA: return aiQuota(context, style);
+            case WEATHER: return new Weather(context, style, host, widget);
             default: return Personal.create(context, style, host, widget);
         }
     }

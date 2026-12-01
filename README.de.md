@@ -63,7 +63,7 @@ in Musik wird die Leiste zur Medienfernbedienung. Die Lautstärketasten bleiben 
 ## 🧩 Seiten und Widgets
 
 Wische zwischen den Seiten. Jede Seite ist ein 12 × 6-Raster, das du direkt auf dem Tablet anordnest: ziehen zum
-Verschieben, an der Ecke ziehen zum Ändern der Größe, aus 37 Widgets oder fertigen Vorlagen wählen.
+Verschieben, an der Ecke ziehen zum Ändern der Größe, aus 38 Widgets oder fertigen Vorlagen wählen.
 
 <table>
   <tr>
@@ -82,15 +82,23 @@ Verschieben, an der Ecke ziehen zum Ändern der Größe, aus 37 Widgets oder fer
     <td align="center">Zeit: Wortuhr, Weltuhren, Kalender, Countdown, Timer</td>
     <td align="center">Seiten und Widgets direkt auf dem Tablet anordnen</td>
   </tr>
+  <tr>
+    <td><img src="docs/images/weather.png" alt="Wetter-Seite"></td>
+    <td><img src="docs/images/nowplaying.png" alt="Karte „Läuft gerade“"></td>
+  </tr>
+  <tr>
+    <td align="center">Wetter: jetzt, die nächsten Stunden und die Woche, mit Sonnenauf- und -untergang</td>
+    <td align="center">Läuft gerade: Cover, Fortschritt und Steuerung für Musik und Spotify auf dem Mac</td>
+  </tr>
 </table>
 
 | Gruppe | Widgets |
 | --- | --- |
 | Zeit | Uhr, Analoguhr, Wortuhr, Weltuhren, Kalender, Zeitfortschritt, Countdown, Schnelltimer, Pomodoro, Stoppuhr |
-| Computer | Ringanzeigen, CPU- und Netzwerkdiagramme, Speicher und Volumes, Hardware, Prozesse, Lautstärke, Docker-Container, Gerätebatterien, Computer, Kurzbefehle, Medientasten, Video, Touch Bar |
+| Computer | Ringanzeigen, CPU- und Netzwerkdiagramme, Speicher und Volumes, Hardware, Prozesse, Lautstärke, Docker-Container, Gerätebatterien, Computer, Kurzbefehle, läuft gerade, Video, Touch Bar |
 | KI | Claude-Code- und Codex-Sitzungen, verbleibendes Kontingent |
 | Persönlich | Notiz, Checkliste, Zähler, Atemübung, Tablet-Akku, Überschrift |
-| Daten und Zuhause | Webhook-Werte, Home Assistant |
+| Wetter, Daten und Zuhause | Wetter (jetzt, stündlich, 7 Tage, Sonnenauf- und -untergang), Webhook-Werte, Home Assistant |
 
 Außerdem: Videos vom Tablet, aus einem Ordner auf dem Mac (gestreamt, nie kopiert), von YouTube oder jeder
 Webseite; mehrere gekoppelte Computer zum Umschalten; und fünf Sprachen (English, Türkçe, Deutsch, Français,
@@ -123,8 +131,9 @@ Installieren lassen sich unter **Updates** auf der Verwaltungsseite abschalten.
 
 - Kein Konto, keine Cloud, keine Analyse. Tablet und Mac sprechen direkt über dein lokales Netzwerk (TLS mit
   fest hinterlegtem Zertifikat) oder USB.
-- Die einzige Internetanfrage ist die Update-Prüfung bei GitHub, mit einem allgemeinen User-Agent und ohne Daten
-  über dich.
+- Der Mac geht nur für die Update-Prüfung bei GitHub online und, wenn du ein Wetter-Widget hinzufügst, für die
+  Vorhersage der gewählten Stadt bei [Open-Meteo](https://open-meteo.com) (ohne Konto oder Schlüssel).
+  Spotify-Cover kommen von Spotifys eigenem Bildserver. Keine dieser Anfragen enthält Daten über dich.
 - Die Kopplung nutzt einen Einmalcode oder QR-Code, der nach zwei Minuten abläuft; jedes Tablet lässt sich
   jederzeit entfernen.
 
