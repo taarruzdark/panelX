@@ -19,13 +19,8 @@ import urllib.request
 def idle_seconds():
     if os.environ.get("YEREL_PANEL_FORCE_AWAY") == "1":
         return 10 ** 6
-    try:
-        output = subprocess.run(["ioreg", "-c", "IOHIDSystem", "-d", "4"], capture_output=True, text=True,
-                                timeout=2).stdout
-        match = re.search(r'"HIDIdleTime" = (\d+)', output)
-        return int(match.group(1)) / 1e9 if match else 0.0
-    except (OSError, subprocess.SubprocessError, ValueError):
-        return 0.0
+    import osapi  # this script's own folder is on sys.path when Claude Code runs it
+    return osapi.idle_seconds()
 
 
 def call(config, path, body, timeout=15):

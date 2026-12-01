@@ -8,6 +8,7 @@ Claude plan limits come from Claude Code itself: a ``get_usage`` control request
 its own sign-in, which this agent never reads. If that fails, the percentages the Claude desktop app saved in
 ``plan-usage-history.json`` are used instead.
 """
+import osapi
 import select
 import shutil
 import subprocess
@@ -25,13 +26,7 @@ MAX_SESSIONS = 12
 
 
 def _alive(pid):
-    try:
-        os.kill(int(pid), 0)
-    except ProcessLookupError:
-        return False
-    except (PermissionError, ValueError, TypeError):
-        return True
-    return True
+    return osapi.pid_alive(pid)
 
 
 def _tail_lines(path, size=TAIL_BYTES):
@@ -157,11 +152,9 @@ CLAUDE_WINDOWS = (("five_hour", "5 saat"), ("seven_day", "Haftalık"), ("seven_d
 
 
 def claude_binary(home):
-    for candidate in (shutil.which("claude"), "/opt/homebrew/bin/claude", "/usr/local/bin/claude",
-                      str(home / ".local" / "bin" / "claude"), str(home / ".claude" / "local" / "claude")):
-        if candidate and os.path.isfile(candidate) and os.access(candidate, os.X_OK):
-            return candidate
-    return None
+    return osapi.find_tool("claude", unix=(str(home / ".claude" / "local" / "claude"),),
+                           windows=("{home}/.claude/local/claude.exe", "{local}/Programs/claude/claude.exe",
+                                    "{home}/.local/bin/claude.exe"))
 
 
 def _epoch(text):
@@ -228,13 +221,10 @@ def ask_claude_code(binary, wait=12.0):
 
 
 def codex_binary(home):
-    for candidate in (shutil.which("codex"), "/opt/homebrew/bin/codex", "/usr/local/bin/codex",
-                      str(home / ".codex" / "bin" / "codex"),
-                      "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex",
-                      "/Applications/Codex.app/Contents/Resources/codex"):
-        if candidate and os.path.isfile(candidate) and os.access(candidate, os.X_OK):
-            return candidate
-    return None
+    return osapi.find_tool("codex", unix=(str(home / ".codex" / "bin" / "codex"),),
+                           mac=("/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex",
+                                "/Applications/Codex.app/Contents/Resources/codex"),
+                           windows=("{home}/.codex/bin/codex.exe", "{local}/Programs/codex/codex.exe"))
 
 
 def ask_codex(binary, wait=12.0):

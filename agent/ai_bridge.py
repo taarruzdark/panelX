@@ -6,6 +6,7 @@ on the tablet, and the tablet's answer goes back to the hook. The hook only wait
 keyboard or mouse for a while, so at the desk everything stays in the terminal as before.
 """
 import json
+import os
 import secrets
 import shutil
 import sys
@@ -136,6 +137,12 @@ class Bridge:
             return False
 
     def _command(self, event):
+        if os.name == "nt":
+            # Double quotes read the same in cmd.exe and in Git Bash, the two shells Claude Code uses on Windows. The
+            # script always exits 0; a missing Python gives cmd's 9009, which Claude Code shows but never treats as
+            # "block" (only exit code 2 does).
+            quote = lambda value: '"' + str(value).replace('"', '') + '"'
+            return f"{quote(sys.executable)} {quote(HOOK_SCRIPT)} {event} {quote(self.config_path)}"
         quote = lambda value: "'" + str(value).replace("'", "'\\''") + "'"
         # "|| true": if the agent is moved or removed, Python's exit code 2 must not read as "block" to Claude Code.
         return f"{quote(sys.executable)} {quote(HOOK_SCRIPT)} {event} {quote(self.config_path)} || true"

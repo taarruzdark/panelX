@@ -5,6 +5,8 @@ from remotes, so "ahead" and "behind" compare with the last fetch. Git runs only
 /usr/bin/git stub would otherwise ask to install Apple's developer tools).
 """
 import os
+
+import osapi
 import shutil
 import subprocess
 import threading
@@ -15,6 +17,8 @@ TTL, IDLE_AFTER, LIMIT = 20, 120, 12
 
 
 def git_binary():
+    if osapi.WINDOWS:
+        return osapi.find_tool("git", windows=("C:/Program Files/Git/cmd/git.exe", "{local}/Programs/Git/cmd/git.exe"))
     for candidate in ("/opt/homebrew/bin/git", "/usr/local/bin/git"):
         if os.access(candidate, os.X_OK):
             return candidate
