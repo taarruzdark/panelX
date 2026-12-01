@@ -25,7 +25,7 @@ def ai():
              "state": "waiting" if ASK else "working", "detail": "permission" if ASK else "busy", "since": now - 40},
             {"tool": "Codex", "title": "Fix flaky login test", "project": "api-server", "state": "working",
              "detail": "busy", "since": now - 300},
-            {"tool": "Claude", "title": "Write release notes", "project": "docs", "state": "idle",
+            {"tool": "Claude", "title": "Write release notes", "project": "docs", "state": "done",
              "detail": "", "since": now - 1800},
         ],
         "quotas": [

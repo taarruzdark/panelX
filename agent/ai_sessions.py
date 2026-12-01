@@ -80,15 +80,18 @@ def claude_sessions(home):
             continue
         if data.get("kind", "interactive") != "interactive":
             continue  # print/SDK runs, such as this agent's own quota check, are not sessions anyone answers
+        # Claude Code writes "busy" while it works, "waiting" (with waitingFor) when it needs you, such as a
+        # permission or a question, and "idle" once the turn is over. Only "waiting" asks for a reply.
         status = str(data.get("status") or "idle")
-        working = status == "busy"
+        waiting_for = data.get("waitingFor") if isinstance(data.get("waitingFor"), str) else ""
+        state = "working" if status == "busy" else "waiting" if status == "waiting" or waiting_for else "done"
         title = str(data.get("name") or "").strip() or _label(data.get("cwd"))
         sessions.append({
             "tool": "Claude Code" if data.get("entrypoint") != "claude-desktop" else "Claude",
             "title": title[:80],
             "project": _label(data.get("cwd"))[:60],
-            "state": "working" if working else "waiting",
-            "detail": status,
+            "state": state,
+            "detail": waiting_for or status,
             "since": int(data.get("statusUpdatedAt") or data.get("updatedAt") or 0) // 1000,
         })
     return sessions
@@ -130,7 +133,7 @@ def codex_scan(home, now):
         if last_event == "task_started" and age < CODEX_STALE_WORK:
             state = "working"
         elif last_event in ("task_complete", "turn_aborted") and age < CODEX_RECENT:
-            state = "waiting"
+            state = "done"  # Codex logs no approval prompts; a finished task waits for nothing
         else:
             continue
         meta = (_first_line(path) or {}).get("payload") or {}
@@ -441,7 +444,8 @@ class AiSessions:
             sessions = claude_sessions(self.home)
             codex, limits, limits_time = codex_scan(self.home, now)
             sessions += codex
-            sessions.sort(key=lambda s: (s["state"] != "waiting", -s["since"]))
+            order = {"waiting": 0, "working": 1, "done": 2}
+            sessions.sort(key=lambda s: (order.get(s["state"], 3), -s["since"]))
             quotas = []
             claude = self.claude.get()
             if claude:

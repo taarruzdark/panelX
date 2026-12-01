@@ -786,6 +786,7 @@ final class Widgets {
                 JSONObject session = sessions.optJSONObject(i);
                 if (session == null) continue;
                 boolean wait = "waiting".equals(session.optString("state"));
+                boolean done = "done".equals(session.optString("state"));
                 LinearLayout row = new LinearLayout(context);
                 row.setGravity(Gravity.CENTER_VERTICAL);
                 row.setPadding(style.dp(12), style.dp(10), style.dp(12), style.dp(10));
@@ -793,9 +794,9 @@ final class Widgets {
                 View dot = new View(context);
                 android.graphics.drawable.GradientDrawable circle = new android.graphics.drawable.GradientDrawable();
                 circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-                circle.setColor(wait ? WorkspaceStyle.ACCENT : WorkspaceStyle.TEAL);
+                circle.setColor(wait ? WorkspaceStyle.ACCENT : done ? 0xff5b6472 : WorkspaceStyle.TEAL);
                 dot.setBackground(circle);
-                if (!wait) {
+                if (!wait && !done) {
                     android.animation.ObjectAnimator pulse = android.animation.ObjectAnimator.ofFloat(dot, "alpha", 1f, 0.25f);
                     pulse.setDuration(900);
                     pulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
@@ -821,12 +822,12 @@ final class Widgets {
                 meta.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 text.addView(meta);
                 row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-                TextView badge = style.text(wait ? "Cevap bekliyor" : "Çalışıyor", 13,
-                        wait ? WorkspaceStyle.ACCENT : WorkspaceStyle.TEAL, true);
+                TextView badge = style.text(wait ? "Cevap bekliyor" : done ? "Bitti" : "Çalışıyor", 13,
+                        wait ? WorkspaceStyle.ACCENT : done ? WorkspaceStyle.MUTED : WorkspaceStyle.TEAL, true);
                 badge.setSingleLine(true);
                 row.addView(badge);
                 row.setContentDescription(session.optString("tool") + ", " + session.optString("title") + ", "
-                        + L.t(wait ? "cevap bekliyor" : "çalışıyor"));
+                        + L.t(wait ? "cevap bekliyor" : done ? "bitti" : "çalışıyor"));
                 LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT);
                 gap.bottomMargin = style.dp(6);
