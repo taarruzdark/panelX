@@ -35,3 +35,7 @@ release-keys/
 android/assets/LICENSE.txt
 android/assets/THIRD_PARTY_NOTICES.md
 YOL-HARITASI.md
+work/
+*.jks
+*.keystore
+*.p12
