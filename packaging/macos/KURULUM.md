@@ -6,12 +6,10 @@
 
 1. **Kumanda-<sürüm>.dmg**’yi aç ve **Kumanda**’yı yanındaki **Applications** (Uygulamalar) klasörüne sürükle.
 2. Uygulamaya sağ tıkla, **Aç**’ı seç ve gelen uyarıda yeniden **Aç**’a bas. Uygulama imzalı bir geliştirici sürümü olmadığı için macOS ilk açılışta bunu sorar.
-3. İlk açılışta uygulama ajanı kurar. Bu işlem bir dakika kadar sürer ve Python paketlerini bir kez indirir. Ardından yönetim ekranı tarayıcıda açılır.
+3. İlk açılışta uygulama ajanı kurar. Bu birkaç saniye sürer; internet ya da Mac’te kurulu bir Python gerekmez. Ardından yönetim ekranı tarayıcıda açılır.
 4. **Kumanda.apk**’yı tablete kur ve yönetim ekranında **Kod oluştur** ile eşleştir.
 
 Ajan arka planda çalışır ve Mac her açıldığında kendiliğinden başlar. Terminal penceresi açık tutman gerekmez. Yönetim ekranına dönmek için uygulamayı yeniden aç.
-
-Python 3.9 veya üzeri gerekir. Yoksa uygulama bunu söyler. python.org’dan Python’u kur ya da Terminal’de `xcode-select --install` komutuyla Apple geliştirici araçlarını kur.
 
 ## Güncelleme
 
