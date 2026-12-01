@@ -3,13 +3,15 @@
 # uninstaller. The app's version carries a hash of its agent files, launcher and helper, so any change counts as
 # an update. "Kumanda Agent.app" inside the app is the helper the background service runs; it is built so its
 # signature stays the same between releases, which keeps the macOS permissions granted to it.
-#   packaging/macos/build.sh [--wheels DIR]   (DIR: optional offline Python wheels to bundle)
+# The app carries its own Python for Apple Silicon and Intel (see prepare_runtime.sh), so a Mac needs neither
+# Python nor an internet connection to install it. KUMANDA_RUNTIME_CACHE picks where the runtimes are kept.
+#   packaging/macos/build.sh
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 OUT="$ROOT/dist"
-WHEELS=""
-if [ "${1:-}" = "--wheels" ]; then WHEELS="$2"; fi
+RUNTIME_CACHE="${KUMANDA_RUNTIME_CACHE:-$ROOT/build/python-runtime}"
+"$HERE/prepare_runtime.sh" "$RUNTIME_CACHE"
 
 PRODUCT="$(grep -o 'version-name [0-9.]*' "$ROOT/android/build.sh" | awk '{print $2}')"
 STAGE="$OUT/Kumanda"
@@ -21,7 +23,8 @@ mkdir -p "$APP/Contents/MacOS" "$PAYLOAD"
 rsync -a --exclude '__pycache__' --exclude '*.pyc' --exclude '.gitkeep' "$ROOT/agent" "$ROOT/gui" "$PAYLOAD/"
 cp "$ROOT/README.md" "$PAYLOAD/"
 HASH="$( (cd "$PAYLOAD" && find . -type f -print0 | sort -z | xargs -0 shasum -a 256; \
-          shasum -a 256 "$HERE/launcher.sh" "$HERE/agent_helper.c" | awk '{print $1}') | shasum -a 256 | cut -c1-10)"
+          shasum -a 256 "$HERE/launcher.sh" "$HERE/agent_helper.c" | awk '{print $1}'; cat "$RUNTIME_CACHE/STAMP") \
+          | shasum -a 256 | cut -c1-10)"
 VERSION="$PRODUCT+$HASH"
 printf '%s\n' "$VERSION" > "$PAYLOAD/VERSION"
 
@@ -69,10 +72,10 @@ codesign --force --sign - --identifier tr.yerelpanel.agent "$HELPER" >/dev/null
 
 cp "$HERE/launcher.sh" "$APP/Contents/MacOS/Kumanda"
 chmod 755 "$APP/Contents/MacOS/Kumanda"
-if [ -n "$WHEELS" ]; then
-  mkdir -p "$APP/Contents/Resources/wheels"
-  cp "$WHEELS"/*.whl "$APP/Contents/Resources/wheels/"
-fi
+for arch in arm64 x86_64; do
+  mkdir -p "$APP/Contents/Resources/runtime/$arch"
+  ditto "$RUNTIME_CACHE/$arch/python" "$APP/Contents/Resources/runtime/$arch/python"
+done
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

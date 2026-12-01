@@ -1,6 +1,6 @@
 #!/bin/bash
 # Kumanda.app entry point.
-# First open: copies the agent into ~/Library/Application Support/Kumanda, builds its Python environment and
+# First open: copies the agent and the bundled Python into ~/Library/Application Support/Kumanda and
 # registers a per-user LaunchAgent so the agent runs in the background and at every login.
 # Later opens: updates the code if this app carries a newer version, makes sure the agent runs, opens the admin page.
 # Identity, TLS certificate and pairings live in ~/.yerel-panel and are never touched here, so updates keep pairings.
@@ -21,6 +21,10 @@ STATE="${YEREL_PANEL_STATE:-}"
 # The service runs Python through this helper so macOS names Kumanda, not Python, in permission prompts.
 HELPER_SOURCE="$RESOURCES/../Helpers/Kumanda Agent.app"
 HELPER="$BASE/Kumanda Agent.app"
+# Python carried inside the app for this Mac's architecture; development builds without it fall back to a venv.
+RUNTIME_SOURCE="$RESOURCES/runtime/$(/usr/bin/uname -m)/python"
+RUNTIME="$BASE/python"
+if [ -x "$RUNTIME_SOURCE/bin/python3" ]; then AGENT_PYTHON="$RUNTIME/bin/python3"; else AGENT_PYTHON="$VENV/bin/python"; fi
 
 service_stop() {
   if [ -n "${YEREL_PANEL_NO_LAUNCHD:-}" ]; then
@@ -33,7 +37,7 @@ service_stop() {
 
 service_start() {
   if [ -n "${YEREL_PANEL_NO_LAUNCHD:-}" ]; then
-    "$VENV/bin/python" - "$PLIST" "$LOGS/agent.log" "$BASE/agent.pid" <<'PY'
+    "$AGENT_PYTHON" - "$PLIST" "$LOGS/agent.log" "$BASE/agent.pid" <<'PY'
 import plistlib, subprocess, sys
 arguments = plistlib.load(open(sys.argv[1], "rb"))["ProgramArguments"]
 log = open(sys.argv[2], "ab")
@@ -152,7 +156,7 @@ agent_running() {
 
 write_plist() {
   mkdir -p "$(dirname "$PLIST")" "$VIDEOS"
-  "$VENV/bin/python" - "$PLIST" "$VENV/bin/python" "$APP/agent/server.py" "$LOGS" "$VIDEOS" "$LABEL" "$STATE" \
+  "$AGENT_PYTHON" - "$PLIST" "$AGENT_PYTHON" "$APP/agent/server.py" "$LOGS" "$VIDEOS" "$LABEL" "$STATE" \
       "$HELPER/Contents/MacOS/Kumanda Agent" <<'PY'
 import plistlib, sys
 path, python, server, logs, videos, label, state, helper = sys.argv[1:9]
@@ -180,27 +184,33 @@ echo "paket $NEW_VERSION, kurulu $OLD_VERSION"
 PAGE="$ADMIN/"
 [ "$OLD_VERSION" = yok ] && PAGE="$ADMIN/#kurulum"  # first install: start with the permissions step
 
-if [ "$NEW_VERSION" != "$OLD_VERSION" ] || [ ! -x "$VENV/bin/python" ]; then
-  PYTHON="$(pick_python)" || {
-    alert "$(message no_python)"
-    exit 1
-  }
+if [ "$NEW_VERSION" != "$OLD_VERSION" ] || [ ! -x "$AGENT_PYTHON" ]; then
+  if [ ! -x "$RUNTIME_SOURCE/bin/python3" ]; then
+    PYTHON="$(pick_python)" || {
+      alert "$(message no_python)"
+      exit 1
+    }
+  fi
   [ "$OLD_VERSION" = yok ] && notify "$(message first)" || notify "$(message update "$NEW_VERSION")"
   # Stop the running agent first so it never serves half-copied files.
   service_stop
   # VERSION is written last, so an install cut short is retried on the next open instead of looking complete.
   /usr/bin/rsync -a --delete --exclude VERSION "$RESOURCES/payload/" "$APP/" || { alert "$(message copy) $(message details) $LOGS/launcher.log"; exit 1; }
   rm -rf "$HELPER" && /usr/bin/ditto "$HELPER_SOURCE" "$HELPER" || { alert "$(message copy) $(message details) $LOGS/launcher.log"; exit 1; }
-  if [ ! -x "$VENV/bin/python" ]; then
-    "$PYTHON" -m venv "$VENV" || { alert "$(message venv) $(message details) $LOGS/launcher.log"; exit 1; }
+  if [ -x "$RUNTIME_SOURCE/bin/python3" ]; then
+    # Self-contained: copy the bundled Python, packages included; no download and no system Python needed.
+    rm -rf "$RUNTIME" && /usr/bin/ditto "$RUNTIME_SOURCE" "$RUNTIME" || { alert "$(message copy) $(message details) $LOGS/launcher.log"; exit 1; }
+    rm -rf "$VENV"
+  else
+    if [ ! -x "$VENV/bin/python" ]; then
+      "$PYTHON" -m venv "$VENV" || { alert "$(message venv) $(message details) $LOGS/launcher.log"; exit 1; }
+    fi
+    "$VENV/bin/python" -m pip install --disable-pip-version-check -q \
+        -r "$APP/agent/requirements.txt" -r "$APP/agent/requirements-wifi.txt" || {
+      alert "$(message pip) $(message details) $LOGS/launcher.log"
+      exit 1
+    }
   fi
-  WHEELS=()
-  [ -d "$RESOURCES/wheels" ] && WHEELS=(--find-links "$RESOURCES/wheels")
-  "$VENV/bin/python" -m pip install --disable-pip-version-check -q ${WHEELS[@]+"${WHEELS[@]}"} \
-      -r "$APP/agent/requirements.txt" -r "$APP/agent/requirements-wifi.txt" || {
-    alert "$(message pip) $(message details) $LOGS/launcher.log"
-    exit 1
-  }
   write_plist || { alert "$(message plist) $(message details) $LOGS/launcher.log"; exit 1; }
   service_start || { alert "$(message start) $(message details) $LOGS/launcher.log"; exit 1; }
   cp "$RESOURCES/payload/VERSION" "$APP/VERSION"

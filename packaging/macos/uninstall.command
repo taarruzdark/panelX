@@ -11,8 +11,10 @@ read -r -p "Devam edilsin mi? [e/H] " answer
 [ "$answer" = "e" ] || [ "$answer" = "E" ] || { echo "Vazgeçildi."; exit 0; }
 
 # Claude Code hooks point at files about to be deleted; remove them while the agent code still exists.
-if [ -x "$BASE/venv/bin/python" ] && [ -f "$BASE/app/agent/ai_bridge.py" ]; then
-  "$BASE/venv/bin/python" - "$BASE/app/agent" <<'PY'
+PYTHON="$BASE/python/bin/python3"
+[ -x "$PYTHON" ] || PYTHON="$BASE/venv/bin/python"
+if [ -x "$PYTHON" ] && [ -f "$BASE/app/agent/ai_bridge.py" ]; then
+  "$PYTHON" - "$BASE/app/agent" <<'PY'
 import sys
 sys.path.insert(0, sys.argv[1])
 from pathlib import Path
